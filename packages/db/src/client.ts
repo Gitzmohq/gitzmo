@@ -5,10 +5,14 @@ import * as schema from "./schema/index";
 
 export type Database = ReturnType<typeof createDb>;
 
-export function createDb(connectionString: string, options?: { max?: number }) {
+export function createDb(
+  connectionString: string,
+  options?: { max?: number; connect_timeout?: number },
+) {
   const client = postgres(connectionString, {
     max: options?.max ?? 10,
     prepare: false,
+    connect_timeout: options?.connect_timeout,
   });
   return drizzle(client, { schema });
 }

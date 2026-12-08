@@ -67,3 +67,5 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 ## Status
 
 Milestone 1 (sign-in + organizations) is in progress: Better Auth GitHub identity OAuth, org plugin roles/invites, Drizzle migrations + RLS stubs, and settings UI. Reviews, changelog, MCP tools, GitHub App installation, and the install flow come next.
+
+After pulling schema changes, run `pnpm db:migrate` again. CI also runs migrate + an auth `get-session` boot check against Postgres.

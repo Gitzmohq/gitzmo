@@ -20,7 +20,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "boot-check": "tsx src/boot-check.ts"
   },
   "dependencies": {
     "@gitzmo/db": "workspace:*",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "tsx": "4.21.0",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   }
