@@ -1,5 +1,6 @@
-import { IconPlug, IconSliders, IconUsers, SettingsSidebar } from "@gitzmo/ui";
+import { SettingsSidebar } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Plug, SlidersHorizontal, Users } from "lucide-react";
 
 export function SettingsNav(props: { orgSlug: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -8,21 +9,21 @@ export function SettingsNav(props: { orgSlug: string }) {
     {
       id: "general",
       label: "General",
-      icon: <IconSliders />,
+      icon: <SlidersHorizontal size={16} aria-hidden="true" />,
       active: pathname.endsWith("/settings/general"),
       to: "/$org/settings/general" as const,
     },
     {
       id: "connections",
       label: "Connections",
-      icon: <IconPlug />,
+      icon: <Plug size={16} aria-hidden="true" />,
       active: pathname.endsWith("/settings/connections"),
       to: "/$org/settings/connections" as const,
     },
     {
       id: "members",
       label: "Members",
-      icon: <IconUsers />,
+      icon: <Users size={16} aria-hidden="true" />,
       active: pathname.endsWith("/settings/members"),
       to: "/$org/settings/members" as const,
     },

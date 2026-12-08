@@ -1,5 +1,6 @@
-import { IconChevronDown, IconLogout, IconMoon, IconSun, IconUser, useSidebar } from "@gitzmo/ui";
+import { useSidebar } from "@gitzmo/ui";
 import { useStore } from "@tanstack/react-store";
+import { ChevronDown, LogOut, Moon, Sun, User } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { authClient } from "#/lib/auth-browser";
 import { setTheme, type ThemeMode, uiStore } from "#/stores/ui";
@@ -49,13 +50,13 @@ export function UserMenu(props: { email: string; name?: string | null }) {
         onClick={() => setOpen((value) => !value)}
       >
         <span className="gz-user-avatar" aria-hidden="true">
-          <IconUser />
+          <User size={16} aria-hidden="true" />
         </span>
         <span className="gz-user-meta">
           <span className="gz-user-name">{props.name || "Account"}</span>
           <span className="gz-user-email">{props.email}</span>
         </span>
-        <IconChevronDown className="gz-user-chevron" />
+        <ChevronDown size={16} className="gz-user-chevron" aria-hidden="true" />
       </button>
 
       {open ? (
@@ -72,7 +73,11 @@ export function UserMenu(props: { email: string; name?: string | null }) {
               cycleTheme();
             }}
           >
-            {theme === "dark" ? <IconMoon /> : <IconSun />}
+            {theme === "dark" ? (
+              <Moon size={16} aria-hidden="true" />
+            ) : (
+              <Sun size={16} aria-hidden="true" />
+            )}
             <span>{themeLabel}</span>
           </button>
           <button
@@ -90,7 +95,7 @@ export function UserMenu(props: { email: string; name?: string | null }) {
               });
             }}
           >
-            <IconLogout />
+            <LogOut size={16} aria-hidden="true" />
             <span>Sign out</span>
           </button>
         </div>

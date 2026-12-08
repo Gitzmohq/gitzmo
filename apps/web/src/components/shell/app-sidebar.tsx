@@ -1,8 +1,4 @@
 import {
-  IconHome,
-  IconRepo,
-  IconSettings,
-  IconX,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -12,6 +8,7 @@ import {
   useSidebar,
 } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { BookMarked, Home, Settings, X } from "lucide-react";
 import { useEffect } from "react";
 import { OrgSwitcher } from "#/features/org/org-switcher";
 import { UserMenu } from "./user-menu";
@@ -50,7 +47,7 @@ export function AppSidebar(props: {
             aria-label="Close navigation menu"
             onClick={() => setMobileOpen(false)}
           >
-            <IconX />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         <OrgSwitcher
@@ -65,7 +62,7 @@ export function AppSidebar(props: {
           <nav aria-label="Organization">
             <SidebarItem
               label="Overview"
-              icon={<IconHome />}
+              icon={<Home size={16} aria-hidden="true" />}
               active={overviewActive}
               renderLink={({ className, children, ...rest }) => (
                 <Link
@@ -81,7 +78,7 @@ export function AppSidebar(props: {
             />
             <SidebarItem
               label="Repositories"
-              icon={<IconRepo />}
+              icon={<BookMarked size={16} aria-hidden="true" />}
               active={reposActive}
               renderLink={({ className, children, ...rest }) => (
                 <Link
@@ -97,7 +94,7 @@ export function AppSidebar(props: {
             />
             <SidebarItem
               label="Settings"
-              icon={<IconSettings />}
+              icon={<Settings size={16} aria-hidden="true" />}
               active={settingsActive}
               renderLink={({ className, children, ...rest }) => (
                 <Link

@@ -1,22 +1,4 @@
 export { Badge, type BadgeProps } from "./badge";
-export {
-  IconChevronDown,
-  IconHome,
-  IconLogout,
-  IconMenu,
-  IconMoon,
-  IconPanelLeft,
-  IconPlug,
-  type IconProps,
-  IconPullRequest,
-  IconRepo,
-  IconSettings,
-  IconSliders,
-  IconSun,
-  IconUser,
-  IconUsers,
-  IconX,
-} from "./icons";
 export { type BreadcrumbItem, PageHeader, type PageHeaderProps } from "./page-header";
 export { Panel, type PanelProps } from "./panel";
 export {
