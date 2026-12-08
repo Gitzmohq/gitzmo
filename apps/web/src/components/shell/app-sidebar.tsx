@@ -33,7 +33,10 @@ export function AppSidebar(props: {
 
   const overviewActive =
     pathname === `/${props.activeSlug}` || pathname === `/${props.activeSlug}/`;
-  const reposActive = pathname.startsWith(`/${props.activeSlug}/repos`);
+  const reposActive =
+    pathname.startsWith(`/${props.activeSlug}/repos`) ||
+    pathname.startsWith("/ui-gallery/repos") ||
+    pathname.startsWith("/ui-gallery/repo");
   const settingsActive = pathname.startsWith(`/${props.activeSlug}/settings`);
 
   return (

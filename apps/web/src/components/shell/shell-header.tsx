@@ -6,6 +6,37 @@ import { ServerTimeBadge } from "./server-time-badge";
 
 function pageTitle(pathname: string, orgSlug: string): { label: string; crumb: ReactNode } {
   const base = `/${orgSlug}`;
+  const isGallery = pathname.startsWith("/ui-gallery");
+
+  if (isGallery) {
+    if (pathname === "/ui-gallery/repo" || pathname.startsWith("/ui-gallery/repo/")) {
+      return {
+        label: "Repository",
+        crumb: (
+          <Link
+            to="/ui-gallery/repos"
+            search={{ collapsed: false }}
+            className="gz-breadcrumb-link gz-topbar-title"
+          >
+            Repository
+          </Link>
+        ),
+      };
+    }
+    return {
+      label: "Repositories",
+      crumb: (
+        <Link
+          to="/ui-gallery/repos"
+          search={{ collapsed: false }}
+          className="gz-breadcrumb-link gz-topbar-title"
+        >
+          Repositories
+        </Link>
+      ),
+    };
+  }
+
   if (pathname === base || pathname === `${base}/`) {
     return {
       label: "Overview",

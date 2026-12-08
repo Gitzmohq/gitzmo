@@ -18,6 +18,9 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
+import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
+import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -72,6 +75,21 @@ const InviteIdRoute = InviteIdRouteImport.update({
   id: '/invite/$id',
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
+  id: '/repo',
+  path: '/repo',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryReposRoute = UiGalleryReposRouteImport.update({
+  id: '/repos',
+  path: '/repos',
+  getParentRoute: () => UiGalleryRoute,
 } as any)
 const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
   id: '/',
@@ -132,9 +150,12 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/ui-gallery': typeof UiGalleryRoute
+  '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery/': typeof UiGalleryIndexRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org/': typeof AppOrgIndexRoute
@@ -152,8 +173,10 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/ui-gallery': typeof UiGalleryRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery': typeof UiGalleryIndexRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org': typeof AppOrgIndexRoute
@@ -173,9 +196,12 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/ui-gallery': typeof UiGalleryRoute
+  '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery/': typeof UiGalleryIndexRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/$org/': typeof AppOrgIndexRoute
@@ -198,6 +224,9 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/$org'
     | '/invite/$id'
+    | '/ui-gallery/repo'
+    | '/ui-gallery/repos'
+    | '/ui-gallery/'
     | '/$org/settings'
     | '/api/auth/$'
     | '/$org/'
@@ -215,8 +244,10 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/sign-in'
-    | '/ui-gallery'
     | '/invite/$id'
+    | '/ui-gallery/repo'
+    | '/ui-gallery/repos'
+    | '/ui-gallery'
     | '/$org/settings'
     | '/api/auth/$'
     | '/$org'
@@ -238,6 +269,9 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/_app/$org'
     | '/invite/$id'
+    | '/ui-gallery/repo'
+    | '/ui-gallery/repos'
+    | '/ui-gallery/'
     | '/_app/$org/settings'
     | '/api/auth/$'
     | '/_app/$org/'
@@ -257,7 +291,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
-  UiGalleryRoute: typeof UiGalleryRoute
+  UiGalleryRoute: typeof UiGalleryRouteWithChildren
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -326,6 +360,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$id'
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/ui-gallery/': {
+      id: '/ui-gallery/'
+      path: '/'
+      fullPath: '/ui-gallery/'
+      preLoaderRoute: typeof UiGalleryIndexRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/repo': {
+      id: '/ui-gallery/repo'
+      path: '/repo'
+      fullPath: '/ui-gallery/repo'
+      preLoaderRoute: typeof UiGalleryRepoRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/repos': {
+      id: '/ui-gallery/repos'
+      path: '/repos'
+      fullPath: '/ui-gallery/repos'
+      preLoaderRoute: typeof UiGalleryReposRouteImport
+      parentRoute: typeof UiGalleryRoute
     }
     '/_app/$org/': {
       id: '/_app/$org/'
@@ -456,6 +511,22 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface UiGalleryRouteChildren {
+  UiGalleryRepoRoute: typeof UiGalleryRepoRoute
+  UiGalleryReposRoute: typeof UiGalleryReposRoute
+  UiGalleryIndexRoute: typeof UiGalleryIndexRoute
+}
+
+const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryRepoRoute: UiGalleryRepoRoute,
+  UiGalleryReposRoute: UiGalleryReposRoute,
+  UiGalleryIndexRoute: UiGalleryIndexRoute,
+}
+
+const UiGalleryRouteWithChildren = UiGalleryRoute._addFileChildren(
+  UiGalleryRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
@@ -463,7 +534,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
-  UiGalleryRoute: UiGalleryRoute,
+  UiGalleryRoute: UiGalleryRouteWithChildren,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

@@ -1,28 +1,26 @@
-import { Panel, SidebarInset, SidebarProvider } from "@gitzmo/ui";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { AppPageHeader } from "#/components/shell/app-page-header";
 import { AppSidebar } from "#/components/shell/app-sidebar";
 import { ShellHeader } from "#/components/shell/shell-header";
-import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
-import { ReposList } from "#/features/github/repos-list";
-import { ThemeSelector } from "#/features/settings/theme-selector";
 
 export const Route = createFileRoute("/ui-gallery")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
+  }),
   beforeLoad: () => {
-    // Design preview for local/CI screenshots; disabled in production unless explicitly enabled.
     const enabled = process.env.GITZMO_UI_PREVIEW === "1" || process.env.NODE_ENV !== "production";
     if (!enabled) throw notFound();
   },
-  component: UiGalleryPage,
+  component: UiGalleryShell,
 });
 
-const mockOrgs = [
+export const mockOrgs = [
   { id: "org_1", name: "My Organization", slug: "acme" },
   { id: "org_2", name: "Gitzmo Labs", slug: "gitzmo-labs" },
 ];
 
-const mockRepos = [
+export const mockRepos = [
   {
     id: "1",
     fullName: "acme/platform",
@@ -69,89 +67,16 @@ const mockRepos = [
   },
 ];
 
-const mockPullRequests = [
-  {
-    id: "pr1",
-    number: 128,
-    title: "Improve repository table density and status badges",
-    state: "open",
-    authorLogin: "maya-chen",
-    checksStatus: "success",
-    htmlUrl: "https://github.com/acme/platform/pull/128",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr2",
-    number: 127,
-    title: "Wire GitHub check_run status into synced pull requests",
-    state: "merged",
-    authorLogin: "julian-ortiz",
-    checksStatus: "unknown",
-    htmlUrl: "https://github.com/acme/platform/pull/127",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr3",
-    number: 119,
-    title: "Draft: experimental review summary prompt",
-    state: "open",
-    authorLogin: "very-long-github-username-example",
-    checksStatus: "pending",
-    htmlUrl: "https://github.com/acme/platform/pull/119",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr4",
-    number: 110,
-    title: "Fix webhook signature verification edge case",
-    state: "closed",
-    authorLogin: "sam",
-    checksStatus: "failure",
-    htmlUrl: null,
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 9).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+function UiGalleryShell() {
+  const { collapsed } = Route.useSearch();
 
-function AiGatingPreview() {
-  const helpId = "ai-enable-help-preview";
-  return (
-    <form className="stack-form" onSubmit={(event) => event.preventDefault()}>
-      <h2>AI review</h2>
-      <p className="muted tiny">Per-repository enablement, ignore globs, and strictness.</p>
-      <label className="field checkbox-field" htmlFor="review-enabled-preview">
-        <input
-          id="review-enabled-preview"
-          type="checkbox"
-          checked={false}
-          disabled
-          aria-describedby={helpId}
-          readOnly
-        />
-        <span>Enable AI reviews on this repository</span>
-      </label>
-      <p id={helpId} className="muted tiny ai-enable-help">
-        Add and test an AI key to enable reviews.{" "}
-        <a className="text-button" href="/ui-gallery#settings-preview">
-          Open AI settings
-        </a>
-      </p>
-      <label className="field checkbox-field" htmlFor="review-drafts-preview">
-        <input id="review-drafts-preview" type="checkbox" disabled readOnly />
-        <span>Review draft pull requests</span>
-      </label>
-    </form>
-  );
-}
-
-function UiGalleryPage() {
   return (
     <SidebarProvider
       variant="inset"
       collapsible="icon"
+      defaultCollapsed={collapsed}
+      collapsed={collapsed ? true : undefined}
+      persist={false}
       style={
         {
           "--sidebar-width": "16rem",
@@ -159,6 +84,9 @@ function UiGalleryPage() {
         } as CSSProperties
       }
     >
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <div className="app-shell">
         <AppSidebar
           organizations={mockOrgs}
@@ -169,96 +97,7 @@ function UiGalleryPage() {
         <SidebarInset>
           <ShellHeader orgSlug="acme" orgName="My Organization" />
           <main id="main" className="app-main">
-            <div className="page page-stack" style={{ gap: "2rem", paddingBottom: "3rem" }}>
-              <section id="shell-preview" className="page-stack">
-                <AppPageHeader
-                  title="Overview"
-                  description="Workspace dashboard for Acme."
-                  breadcrumbs={[{ label: "Acme", to: "/ui-gallery" }, { label: "Overview" }]}
-                />
-                <ul className="gz-stat-row">
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Installations</p>
-                      <p className="gz-stat-value">2</p>
-                    </Panel>
-                  </li>
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Repositories</p>
-                      <p className="gz-stat-value">12</p>
-                    </Panel>
-                  </li>
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Enabled</p>
-                      <p className="gz-stat-value">9</p>
-                    </Panel>
-                  </li>
-                </ul>
-              </section>
-
-              <section id="repos-preview" className="page-stack">
-                <AppPageHeader
-                  title="Repositories"
-                  description="Repositories synced from connected GitHub installations."
-                  breadcrumbs={[{ label: "Acme", to: "/ui-gallery" }, { label: "Repositories" }]}
-                />
-                <ReposList
-                  orgSlug="acme"
-                  repos={mockRepos}
-                  forceView="grid"
-                  headingActions={
-                    <button type="button" className="sdk-button">
-                      + Connect repository
-                    </button>
-                  }
-                />
-              </section>
-
-              <section id="ai-gating-preview" className="page-stack">
-                <AppPageHeader
-                  title="acme/platform"
-                  description="AI review gating preview."
-                  breadcrumbs={[
-                    { label: "Acme", to: "/ui-gallery" },
-                    { label: "Repositories", to: "/ui-gallery" },
-                    { label: "acme/platform" },
-                  ]}
-                />
-                <Panel className="settings-panel gitzmo-panel">
-                  <AiGatingPreview />
-                </Panel>
-              </section>
-
-              <section id="prs-preview" className="page-stack">
-                <AppPageHeader
-                  title="acme/platform"
-                  description="Pull requests synced from GitHub."
-                  breadcrumbs={[
-                    { label: "Acme", to: "/ui-gallery" },
-                    { label: "Repositories", to: "/ui-gallery" },
-                    { label: "acme/platform" },
-                  ]}
-                />
-                <PullRequestsPanel repoName="acme/platform" pullRequests={mockPullRequests} />
-              </section>
-
-              <section id="settings-preview" className="page-stack">
-                <AppPageHeader
-                  title="General"
-                  description="Organization name, identity, and appearance."
-                  breadcrumbs={[
-                    { label: "Acme", to: "/ui-gallery" },
-                    { label: "Settings", to: "/ui-gallery" },
-                    { label: "General" },
-                  ]}
-                />
-                <Panel className="settings-panel">
-                  <ThemeSelector />
-                </Panel>
-              </section>
-            </div>
+            <Outlet />
           </main>
         </SidebarInset>
       </div>

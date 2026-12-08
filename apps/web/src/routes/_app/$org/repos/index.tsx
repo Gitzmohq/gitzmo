@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppPageHeader } from "#/components/shell/app-page-header";
 import { ReposList } from "#/features/github/repos-list";
 import { listRepos } from "#/lib/github.functions";
 
@@ -25,15 +24,6 @@ function ReposPage() {
 
   return (
     <div className="page">
-      <AppPageHeader
-        title="Repositories"
-        description="Repositories synced from connected GitHub installations."
-        breadcrumbs={[
-          { label: organization.name, to: "/$org", params: { org: organization.slug } },
-          { label: "Repositories" },
-        ]}
-      />
-
       {error ? (
         <p className="status-warn" role="alert">
           {error}

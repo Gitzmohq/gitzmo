@@ -1,3 +1,4 @@
+import { formatUtcOffsetLabel } from "@gitzmo/core";
 import { useEffect, useState } from "react";
 import { fetchServerTime } from "#/lib/server-time.functions";
 
@@ -7,9 +8,24 @@ type ServerClock = {
   offsetLabel: string;
 };
 
+function clientClock(now = new Date()): ServerClock {
+  const offsetMinutes = -now.getTimezoneOffset();
+  let timezone = "UTC";
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    timezone = "UTC";
+  }
+  return {
+    iso: now.toISOString(),
+    timezone,
+    offsetLabel: formatUtcOffsetLabel(offsetMinutes),
+  };
+}
+
 export function ServerTimeBadge() {
-  const [clock, setClock] = useState<ServerClock | null>(null);
-  const [display, setDisplay] = useState<Date | null>(null);
+  const [clock, setClock] = useState<ServerClock>(() => clientClock());
+  const [display, setDisplay] = useState<Date>(() => new Date());
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +40,7 @@ export function ServerTimeBadge() {
         });
         setDisplay(new Date(payload.iso));
       } catch {
-        // Shell still works without the clock.
+        // Keep the client clock visible if the server endpoint is unavailable.
       }
     })();
     return () => {
@@ -33,14 +49,11 @@ export function ServerTimeBadge() {
   }, []);
 
   useEffect(() => {
-    if (!clock) return;
     const timer = window.setInterval(() => {
-      setDisplay((prev) => (prev ? new Date(prev.getTime() + 1000) : prev));
+      setDisplay((prev) => new Date(prev.getTime() + 1000));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [clock]);
-
-  if (!clock || !display) return null;
+  }, []);
 
   const formatted = new Intl.DateTimeFormat("en-US", {
     timeZone: clock.timezone,

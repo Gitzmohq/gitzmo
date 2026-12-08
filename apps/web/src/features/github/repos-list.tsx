@@ -13,8 +13,8 @@ import {
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { DataTable } from "#/components/ui/data-table";
-import { RelativeTime } from "#/components/ui/relative-time";
 import { SyncStatusBadge } from "#/components/ui/status-badge";
+import { formatRelative } from "#/lib/format";
 import { cn } from "#/lib/utils";
 import { setReposView, uiStore } from "#/stores/ui";
 
@@ -318,8 +318,8 @@ export function ReposList(props: {
                         <RepoCardMenu orgSlug={props.orgSlug} repo={repo} />
                       </div>
                       <div className="repo-card-footer">
-                        <span>
-                          Updated <RelativeTime value={repo.updatedAt ?? repo.createdAt} />
+                        <span title={formatRelative(repo.updatedAt ?? repo.createdAt)}>
+                          Updated {formatRelative(repo.updatedAt ?? repo.createdAt)}
                         </span>
                         <span>
                           {openCount} open PR{openCount === 1 ? "" : "s"}

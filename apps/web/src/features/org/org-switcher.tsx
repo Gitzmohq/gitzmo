@@ -1,11 +1,11 @@
 import { useSidebar } from "@gitzmo/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, Plus } from "lucide-react";
+import { Bell, ChevronsUpDown, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { authClient } from "#/lib/auth-browser";
 import { cn } from "#/lib/utils";
 
-type Org = { id: string; name: string; slug: string };
+type Org = { id: string; name: string; slug: string; logo?: string | null };
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -15,7 +15,28 @@ function initials(name: string) {
   if (!second) return first.slice(0, 2).toUpperCase();
   return `${first.slice(0, 1)}${second.slice(0, 1)}`.toUpperCase();
 }
-export function OrgSwitcher(props: { organizations: Org[]; activeSlug: string }) {
+
+function OrgAvatar(props: { name: string; logo?: string | null; compact?: boolean }) {
+  if (props.logo) {
+    return (
+      <span className={cn("org-switcher-avatar", props.compact && "is-compact")}>
+        <img src={props.logo} alt="" width={20} height={20} />
+      </span>
+    );
+  }
+  return (
+    <span className={cn("org-switcher-avatar has-logo", props.compact && "is-compact")}>
+      <img src="/brand/gitzmo-mark-light.svg" alt="" width={16} height={16} />
+      <span className="sr-only">{initials(props.name)}</span>
+    </span>
+  );
+}
+
+export function OrgSwitcher(props: {
+  organizations: Org[];
+  activeSlug: string;
+  notificationCount?: number;
+}) {
   const navigate = useNavigate();
   const { collapsed, mobileOpen } = useSidebar();
   const compact = collapsed && !mobileOpen;
@@ -23,6 +44,7 @@ export function OrgSwitcher(props: { organizations: Org[]; activeSlug: string })
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const count = props.notificationCount ?? 0;
 
   useEffect(() => {
     if (!open) return;
@@ -47,74 +69,85 @@ export function OrgSwitcher(props: { organizations: Org[]; activeSlug: string })
   };
 
   return (
-    <div className={cn("org-switcher", compact && "is-compact")} ref={rootRef}>
+    <div className={cn("org-switcher-row", compact && "is-compact")} ref={rootRef}>
+      <div className={cn("org-switcher", compact && "is-compact")}>
+        <button
+          type="button"
+          className="org-switcher-trigger"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={active ? `Organization: ${active.name}` : "Select organization"}
+          title={active?.name ?? "Organization"}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <OrgAvatar name={active?.name ?? "Gitzmo"} logo={active?.logo} compact={compact} />
+          {!compact ? (
+            <>
+              <span className="org-switcher-meta">
+                <span className="org-switcher-name">{active?.name ?? "Select organization"}</span>
+              </span>
+              <ChevronsUpDown size={16} className="org-switcher-chevrons" aria-hidden="true" />
+            </>
+          ) : null}
+        </button>
+
+        {open ? (
+          <div className="org-switcher-menu" id={menuId} role="menu">
+            <p className="org-switcher-menu-label" id={`${menuId}-label`}>
+              Workspaces
+            </p>
+            <ul className="org-switcher-list" aria-labelledby={`${menuId}-label`}>
+              {props.organizations.map((org) => {
+                const isActive = org.slug === props.activeSlug;
+                return (
+                  <li key={org.id}>
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={isActive}
+                      className={cn("org-switcher-item", isActive && "is-active")}
+                      onClick={() => void switchOrg(org)}
+                    >
+                      <OrgAvatar name={org.name} logo={org.logo} />
+                      <span className="org-switcher-item-name">{org.name}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="org-switcher-menu-footer">
+              <button
+                type="button"
+                role="menuitem"
+                className="org-switcher-item"
+                onClick={() => {
+                  setOpen(false);
+                  void navigate({ to: "/onboarding" });
+                }}
+              >
+                <span className="org-switcher-avatar org-switcher-avatar-muted" aria-hidden="true">
+                  <Plus size={14} aria-hidden="true" />
+                </span>
+                <span className="org-switcher-item-name">Create workspace</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <button
         type="button"
-        className="org-switcher-trigger"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        aria-label={active ? `Organization: ${active.name}` : "Select organization"}
-        title={active?.name ?? "Organization"}
-        onClick={() => setOpen((value) => !value)}
+        className={cn("org-switcher-bell", compact && "is-compact")}
+        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
       >
-        <span className="org-switcher-avatar" aria-hidden="true">
-          {active ? initials(active.name) : "G"}
-        </span>
-        {!compact ? (
-          <>
-            <span className="org-switcher-meta">
-              <span className="org-switcher-name">{active?.name ?? "Select organization"}</span>
-            </span>
-            <ChevronsUpDown size={16} className="org-switcher-chevrons" aria-hidden="true" />
-          </>
+        <Bell size={16} aria-hidden="true" />
+        {count > 0 ? (
+          <span className="org-switcher-bell-count" aria-hidden="true">
+            {count > 9 ? "9+" : count}
+          </span>
         ) : null}
       </button>
-
-      {open ? (
-        <div className="org-switcher-menu" id={menuId} role="menu">
-          <p className="org-switcher-menu-label" id={`${menuId}-label`}>
-            Workspaces
-          </p>
-          <ul className="org-switcher-list" aria-labelledby={`${menuId}-label`}>
-            {props.organizations.map((org) => {
-              const isActive = org.slug === props.activeSlug;
-              return (
-                <li key={org.id}>
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={isActive}
-                    className={cn("org-switcher-item", isActive && "is-active")}
-                    onClick={() => void switchOrg(org)}
-                  >
-                    <span className="org-switcher-avatar" aria-hidden="true">
-                      {initials(org.name)}
-                    </span>
-                    <span className="org-switcher-item-name">{org.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="org-switcher-menu-footer">
-            <button
-              type="button"
-              role="menuitem"
-              className="org-switcher-item"
-              onClick={() => {
-                setOpen(false);
-                void navigate({ to: "/onboarding" });
-              }}
-            >
-              <span className="org-switcher-avatar org-switcher-avatar-muted" aria-hidden="true">
-                <Plus size={14} aria-hidden="true" />
-              </span>
-              <span className="org-switcher-item-name">Create workspace</span>
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
