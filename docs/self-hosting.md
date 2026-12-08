@@ -112,7 +112,13 @@ Configure the GitHub App (or your fork’s app) with:
 
 Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically — omit them from the manifest.)
 
+**Account permissions:** Email addresses → **Read-only** (`emails: read` in the manifest). Better Auth needs a public email from GitHub OAuth; without this permission, sign-in fails.
+
 Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/api/auth/callback/github`.
+
+### Troubleshooting
+
+- **`?error=email_not_found` after GitHub sign-in:** The GitHub App is missing Account permissions → Email addresses (Read-only). Add it in the app settings (or recreate from `app-manifest.template.json`), then try again. Users must also have a public/visible email on their GitHub account (or grant the email scope when prompted).
 
 ## Reverse proxy notes
 

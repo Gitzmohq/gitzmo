@@ -14,7 +14,8 @@
     "pull_requests": "write",
     "checks": "read",
     "actions": "read",
-    "issues": "read"
+    "issues": "read",
+    "emails": "read"
   },
   "default_events": [
     "repository",
