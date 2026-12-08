@@ -17,7 +17,7 @@ Gitzmo posts review comments, builds an AI changelog from merged PRs and commits
 - **Worker:** DB-backed job consumers (webhook ingest + repo sync)
 - **Data:** Postgres + Drizzle (+ FORCE RLS / `gitzmo_app`)
 - **Auth:** Better Auth + organization plugin + `createAccessControl`
-- **AI:** Vercel AI SDK (BYOK; multi-provider) — later milestone
+- **AI:** Vercel AI SDK (BYOK; multi-provider)
 
 ## Monorepo
 
@@ -76,6 +76,6 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Status
 
-Milestone 1 (sign-in + organizations) and Milestone 2 (GitHub App install, webhooks, repo/PR sync UI) are in progress on `main` / PRs. Reviews, changelog, and MCP tools come next.
+Milestone 1–2 (auth, GitHub App, sync) and Milestone 3 (BYOK AI PR reviews) are on `main` / PRs. Changelog and MCP tools come next.
 
 After pulling schema changes, run `pnpm db:migrate` again. CI runs migrate, auth `get-session`, and a signed fixture webhook against the API.

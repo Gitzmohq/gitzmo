@@ -8,14 +8,17 @@
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node --import tsx src/index.ts",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@gitzmo/ai": "workspace:*",
+    "@gitzmo/core": "workspace:*",
     "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/github": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",
+    "drizzle-orm": "catalog:",
     "tsx": "4.21.0"
   },
   "devDependencies": {

@@ -1,7 +1,17 @@
 import { createId } from "@gitzmo/core";
 import { forOrg, withOrgRls } from "@gitzmo/db";
-import { githubInstallation, jobQueue, pullRequest, repo } from "@gitzmo/db/schema";
+import {
+  githubInstallation,
+  jobQueue,
+  pullRequest,
+  repo,
+  repoReviewSettings,
+} from "@gitzmo/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
+import { githubAppSlug } from "./bot";
+import { isBotCommentAuthor, parseReviewMention } from "./mention";
+import { insertReviewRunJob } from "./review-enqueue";
+import { settingsFromRow, shouldReviewPullRequest } from "./review-settings";
 import {
   upsertCheckRun,
   upsertGitCommit,
@@ -16,6 +26,8 @@ import {
 type HandlerContext = {
   db: any;
   enqueueSyncRepo?: (orgId: string, repoId: string) => Promise<void>;
+  /** GitHub App slug for @mention re-review (defaults to gitzmo-bot). */
+  appSlug?: string;
 };
 
 function asDate(value: string | null | undefined) {
@@ -93,13 +105,13 @@ export async function handleGithubWebhookEvent(
       case "repository":
         return handleRepository(tx, installation, action, payload);
       case "pull_request":
-        return handlePullRequest(tx, installation, payload);
+        return handlePullRequest(tx, installation, action, payload);
       case "pull_request_review":
         return handlePullRequestReview(tx, installation, payload);
       case "pull_request_review_comment":
         return handleReviewComment(tx, installation, payload);
       case "issue_comment":
-        return handleIssueComment(tx, installation, payload);
+        return handleIssueComment(tx, installation, payload, ctx);
       case "push":
         return handlePush(tx, installation, payload);
       case "check_run":
@@ -239,6 +251,7 @@ async function handleRepository(
 async function handlePullRequest(
   tx: any,
   installation: { id: string; orgId: string },
+  action: string | null,
   payload: any,
 ) {
   const repository = payload.repository;
@@ -274,6 +287,41 @@ async function handlePullRequest(
     mergedAt: asDate(pr.merged_at),
     closedAt: asDate(pr.closed_at),
   });
+
+  const repoRows = await tx
+    .select()
+    .from(repo)
+    .where(and(forOrg(repo, installation.orgId), eq(repo.id, repoId)))
+    .limit(1);
+  const repoRow = repoRows[0];
+  const settingRows = await tx
+    .select()
+    .from(repoReviewSettings)
+    .where(
+      and(forOrg(repoReviewSettings, installation.orgId), eq(repoReviewSettings.repoId, repoId)),
+    )
+    .limit(1);
+  const settings = settingsFromRow(settingRows[0] ?? null);
+  const headSha = pr.head?.sha ? String(pr.head.sha) : null;
+  if (
+    headSha &&
+    repoRow &&
+    shouldReviewPullRequest({
+      action,
+      draft: Boolean(pr.draft),
+      settings,
+      repoEnabled: repoRow.enabled,
+    })
+  ) {
+    await insertReviewRunJob(tx, {
+      orgId: installation.orgId,
+      repoId,
+      pullNumber: pr.number,
+      headSha,
+      trigger: "webhook",
+    });
+  }
+
   return { ok: true };
 }
 
@@ -355,17 +403,29 @@ async function handleIssueComment(
   tx: any,
   installation: { id: string; orgId: string },
   payload: any,
+  ctx: HandlerContext,
 ) {
   const repository = payload.repository;
   const issue = payload.issue;
   const comment = payload.comment;
+  const action = payload.action ?? null;
   if (!repository || !comment || !issue?.pull_request) return { ok: true };
   const repoRow = await findRepoByGithubId(tx, installation.orgId, String(repository.id));
   if (!repoRow) return { ok: true };
+
+  let pullRequestId: string | null = null;
+  const prNumber = issue.number as number;
+  const prRows = await tx
+    .select()
+    .from(pullRequest)
+    .where(and(eq(pullRequest.repoId, repoRow.id), eq(pullRequest.number, prNumber)))
+    .limit(1);
+  pullRequestId = prRows[0]?.id ?? null;
+
   await upsertGithubComment(tx, {
     orgId: installation.orgId,
     repoId: repoRow.id,
-    pullRequestId: null,
+    pullRequestId,
     githubId: String(comment.id),
     kind: "issue_comment",
     authorLogin: comment.user?.login ?? null,
@@ -373,6 +433,35 @@ async function handleIssueComment(
     githubUpdatedAt: asDate(comment.updated_at),
     htmlUrl: comment.html_url ?? null,
   });
+
+  if (action === "created" && !isBotCommentAuthor(comment.user)) {
+    const slug = githubAppSlug({ appSlug: ctx.appSlug });
+    const mention = parseReviewMention(comment.body, slug);
+    if (mention.matched && repoRow.enabled) {
+      const settingRows = await tx
+        .select()
+        .from(repoReviewSettings)
+        .where(
+          and(
+            forOrg(repoReviewSettings, installation.orgId),
+            eq(repoReviewSettings.repoId, repoRow.id),
+          ),
+        )
+        .limit(1);
+      const settings = settingsFromRow(settingRows[0] ?? null);
+      const headSha = prRows[0]?.headSha;
+      if (settings.enabled && headSha) {
+        await insertReviewRunJob(tx, {
+          orgId: installation.orgId,
+          repoId: repoRow.id,
+          pullNumber: prNumber,
+          headSha,
+          trigger: "mention",
+        });
+      }
+    }
+  }
+
   return { ok: true };
 }
 
