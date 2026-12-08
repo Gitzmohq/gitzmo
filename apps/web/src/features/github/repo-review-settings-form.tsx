@@ -1,7 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { useId, useState, useTransition } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "#/components/ui/select";
 import { saveRepoReviewSettings } from "#/lib/ai.functions";
+
+const STRICTNESS_OPTIONS = [
+  { value: "low", label: "Low — fail only on high severity" },
+  { value: "medium", label: "Medium — fail on medium+" },
+  { value: "high", label: "High — fail on any finding" },
+] as const;
 
 export function RepoReviewSettingsForm(props: {
   orgId: string;
@@ -90,19 +103,25 @@ export function RepoReviewSettingsForm(props: {
         <span>Review draft pull requests</span>
       </label>
 
-      <label className="field" htmlFor="review-strictness">
-        <span>Strictness</span>
-        <select
-          id="review-strictness"
+      <div className="field">
+        <span id="review-strictness-label">Strictness</span>
+        <Select
           value={strictness}
+          onValueChange={setStrictness}
           disabled={!props.canConfigure || pending}
-          onChange={(event) => setStrictness(event.currentTarget.value)}
         >
-          <option value="low">Low — fail only on high severity</option>
-          <option value="medium">Medium — fail on medium+</option>
-          <option value="high">High — fail on any finding</option>
-        </select>
-      </label>
+          <SelectTrigger id="review-strictness" aria-labelledby="review-strictness-label">
+            <SelectValue placeholder="Select strictness" />
+          </SelectTrigger>
+          <SelectContent>
+            {STRICTNESS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       <label className="field" htmlFor="review-ignore-paths">
         <span>Ignore path globs (one per line)</span>

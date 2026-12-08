@@ -4,21 +4,42 @@ import { PanelLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { ServerTimeBadge } from "./server-time-badge";
 
-function pageTitle(pathname: string, orgSlug: string): { label: string; crumb: ReactNode } {
+function useRepoPageTitle(): string | null {
+  return useRouterState({
+    select: (state) => {
+      const pathname = state.location.pathname;
+      if (pathname === "/ui-gallery/repo" || pathname.startsWith("/ui-gallery/repo/")) {
+        return "acme/platform";
+      }
+      for (const match of state.matches) {
+        const data = match.loaderData as { repo?: { fullName?: string | null } | null } | undefined;
+        if (data?.repo?.fullName) return data.repo.fullName;
+      }
+      return null;
+    },
+  });
+}
+
+function pageTitle(
+  pathname: string,
+  orgSlug: string,
+  repoTitle: string | null,
+): { label: string; crumb: ReactNode } {
   const base = `/${orgSlug}`;
   const isGallery = pathname.startsWith("/ui-gallery");
 
   if (isGallery) {
     if (pathname === "/ui-gallery/repo" || pathname.startsWith("/ui-gallery/repo/")) {
+      const label = repoTitle ?? "Repository";
       return {
-        label: "Repository",
+        label,
         crumb: (
           <Link
             to="/ui-gallery/repos"
             search={{ collapsed: false }}
             className="gz-breadcrumb-link gz-topbar-title"
           >
-            Repository
+            {label}
           </Link>
         ),
       };
@@ -49,15 +70,16 @@ function pageTitle(pathname: string, orgSlug: string): { label: string; crumb: R
   }
   if (pathname.startsWith(`${base}/repos`)) {
     const isList = pathname === `${base}/repos` || pathname === `${base}/repos/`;
+    const label = isList ? "Repositories" : (repoTitle ?? "Repository");
     return {
-      label: isList ? "Repositories" : "Repository",
+      label,
       crumb: (
         <Link
           to="/$org/repos"
           params={{ org: orgSlug }}
           className="gz-breadcrumb-link gz-topbar-title"
         >
-          {isList ? "Repositories" : "Repository"}
+          {label}
         </Link>
       ),
     };
@@ -131,7 +153,8 @@ function pageTitle(pathname: string, orgSlug: string): { label: string; crumb: R
 
 export function ShellHeader(props: { orgSlug: string; orgName: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const page = pageTitle(pathname, props.orgSlug);
+  const repoTitle = useRepoPageTitle();
+  const page = pageTitle(pathname, props.orgSlug, repoTitle);
 
   return (
     <header className="gz-topbar">

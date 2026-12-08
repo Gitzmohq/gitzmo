@@ -25,7 +25,7 @@ import {
   parseStrictness,
   serializeIgnorePaths,
   settingsFromRow,
-} from "@gitzmo/github";
+} from "@gitzmo/github/review-settings";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, desc, eq } from "drizzle-orm";
