@@ -59,6 +59,39 @@ const mockPullRequests = [
     githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 80).toISOString(),
     updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 80).toISOString(),
   },
+  {
+    id: "pr6",
+    number: 98,
+    title: "Document Docker Compose self-hosting path",
+    state: "merged",
+    authorLogin: "ada",
+    checksStatus: "success",
+    htmlUrl: "https://github.com/acme/platform/pull/98",
+    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
+  },
+  {
+    id: "pr7",
+    number: 91,
+    title: "Normalize relative timestamps in the PR table",
+    state: "open",
+    authorLogin: "Salman-js",
+    checksStatus: "pending",
+    htmlUrl: "https://github.com/acme/platform/pull/91",
+    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
+  },
+  {
+    id: "pr8",
+    number: 84,
+    title: "Gate AI reviews until a workspace key verifies",
+    state: "merged",
+    authorLogin: "ada",
+    checksStatus: "success",
+    htmlUrl: "https://github.com/acme/platform/pull/84",
+    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 200).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 200).toISOString(),
+  },
 ];
 
 export const Route = createFileRoute("/ui-gallery/repo")({
@@ -67,7 +100,7 @@ export const Route = createFileRoute("/ui-gallery/repo")({
   }),
   // Artificial delay so the gallery can demonstrate the top progress bar.
   loader: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    await new Promise((resolve) => setTimeout(resolve, 700));
     return { ok: true as const };
   },
   staleTime: 0,

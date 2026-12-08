@@ -16,6 +16,7 @@ function UiGalleryReposPage() {
         orgSlug="acme"
         repos={mockRepos}
         forceView="grid"
+        previewRepoTo="/ui-gallery/repo"
         headingActions={
           <button type="button" className="sdk-button">
             + Connect repository

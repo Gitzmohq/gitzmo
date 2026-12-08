@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-const SHOW_DELAY_MS = 120;
+const SHOW_DELAY_MS = 80;
 
 /**
  * Slim top-of-viewport progress bar while a route transition / loader is pending.
