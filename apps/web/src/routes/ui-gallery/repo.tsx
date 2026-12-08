@@ -101,7 +101,7 @@ export const Route = createFileRoute("/ui-gallery/repo")({
   }),
   // Artificial delay so the gallery can demonstrate the top progress bar + skeleton.
   loader: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
     return { ok: true as const };
   },
   staleTime: 0,

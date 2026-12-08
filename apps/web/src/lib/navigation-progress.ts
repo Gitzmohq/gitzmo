@@ -1,7 +1,7 @@
 /** NProgress-inspired helpers for the top navigation bar. */
 
 export const NAV_PROGRESS_SHOW_DELAY_MS = 80;
-export const NAV_PROGRESS_TRICKLE_MS = 400;
+export const NAV_PROGRESS_TRICKLE_MS = 350;
 export const NAV_PROGRESS_FADE_MS = 220;
 export const NAV_PROGRESS_MINIMUM = 0.08;
 export const NAV_PROGRESS_MAX_TRICKLE = 0.9;
@@ -16,8 +16,8 @@ export function clampProgress(n: number, min = 0, max = 1): number {
 export function trickleProgress(current: number, max = NAV_PROGRESS_MAX_TRICKLE): number {
   if (current >= max) return current;
   const remaining = 1 - current;
-  const amount = remaining * clampProgress(Math.random() * current, 0.1, 0.95) * 0.12;
-  return clampProgress(current + Math.max(0.005, amount), NAV_PROGRESS_MINIMUM, max);
+  const amount = remaining * clampProgress(Math.random() * current, 0.1, 0.95);
+  return clampProgress(current + Math.max(0.01, amount), NAV_PROGRESS_MINIMUM, max);
 }
 
 export function startProgress(): number {
