@@ -1,0 +1,10 @@
+# Per-repository Gitzmo config (example / defaults for later parsing)
+review:
+  enabled: true
+  # Providers and models are chosen per org in the app; this file tunes behaviour.
+  ignorePaths:
+    - "**/pnpm-lock.yaml"
+    - "**/package-lock.json"
+    - "**/*.generated.*"
+changelog:
+  enabled: true

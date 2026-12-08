@@ -1,0 +1,16 @@
+:root {
+  --gitzmo-accent: #00c2a3;
+  --gitzmo-accent-hover-light: #00a88c;
+  --gitzmo-accent-hover-dark: #14d4b5;
+  --gitzmo-accent-text-light: #007a68;
+  --gitzmo-accent-text-dark: #7ee0ce;
+  --gitzmo-button-text: #111111;
+
+  --ui-accent: var(--gitzmo-accent);
+  --ui-accent-hover: var(--gitzmo-accent-hover-light);
+  --ui-accent-text: var(--gitzmo-accent-text-light);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}

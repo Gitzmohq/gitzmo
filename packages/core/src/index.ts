@@ -1,0 +1,10 @@
+import { type AuthAction, authorize, type Principal } from "@gitzmo/auth";
+
+/** Shared domain helpers used by web, api, and worker. */
+export function requirePermission(principal: Principal, action: AuthAction) {
+  if (!authorize(principal, action, { orgId: principal.orgId })) {
+    throw new Error(`Forbidden: ${action.resource}:${action.action}`);
+  }
+}
+
+export const productName = "Gitzmo" as const;
