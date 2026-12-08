@@ -39,6 +39,7 @@ export {
 } from "./review-enqueue";
 export {
   buildReviewSummaryMarkdown,
+  postNeutralCheckRun,
   postPullRequestReview,
   startReviewCheckRun,
 } from "./review-post";

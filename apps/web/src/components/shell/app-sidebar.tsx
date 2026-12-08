@@ -20,9 +20,10 @@ export function AppSidebar(props: {
   activeSlug: string;
   userEmail: string;
   userName?: string | null;
+  version?: string;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { setMobileOpen, mobileOpen, collapsed } = useSidebar();
+  const { setMobileOpen, collapsed } = useSidebar();
 
   // Close the mobile drawer after client navigations.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the navigation signal
@@ -36,11 +37,10 @@ export function AppSidebar(props: {
   const settingsActive = pathname.startsWith(`/${props.activeSlug}/settings`);
 
   return (
-    <Sidebar id="app-sidebar" aria-label="Workspace">
+    <Sidebar id="app-sidebar" aria-label="Workspace" variant="inset" collapsible="icon">
       <SidebarHeader>
-        <div className="gz-sidebar-brand">
-          <img src="/brand/gitzmo-mark.svg" alt="" width={28} height={28} />
-          <span className="gz-sidebar-brand-text">Gitzmo</span>
+        <div className="gz-sidebar-header-row">
+          <OrgSwitcher organizations={props.organizations} activeSlug={props.activeSlug} />
           <button
             type="button"
             className="gz-icon-button gz-mobile-only gz-sidebar-close"
@@ -50,15 +50,10 @@ export function AppSidebar(props: {
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <OrgSwitcher
-          organizations={props.organizations}
-          activeSlug={props.activeSlug}
-          compact={collapsed && !mobileOpen}
-        />
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup label="Workspace">
+        <SidebarGroup label="Home">
           <nav aria-label="Organization">
             <SidebarItem
               label="Overview"
@@ -93,6 +88,10 @@ export function AppSidebar(props: {
                 </Link>
               )}
             />
+          </nav>
+        </SidebarGroup>
+        <SidebarGroup label="Settings">
+          <nav aria-label="Settings">
             <SidebarItem
               label="Settings"
               icon={<Settings size={16} aria-hidden="true" />}
@@ -115,6 +114,9 @@ export function AppSidebar(props: {
 
       <SidebarFooter>
         <UserMenu email={props.userEmail} name={props.userName} />
+        {!collapsed ? (
+          <p className="gz-sidebar-version">Version {props.version ?? "0.1.0"}</p>
+        ) : null}
       </SidebarFooter>
     </Sidebar>
   );

@@ -1,6 +1,6 @@
 import { useSidebar } from "@gitzmo/ui";
 import { useStore } from "@tanstack/react-store";
-import { ChevronDown, LogOut, Moon, Sun, User } from "lucide-react";
+import { ChevronsUpDown, LogOut, Moon, Sun } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { authClient } from "#/lib/auth-browser";
 import { setTheme, type ThemeMode, uiStore } from "#/stores/ui";
@@ -50,13 +50,13 @@ export function UserMenu(props: { email: string; name?: string | null }) {
         onClick={() => setOpen((value) => !value)}
       >
         <span className="gz-user-avatar" aria-hidden="true">
-          <User size={16} aria-hidden="true" />
+          {(props.name || props.email || "A").slice(0, 1).toUpperCase()}
         </span>
         <span className="gz-user-meta">
           <span className="gz-user-name">{props.name || "Account"}</span>
           <span className="gz-user-email">{props.email}</span>
         </span>
-        <ChevronDown size={16} className="gz-user-chevron" aria-hidden="true" />
+        <ChevronsUpDown size={16} className="gz-user-chevron" aria-hidden="true" />
       </button>
 
       {open ? (

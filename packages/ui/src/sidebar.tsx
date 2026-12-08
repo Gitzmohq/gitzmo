@@ -1,5 +1,6 @@
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
   createContext,
   type HTMLAttributes,
   type ReactNode,
@@ -12,6 +13,8 @@ import {
 } from "react";
 
 export type SidebarState = "expanded" | "collapsed";
+export type SidebarVariant = "sidebar" | "floating" | "inset";
+export type SidebarCollapsible = "offcanvas" | "icon" | "none";
 
 type SidebarContextValue = {
   state: SidebarState;
@@ -21,6 +24,8 @@ type SidebarContextValue = {
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
   toggleMobile: () => void;
+  variant: SidebarVariant;
+  collapsible: SidebarCollapsible;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -50,6 +55,10 @@ export type SidebarProviderProps = {
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
   persist?: boolean;
+  variant?: SidebarVariant;
+  collapsible?: SidebarCollapsible;
+  style?: CSSProperties;
+  className?: string;
 };
 
 export function SidebarProvider({
@@ -58,6 +67,10 @@ export function SidebarProvider({
   collapsed: collapsedProp,
   onCollapsedChange,
   persist = true,
+  variant = "inset",
+  collapsible = "icon",
+  style,
+  className,
 }: SidebarProviderProps) {
   const [collapsedInternal, setCollapsedInternal] = useState(defaultCollapsed);
   const [hydrated, setHydrated] = useState(false);
@@ -123,17 +136,22 @@ export function SidebarProvider({
       mobileOpen,
       setMobileOpen,
       toggleMobile,
+      variant,
+      collapsible,
     }),
-    [collapsed, setCollapsed, toggleCollapsed, mobileOpen, toggleMobile],
+    [collapsed, setCollapsed, toggleCollapsed, mobileOpen, toggleMobile, variant, collapsible],
   );
 
   return (
     <SidebarContext.Provider value={value}>
       <div
-        className="gz-sidebar-provider"
+        className={["gz-sidebar-provider", className].filter(Boolean).join(" ")}
         data-collapsed={collapsed ? "true" : "false"}
         data-hydrated={hydrated ? "true" : "false"}
         data-mobile-open={mobileOpen ? "true" : "false"}
+        data-variant={variant}
+        data-collapsible={collapsible}
+        style={style}
       >
         {children}
       </div>
@@ -143,10 +161,23 @@ export function SidebarProvider({
 
 export type SidebarProps = HTMLAttributes<HTMLElement> & {
   children: ReactNode;
+  variant?: SidebarVariant;
+  collapsible?: SidebarCollapsible;
 };
 
-export function Sidebar({ children, className, ...props }: SidebarProps) {
-  const { state, mobileOpen, setMobileOpen } = useSidebar();
+export function Sidebar({
+  children,
+  className,
+  variant: variantProp,
+  collapsible: collapsibleProp,
+  ...props
+}: SidebarProps) {
+  const ctx = useSidebar();
+  const state = ctx.state;
+  const mobileOpen = ctx.mobileOpen;
+  const setMobileOpen = ctx.setMobileOpen;
+  const variant = variantProp ?? ctx.variant;
+  const collapsible = collapsibleProp ?? ctx.collapsible;
   const titleId = useId();
 
   return (
@@ -160,6 +191,8 @@ export function Sidebar({ children, className, ...props }: SidebarProps) {
       <aside
         className={["gz-sidebar", className].filter(Boolean).join(" ")}
         data-state={state}
+        data-variant={variant}
+        data-collapsible={collapsible}
         data-mobile-open={mobileOpen ? "true" : "false"}
         aria-labelledby={titleId}
         {...props}

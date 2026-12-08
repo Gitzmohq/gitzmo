@@ -25,6 +25,10 @@ export const orgAiSettings = pgTable(
     /** Envelope-encrypted API key (serializeEncryptedBlob). Never select for client responses. */
     encryptedApiKey: text("encrypted_api_key").notNull(),
     keyKekId: text("key_kek_id").notNull(),
+    /** Set when a server-side connection test succeeds. Cleared when the key changes. */
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** Last connection-test failure message (never includes the key). Cleared on success. */
+    lastVerificationError: text("last_verification_error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

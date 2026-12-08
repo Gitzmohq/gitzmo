@@ -78,6 +78,7 @@ function RepoDetailPage() {
         <Panel className="settings-panel gitzmo-panel">
           <RepoReviewSettingsForm
             orgId={organization.id}
+            orgSlug={organization.slug}
             repoId={repo.id}
             canConfigure={canConfigure}
             initial={reviewSettings}

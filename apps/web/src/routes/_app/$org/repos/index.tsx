@@ -1,7 +1,6 @@
-import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
-import { ReposList, ReposViewToggle } from "#/features/github/repos-list";
+import { ReposList } from "#/features/github/repos-list";
 import { listRepos } from "#/lib/github.functions";
 
 export const Route = createFileRoute("/_app/$org/repos/")({
@@ -33,19 +32,6 @@ function ReposPage() {
           { label: organization.name, to: "/$org", params: { org: organization.slug } },
           { label: "Repositories" },
         ]}
-        actions={
-          <>
-            <ReposViewToggle />
-            <Link
-              to="/$org/settings/connections"
-              params={{ org: organization.slug }}
-              search={{}}
-              className="sdk-button secondary"
-            >
-              Connections
-            </Link>
-          </>
-        }
       />
 
       {error ? (
@@ -54,9 +40,20 @@ function ReposPage() {
         </p>
       ) : null}
 
-      <Panel className="settings-panel">
-        <ReposList orgSlug={organization.slug} repos={repos} />
-      </Panel>
+      <ReposList
+        orgSlug={organization.slug}
+        repos={repos}
+        headingActions={
+          <Link
+            to="/$org/settings/connections"
+            params={{ org: organization.slug }}
+            search={{}}
+            className="sdk-button"
+          >
+            + Connect repository
+          </Link>
+        }
+      />
     </div>
   );
 }

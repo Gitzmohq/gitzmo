@@ -84,9 +84,32 @@ export const listRepos = createServerFn({ method: "GET" })
     const { membership } = await requireSessionMembership(data.orgId);
     if (!canViewRepos(membership.role)) throw new Error("Forbidden");
     const db = getDb();
-    return withOrgRls(db, data.orgId, async (tx) =>
-      tx.select().from(repo).where(forOrg(repo, data.orgId)).orderBy(desc(repo.updatedAt)),
-    );
+    return withOrgRls(db, data.orgId, async (tx) => {
+      const repos = await tx
+        .select()
+        .from(repo)
+        .where(forOrg(repo, data.orgId))
+        .orderBy(desc(repo.updatedAt));
+      if (repos.length === 0) return [];
+
+      const openPrs = await tx
+        .select({
+          repoId: pullRequest.repoId,
+          id: pullRequest.id,
+        })
+        .from(pullRequest)
+        .where(and(forOrg(pullRequest, data.orgId), eq(pullRequest.state, "open")));
+
+      const counts = new Map<string, number>();
+      for (const row of openPrs) {
+        counts.set(row.repoId, (counts.get(row.repoId) ?? 0) + 1);
+      }
+
+      return repos.map((item) => ({
+        ...item,
+        openPrCount: counts.get(item.id) ?? 0,
+      }));
+    });
   });
 
 export const listPullRequests = createServerFn({ method: "GET" })

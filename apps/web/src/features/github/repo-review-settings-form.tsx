@@ -1,9 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { saveRepoReviewSettings } from "#/lib/ai.functions";
 
 export function RepoReviewSettingsForm(props: {
   orgId: string;
+  orgSlug: string;
   repoId: string;
   canConfigure: boolean;
   initial: {
@@ -11,6 +13,7 @@ export function RepoReviewSettingsForm(props: {
     ignorePaths: string[];
     strictness: string;
     reviewDrafts: boolean;
+    aiKeyVerified: boolean;
   };
 }) {
   const [enabled, setEnabled] = useState(props.initial.enabled);
@@ -20,6 +23,8 @@ export function RepoReviewSettingsForm(props: {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const helpId = useId();
+  const reviewsLocked = !props.initial.aiKeyVerified;
 
   return (
     <form
@@ -58,12 +63,21 @@ export function RepoReviewSettingsForm(props: {
         <input
           id="review-enabled"
           type="checkbox"
-          checked={enabled}
-          disabled={!props.canConfigure || pending}
+          checked={enabled && !reviewsLocked}
+          disabled={!props.canConfigure || pending || reviewsLocked}
+          aria-describedby={reviewsLocked ? helpId : undefined}
           onChange={(event) => setEnabled(event.currentTarget.checked)}
         />
         <span>Enable AI reviews on this repository</span>
       </label>
+      {reviewsLocked ? (
+        <p id={helpId} className="muted tiny ai-enable-help">
+          Add and test an AI key to enable reviews.{" "}
+          <Link to="/$org/settings/ai" params={{ org: props.orgSlug }} className="text-button">
+            Open AI settings
+          </Link>
+        </p>
+      ) : null}
 
       <label className="field checkbox-field" htmlFor="review-drafts">
         <input

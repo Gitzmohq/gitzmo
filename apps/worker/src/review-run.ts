@@ -20,6 +20,7 @@ import {
   fetchPullRequestDiff,
   type GitHubAppConfig,
   getInstallationToken,
+  postNeutralCheckRun,
   postPullRequestReview,
   settingsFromRow,
   startReviewCheckRun,
@@ -97,8 +98,51 @@ export async function runReviewJob(options: {
       .where(forOrg(orgAiSettings, payload.orgId))
       .limit(1);
     const aiRow = aiRows[0];
-    if (!aiRow) {
-      throw new Error("Organization AI settings are not configured");
+    if (!aiRow || !aiRow.verifiedAt) {
+      log.info("skipping review: no verified AI key", {
+        orgId: payload.orgId,
+        repoId: payload.repoId,
+        pullNumber: payload.pullNumber,
+        hasSettings: Boolean(aiRow),
+      });
+
+      // Best-effort neutral check so admins see why reviews did not run.
+      if (repoRow.installationId) {
+        try {
+          const installations = await tx
+            .select()
+            .from(githubInstallation)
+            .where(
+              and(
+                forOrg(githubInstallation, payload.orgId),
+                eq(githubInstallation.id, repoRow.installationId),
+                isNull(githubInstallation.uninstalledAt),
+              ),
+            )
+            .limit(1);
+          const installation = installations[0];
+          if (installation) {
+            const { owner, name } = splitFullName(repoRow.fullName);
+            const octokit = createInstallationOctokit(config, Number(installation.installationId));
+            await postNeutralCheckRun(octokit, {
+              owner,
+              repo: name,
+              headSha: payload.headSha,
+              title: "AI key required",
+              summary:
+                "Gitzmo AI reviews are paused because this workspace has no verified AI key. Add and test a key under Settings → AI.",
+            });
+          }
+        } catch (error) {
+          log.info("could not post neutral missing-key check", {
+            orgId: payload.orgId,
+            repoId: payload.repoId,
+            message: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      return { ok: true as const, skipped: "ai_key_unverified" as const };
     }
     if (!isAiProviderId(aiRow.provider)) {
       throw new Error(`Unsupported AI provider: ${aiRow.provider}`);

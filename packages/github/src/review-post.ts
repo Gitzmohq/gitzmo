@@ -132,6 +132,36 @@ export async function postPullRequestReview(
   };
 }
 
+/**
+ * Post a completed neutral check run only (no PR comments).
+ * Used when reviews are skipped for configuration reasons (e.g. unverified AI key).
+ */
+export async function postNeutralCheckRun(
+  octokit: Octokit,
+  input: {
+    owner: string;
+    repo: string;
+    headSha: string;
+    title?: string;
+    summary: string;
+  },
+): Promise<string> {
+  const created = await octokit.rest.checks.create({
+    owner: input.owner,
+    repo: input.repo,
+    name: "Gitzmo AI review",
+    head_sha: input.headSha,
+    status: "completed",
+    conclusion: "neutral",
+    completed_at: new Date().toISOString(),
+    output: {
+      title: input.title ?? "Gitzmo AI review",
+      summary: input.summary.slice(0, 65000),
+    },
+  });
+  return String(created.data.id);
+}
+
 /** Mark the check run as in progress when a review starts. */
 export async function startReviewCheckRun(
   octokit: Octokit,

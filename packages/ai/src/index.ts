@@ -26,6 +26,11 @@ export {
   reviewDiffWithCredentials,
 } from "./review";
 export {
+  type AiConnectionTestResult,
+  sanitizeAiError,
+  testAiConnection,
+} from "./test-connection";
+export {
   type AiPort,
   type AiProviderId,
   aiProviderIds,
