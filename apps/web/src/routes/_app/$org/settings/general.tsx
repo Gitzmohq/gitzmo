@@ -1,6 +1,7 @@
 import { canUpdateOrganization } from "@gitzmo/auth";
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute } from "@tanstack/react-router";
+import { AppPageHeader } from "#/components/shell/app-page-header";
 import { GeneralForm } from "#/features/settings/general-form";
 
 export const Route = createFileRoute("/_app/$org/settings/general")({
@@ -16,10 +17,15 @@ function GeneralSettingsPage() {
 
   return (
     <div className="page">
-      <header className="page-header">
-        <h1>General</h1>
-        <p className="muted">Organization name and identity.</p>
-      </header>
+      <AppPageHeader
+        title="General"
+        description="Organization name and identity."
+        breadcrumbs={[
+          { label: organization.name, to: "/$org", params: { org: organization.slug } },
+          { label: "Settings", to: "/$org/settings/general", params: { org: organization.slug } },
+          { label: "General" },
+        ]}
+      />
       <Panel className="settings-panel">
         <GeneralForm
           organizationId={organization.id}

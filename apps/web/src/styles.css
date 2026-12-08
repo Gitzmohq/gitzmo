@@ -2,14 +2,32 @@
 @import "tailwindcss" source("./");
 @import "@gitzmo/ui/tokens.css";
 
-:root {
+:root,
+html[data-theme="light"] {
   --ui-bg: oklch(99% 0.002 270);
-  --ui-panel: oklch(97.5% 0.003 270);
+  --ui-panel: oklch(98% 0.003 270);
+  --ui-panel-elevated: oklch(100% 0 0);
   --ui-border: color-mix(in oklab, black 8%, transparent);
   --ui-text: oklch(20% 0 0);
   --ui-text-secondary: oklch(40% 0 0);
+  --ui-sidebar: color-mix(in oklab, white 88%, var(--ui-accent) 4%);
+  --ui-sidebar-border: color-mix(in oklab, black 7%, transparent);
   --ui-radius: 6px;
+  --ui-shadow: 0 10px 30px color-mix(in oklab, black 8%, transparent);
   color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --ui-bg: oklch(18% 0.01 250);
+  --ui-panel: oklch(22% 0.012 250);
+  --ui-panel-elevated: oklch(26% 0.012 250);
+  --ui-border: color-mix(in oklab, white 12%, transparent);
+  --ui-text: oklch(96% 0.01 250);
+  --ui-text-secondary: oklch(78% 0.02 250);
+  --ui-sidebar: oklch(20% 0.012 250);
+  --ui-sidebar-border: color-mix(in oklab, white 10%, transparent);
+  --ui-shadow: 0 12px 32px color-mix(in oklab, black 45%, transparent);
+  color-scheme: dark;
 }
 
 .gitzmo-badge {
@@ -184,7 +202,7 @@ body {
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(24rem, calc(100vw - 2rem));
-  background: white;
+  background: var(--ui-panel-elevated);
   border: 1px solid var(--ui-border);
   border-radius: 8px;
   padding: 1.25rem;
@@ -216,11 +234,12 @@ body {
   left: 0.75rem;
   top: 0.75rem;
   transform: translateY(-200%);
-  background: white;
+  background: var(--ui-panel-elevated);
+  color: var(--ui-text);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   padding: 0.5rem 0.75rem;
-  z-index: 20;
+  z-index: 60;
 }
 
 .skip-link:focus {
@@ -362,7 +381,16 @@ body {
   border-radius: var(--ui-radius);
   padding: 0 0.65rem;
   font: inherit;
-  background: white;
+  color: var(--ui-text);
+  background: var(--ui-panel-elevated);
+}
+
+.org-switcher {
+  display: block;
+}
+
+.org-switcher select {
+  width: 100%;
 }
 
 .field input:focus,
@@ -371,67 +399,497 @@ body {
 .data-table select:focus,
 .text-button:focus-visible,
 .nav-link:focus-visible,
-.sdk-button:focus-visible {
+.sdk-button:focus-visible,
+.gz-icon-button:focus-visible,
+.gz-sidebar-item:focus-visible,
+.gz-settings-nav-item:focus-visible,
+.gz-user-menu-trigger:focus-visible,
+.gz-user-menu-item:focus-visible,
+.gz-breadcrumb-link:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
+}
+
+.gz-sidebar-provider {
+  min-height: 100vh;
 }
 
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 244px 1fr;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  transition: grid-template-columns 180ms var(--ease-out, ease);
 }
 
-@media (max-width: 860px) {
-  .app-shell {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    border-right: 0;
-    border-bottom: 1px solid var(--ui-border);
-  }
+.gz-sidebar-provider[data-collapsed="true"] .app-shell {
+  grid-template-columns: var(--sidebar-width-collapsed) 1fr;
 }
 
-.sidebar {
+.gz-sidebar-backdrop {
+  display: none;
+}
+
+.gz-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--ui-panel);
-  border-right: 1px solid var(--ui-border);
+  gap: 0.85rem;
+  padding: 0.85rem 0.7rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--ui-accent) 8%, transparent), transparent 28%),
+    var(--ui-sidebar);
+  border-right: 1px solid var(--ui-sidebar-border);
+  overflow: hidden;
 }
 
-.sidebar-brand {
+.gz-sidebar-header,
+.gz-sidebar-footer {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.gz-sidebar-content {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.gz-sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  min-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.gz-sidebar-brand-text {
+  white-space: nowrap;
+}
+
+.gz-sidebar-group {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.gz-sidebar-group-label {
+  margin: 0 0 0.15rem;
+  padding: 0 0.55rem;
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gz-sidebar-group nav {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.gz-sidebar-item-wrap {
+  position: relative;
+}
+
+.gz-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.15rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text);
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 140ms var(--ease-out, ease),
+    color 140ms var(--ease-out, ease);
+}
+
+.gz-sidebar-item-icon {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: var(--ui-text-secondary);
+}
+
+.gz-sidebar-item:hover,
+.gz-sidebar-item.is-active,
+.gz-sidebar-item[aria-current="page"] {
+  background: color-mix(in oklab, var(--ui-accent) 14%, transparent);
+  color: var(--ui-accent-text);
+}
+
+.gz-sidebar-item.is-active .gz-sidebar-item-icon,
+.gz-sidebar-item[aria-current="page"] .gz-sidebar-item-icon,
+.gz-sidebar-item:hover .gz-sidebar-item-icon {
+  color: var(--ui-accent-text);
+}
+
+.gz-sidebar-tooltip {
+  display: none;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-brand-text,
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-group-label,
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item-label,
+.gz-sidebar-provider[data-collapsed="true"] .gz-user-meta,
+.gz-sidebar-provider[data-collapsed="true"] .gz-user-chevron {
+  display: none;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar {
+  padding-inline: 0.55rem;
+  align-items: stretch;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-brand {
+  justify-content: center;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item {
+  justify-content: center;
+  padding-inline: 0.55rem;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item-wrap:hover .gz-sidebar-tooltip,
+.gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item-wrap:focus-within .gz-sidebar-tooltip {
+  display: block;
+  position: absolute;
+  left: calc(100% + 0.55rem);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  background: var(--ui-panel-elevated);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .org-switcher select {
+  width: 2.35rem;
+  padding-inline: 0.25rem;
+  text-align: center;
   font-weight: 700;
 }
 
-.sidebar nav {
+.gz-sidebar-inset {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: transparent;
+}
+
+.gz-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.55rem 1.25rem 0;
+}
+
+.gz-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gz-icon-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--ui-panel-elevated) 88%, transparent);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.gz-icon-button:hover {
+  border-color: color-mix(in oklab, var(--ui-accent) 35%, var(--ui-border));
+  color: var(--ui-accent-text);
+}
+
+.gz-mobile-only {
+  display: none;
+}
+
+.gz-desktop-only {
+  display: inline-flex;
+}
+
+.gz-user-menu {
+  position: relative;
+}
+
+.gz-user-menu-trigger {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ui-panel-elevated) 80%, transparent);
+  color: var(--ui-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.gz-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
+  color: var(--ui-accent-text);
+  flex: 0 0 auto;
+}
+
+.gz-user-meta {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.gz-user-name {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gz-user-email {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gz-user-chevron {
+  color: var(--ui-text-secondary);
+  flex: 0 0 auto;
+}
+
+.gz-user-menu-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.4rem);
+  z-index: 50;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-panel-elevated);
+  box-shadow: var(--ui-shadow);
+}
+
+.gz-user-menu-heading {
+  padding: 0.35rem 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--ui-border);
+  margin-bottom: 0.2rem;
+}
+
+.gz-user-menu-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gz-user-menu-item:hover {
+  background: color-mix(in oklab, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent-text);
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-user-menu-trigger {
+  justify-content: center;
+  padding-inline: 0.35rem;
+}
+
+.gz-sidebar-provider[data-collapsed="true"] .gz-user-menu-popover {
+  left: calc(100% + 0.55rem);
+  right: auto;
+  bottom: 0;
+  width: 14rem;
+}
+
+.settings-shell {
+  display: grid;
+  grid-template-columns: var(--settings-sidebar-width) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.gz-settings-sidebar {
+  position: sticky;
+  top: 3.5rem;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ui-panel) 92%, transparent);
+}
+
+.gz-settings-sidebar-title {
+  margin: 0;
+  padding: 0 0.35rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-text-secondary);
+}
+
+.gz-settings-sidebar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.gz-settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  color: var(--ui-text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gz-settings-nav-item:hover,
+.gz-settings-nav-item.is-active,
+.gz-settings-nav-item[aria-current="page"] {
+  background: color-mix(in oklab, var(--ui-accent) 14%, transparent);
+  color: var(--ui-accent-text);
+}
+
+.settings-shell-content {
+  min-width: 0;
+}
+
+.gz-page-header {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.gz-page-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.gz-page-header-copy {
   display: grid;
   gap: 0.25rem;
 }
 
-.nav-link {
-  display: block;
-  padding: 0.45rem 0.6rem;
-  border-radius: var(--ui-radius);
-  color: var(--ui-text);
-  text-decoration: none;
-  font-size: 13px;
+.gz-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.nav-link[aria-current="page"],
-.nav-link:hover {
-  background: color-mix(in oklab, var(--ui-accent) 12%, white);
+.gz-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ui-text-secondary);
+}
+
+.gz-breadcrumb-link,
+.gz-breadcrumb-text,
+.gz-breadcrumb-current {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gz-breadcrumb-link:hover {
   color: var(--ui-accent-text);
 }
 
-.sidebar-footer {
-  margin-top: auto;
+.gz-breadcrumb-current {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+
+.gz-breadcrumb-sep {
+  opacity: 0.55;
+}
+
+.gz-stat-row {
   display: grid;
-  gap: 0.35rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gz-stat {
+  padding: 1rem;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+}
+
+.gz-stat-value {
+  margin: 0.2rem 0 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .text-button {
@@ -451,18 +909,22 @@ body {
   color: #a12828;
 }
 
+html[data-theme="dark"] .text-button.danger {
+  color: #ff8f8f;
+}
+
 .text-button:active {
   transform: scale(0.97);
 }
 
 .app-main {
-  padding: 1.5rem;
+  padding: 0.85rem 1.25rem 1.75rem;
 }
 
 .page {
   display: grid;
   gap: 1rem;
-  width: min(56rem, 100%);
+  width: min(64rem, 100%);
 }
 
 .page-header {
@@ -470,12 +932,125 @@ body {
   gap: 0.25rem;
 }
 
+.nav-link {
+  display: block;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.nav-link[aria-current="page"],
+.nav-link:hover {
+  background: color-mix(in oklab, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent-text);
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .gz-sidebar-provider[data-collapsed="true"] .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .gz-desktop-only {
+    display: none;
+  }
+
+  .gz-mobile-only {
+    display: inline-flex;
+  }
+
+  .gz-sidebar-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: color-mix(in oklab, black 42%, transparent);
+  }
+
+  .gz-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(19.5rem, calc(100vw - 2.5rem));
+    transform: translateX(-105%);
+    transition: transform 220ms var(--ease-drawer, ease);
+    border-right: 1px solid var(--ui-sidebar-border);
+    box-shadow: var(--ui-shadow);
+  }
+
+  .gz-sidebar[data-mobile-open="true"] {
+    transform: translateX(0);
+  }
+
+  .gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-brand-text,
+  .gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-group-label,
+  .gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item-label,
+  .gz-sidebar-provider[data-collapsed="true"] .gz-user-meta,
+  .gz-sidebar-provider[data-collapsed="true"] .gz-user-chevron {
+    display: initial;
+  }
+
+  .gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item {
+    justify-content: flex-start;
+    padding-inline: 0.6rem;
+  }
+
+  .gz-sidebar-provider[data-collapsed="true"] .org-switcher select {
+    width: 100%;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .settings-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .gz-settings-sidebar {
+    position: static;
+  }
+
+  .gz-settings-sidebar-list {
+    display: flex;
+    gap: 0.35rem;
+    overflow: auto;
+  }
+
+  .gz-settings-nav-item {
+    white-space: nowrap;
+  }
+
+  .gz-stat-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .settings-panel {
   padding: 1.1rem;
-  background: var(--ui-panel);
+  background: color-mix(in oklab, var(--ui-panel) 94%, transparent);
   border: 1px solid var(--ui-border);
   display: grid;
   gap: 0.85rem;
+}
+
+html[data-theme="dark"] .status-warn {
+  color: #ffd29a;
+  background: color-mix(in oklab, #8a4b00 35%, var(--ui-panel));
+  border-color: color-mix(in oklab, #f0d2a8 35%, transparent);
+}
+
+html[data-theme="dark"] .status-ok {
+  color: var(--ui-accent-text);
+  background: color-mix(in oklab, var(--ui-accent) 16%, var(--ui-panel));
+  border-color: color-mix(in oklab, var(--ui-accent) 35%, transparent);
+}
+
+html[data-theme="dark"] .gitzmo-badge {
+  background: color-mix(in oklab, var(--ui-accent) 18%, var(--ui-panel));
 }
 
 .settings-panel h2 {
@@ -534,10 +1109,14 @@ body {
   .brand-mark,
   .auth-panel h1,
   .page-header h1,
+  .gz-page-header h1,
   .auth-panel > .muted,
   .auth-panel > .auth-cta,
   .auth-panel > .status-warn,
-  .auth-panel > form {
+  .auth-panel > form,
+  .app-shell,
+  .gz-sidebar,
+  .gz-sidebar-item {
     transition: none !important;
     animation: none !important;
   }

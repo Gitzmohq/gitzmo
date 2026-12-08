@@ -13,7 +13,7 @@ export const Route = createFileRoute("/onboarding")({
     const orgs = await listOrganizations();
     const first = orgs[0];
     if (first?.slug) {
-      throw redirect({ to: "/$org/settings/general", params: { org: first.slug } });
+      throw redirect({ to: "/$org", params: { org: first.slug } });
     }
     return { user: session.user };
   },

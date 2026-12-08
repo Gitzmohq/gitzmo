@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AppPageHeader } from "#/components/shell/app-page-header";
 import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
 import { listPullRequests, listRepos } from "#/lib/github.functions";
 
@@ -32,20 +33,25 @@ function RepoDetailPage() {
 
   return (
     <div className="page">
-      <header className="page-header">
-        <p className="tiny">
+      <AppPageHeader
+        title={repo?.fullName ?? "Repository"}
+        description="Pull requests synced from GitHub."
+        breadcrumbs={[
+          { label: organization.name, to: "/$org", params: { org: organization.slug } },
+          { label: "Repositories", to: "/$org/repos", params: { org: organization.slug } },
+          { label: repo?.fullName ?? "Repository" },
+        ]}
+        actions={
           <Link
             to="/$org/settings/connections"
             params={{ org: organization.slug }}
             search={{}}
-            className="text-button"
+            className="sdk-button secondary"
           >
-            ← Connections
+            Connections
           </Link>
-        </p>
-        <h1>{repo?.fullName ?? "Repository"}</h1>
-        <p className="muted">Pull requests synced from GitHub.</p>
-      </header>
+        }
+      />
       <PullRequestsPanel
         repoName={repo?.fullName ?? "repository"}
         pullRequests={pullRequests}

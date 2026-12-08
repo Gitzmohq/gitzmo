@@ -1,6 +1,10 @@
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { OrgSwitcher } from "#/features/org/org-switcher";
-import { SignOutButton } from "#/features/org/sign-out-button";
+import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { AppSidebar } from "#/components/shell/app-sidebar";
+import {
+  DesktopSidebarTrigger,
+  MobileSidebarTrigger,
+} from "#/components/shell/icons-panel-trigger";
 import { getOrganizationBySlug, listOrganizations } from "#/lib/org.functions";
 
 export const Route = createFileRoute("/_app/$org")({
@@ -19,51 +23,29 @@ function OrgShell() {
   const { organization, organizations, session } = Route.useRouteContext();
 
   return (
-    <div className="app-shell">
+    <SidebarProvider>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar" aria-label="Workspace">
-        <div className="sidebar-brand">
-          <img src="/brand/gitzmo-teal.svg" alt="" width={28} height={28} />
-          <span>Gitzmo</span>
-        </div>
-        <OrgSwitcher organizations={organizations} activeSlug={organization.slug} />
-        <nav aria-label="Organization">
-          <Link
-            to="/$org/settings/connections"
-            params={{ org: organization.slug }}
-            search={{}}
-            className="nav-link"
-            activeProps={{ "aria-current": "page" }}
-          >
-            Connections
-          </Link>
-          <Link
-            to="/$org/settings/general"
-            params={{ org: organization.slug }}
-            className="nav-link"
-            activeProps={{ "aria-current": "page" }}
-          >
-            General
-          </Link>
-          <Link
-            to="/$org/settings/members"
-            params={{ org: organization.slug }}
-            className="nav-link"
-            activeProps={{ "aria-current": "page" }}
-          >
-            Members
-          </Link>
-        </nav>
-        <div className="sidebar-footer">
-          <p className="muted tiny">{session.user.email}</p>
-          <SignOutButton />
-        </div>
-      </aside>
-      <main id="main" className="app-main">
-        <Outlet />
-      </main>
-    </div>
+      <div className="app-shell">
+        <AppSidebar
+          organizations={organizations}
+          activeSlug={organization.slug}
+          userEmail={session.user.email}
+          userName={session.user.name}
+        />
+        <SidebarInset>
+          <header className="gz-topbar">
+            <div className="gz-topbar-left">
+              <MobileSidebarTrigger />
+              <DesktopSidebarTrigger />
+            </div>
+          </header>
+          <main id="main" className="app-main">
+            <Outlet />
+          </main>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
   );
 }

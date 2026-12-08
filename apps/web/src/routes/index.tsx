@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({
     if (!session) return;
     const orgs = await listOrganizations();
     if (orgs[0]?.slug) {
-      throw redirect({ to: "/$org/settings/general", params: { org: orgs[0].slug } });
+      throw redirect({ to: "/$org", params: { org: orgs[0].slug } });
     }
     throw redirect({ to: "/onboarding" });
   },
