@@ -1,22 +1,23 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { getSession } from "#/lib/auth.functions";
-import { listOrganizations } from "#/lib/org.functions";
+import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location }) => {
-    const session = await getSession();
+    const { session, organizations } = await getAppBootstrap();
     if (!session) {
       throw redirect({
         to: "/sign-in",
         search: { redirect: location.href },
       });
     }
-    const organizations = await listOrganizations();
     if (organizations.length === 0) {
       throw redirect({ to: "/onboarding" });
     }
     return { session, organizations };
   },
+  // Auth/bootstrap is sticky for a short window so in-org navigations do not
+  // re-hit get-session + list-organizations on every click.
+  staleTime: 30_000,
   component: AppLayout,
 });
 

@@ -27,12 +27,28 @@ export const getOrganizationBySlug = createServerFn({ method: "GET" })
     const headers = getRequestHeaders();
     const session = await getAuth().api.getSession({ headers });
     if (!session) return null;
+
+    const activeOrganizationId =
+      "session" in session
+        ? (session.session as { activeOrganizationId?: string | null }).activeOrganizationId
+        : undefined;
+
+    // Fast path: active org already matches — skip list + setActive write.
+    if (activeOrganizationId) {
+      const active = await getAuth().api.getFullOrganization({ headers });
+      if (active?.slug === slug) return active;
+    }
+
     const orgs = await getAuth().api.listOrganizations({ headers });
     const match = (orgs ?? []).find((org) => org.slug === slug);
     if (!match) return null;
-    await getAuth().api.setActiveOrganization({
-      headers,
-      body: { organizationId: match.id },
-    });
+
+    if (activeOrganizationId !== match.id) {
+      await getAuth().api.setActiveOrganization({
+        headers,
+        body: { organizationId: match.id },
+      });
+    }
+
     return getAuth().api.getFullOrganization({ headers });
   });
