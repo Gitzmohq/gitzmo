@@ -1,0 +1,27 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
+import { getAuth, isAuthConfigured } from "./auth.server";
+
+/**
+ * Single round-trip for the authenticated app shell: session + organizations.
+ * Avoids the previous getSession → listOrganizations waterfall (and the nested
+ * getSession inside listOrganizations).
+ */
+export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async () => {
+  if (!isAuthConfigured()) {
+    return {
+      session: null,
+      organizations: [] as Array<{ id: string; name: string; slug: string }>,
+    };
+  }
+  const headers = getRequestHeaders();
+  const session = await getAuth().api.getSession({ headers });
+  if (!session) {
+    return {
+      session: null,
+      organizations: [] as Array<{ id: string; name: string; slug: string }>,
+    };
+  }
+  const organizations = (await getAuth().api.listOrganizations({ headers })) ?? [];
+  return { session, organizations };
+});

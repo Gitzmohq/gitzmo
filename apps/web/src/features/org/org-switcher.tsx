@@ -1,7 +1,8 @@
 import { useSidebar } from "@gitzmo/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Plus } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { authClient } from "#/lib/auth-browser";
 import { cn } from "#/lib/utils";
 
@@ -32,6 +33,8 @@ function OrgAvatar(props: { name: string; logo?: string | null; compact?: boolea
   );
 }
 
+type MenuCoords = { top: number; left: number; minWidth: number };
+
 export function OrgSwitcher(props: {
   organizations: Org[];
   activeSlug: string;
@@ -42,14 +45,46 @@ export function OrgSwitcher(props: {
   const compact = collapsed && !mobileOpen;
   const active = props.organizations.find((item) => item.slug === props.activeSlug);
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<MenuCoords | null>(null);
   const menuId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const count = props.notificationCount ?? 0;
+
+  // Reposition when the trigger width changes (expanded ↔ icon-collapsed).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: compact is the layout signal
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current) {
+      setCoords(null);
+      return;
+    }
+    const update = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const minWidth = Math.max(rect.width, 16 * 16);
+      const maxLeft = window.innerWidth - Math.min(22 * 16, window.innerWidth - 16) - 8;
+      setCoords({
+        top: rect.bottom + 6,
+        left: Math.min(rect.left, Math.max(8, maxLeft)),
+        minWidth,
+      });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [open, compact]);
 
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -68,32 +103,20 @@ export function OrgSwitcher(props: {
     await navigate({ to: "/$org", params: { org: org.slug } });
   };
 
-  return (
-    <div className={cn("org-switcher-row", compact && "is-compact")} ref={rootRef}>
-      <div className={cn("org-switcher", compact && "is-compact")}>
-        <button
-          type="button"
-          className="org-switcher-trigger"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={menuId}
-          aria-label={active ? `Organization: ${active.name}` : "Select organization"}
-          title={active?.name ?? "Organization"}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <OrgAvatar name={active?.name ?? "Gitzmo"} logo={active?.logo} compact={compact} />
-          {!compact ? (
-            <>
-              <span className="org-switcher-meta">
-                <span className="org-switcher-name">{active?.name ?? "Select organization"}</span>
-              </span>
-              <ChevronsUpDown size={16} className="org-switcher-chevrons" aria-hidden="true" />
-            </>
-          ) : null}
-        </button>
-
-        {open ? (
-          <div className="org-switcher-menu" id={menuId} role="menu">
+  const menu =
+    open && coords && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="org-switcher-menu is-portal"
+            id={menuId}
+            role="menu"
+            ref={menuRef}
+            style={{
+              top: coords.top,
+              left: coords.left,
+              minWidth: coords.minWidth,
+            }}
+          >
             <p className="org-switcher-menu-label" id={`${menuId}-label`}>
               Workspaces
             </p>
@@ -132,8 +155,36 @@ export function OrgSwitcher(props: {
                 <span className="org-switcher-item-name">Create workspace</span>
               </button>
             </div>
-          </div>
-        ) : null}
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <div className={cn("org-switcher-row", compact && "is-compact")}>
+      <div className={cn("org-switcher", compact && "is-compact")}>
+        <button
+          type="button"
+          className="org-switcher-trigger"
+          ref={triggerRef}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={active ? `Organization: ${active.name}` : "Select organization"}
+          title={active?.name ?? "Organization"}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <OrgAvatar name={active?.name ?? "Gitzmo"} logo={active?.logo} compact={compact} />
+          {!compact ? (
+            <>
+              <span className="org-switcher-meta">
+                <span className="org-switcher-name">{active?.name ?? "Select organization"}</span>
+              </span>
+              <ChevronsUpDown size={16} className="org-switcher-chevrons" aria-hidden="true" />
+            </>
+          ) : null}
+        </button>
+        {menu}
       </div>
 
       <button

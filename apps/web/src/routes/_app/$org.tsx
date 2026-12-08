@@ -2,8 +2,9 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
+import { NavigationProgress } from "#/components/shell/navigation-progress";
 import { ShellHeader } from "#/components/shell/shell-header";
-import { getOrganizationBySlug, listOrganizations } from "#/lib/org.functions";
+import { getOrganizationBySlug } from "#/lib/org.functions";
 
 export const Route = createFileRoute("/_app/$org")({
   beforeLoad: async ({ params, context }) => {
@@ -11,9 +12,11 @@ export const Route = createFileRoute("/_app/$org")({
     if (!organization) {
       throw redirect({ to: "/onboarding" });
     }
-    const organizations = context.organizations ?? (await listOrganizations());
+    const organizations = context.organizations;
     return { organization, organizations };
   },
+  // Reuse org resolution while browsing within the same workspace.
+  staleTime: 30_000,
   component: OrgShell,
 });
 
@@ -31,6 +34,7 @@ function OrgShell() {
         } as CSSProperties
       }
     >
+      <NavigationProgress />
       <a className="skip-link" href="#main">
         Skip to content
       </a>

@@ -52,13 +52,27 @@ html[data-theme="dark"] {
   box-sizing: border-box;
 }
 
+html {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100%;
+  height: 100%;
   background: var(--ui-bg);
   color: var(--ui-text);
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   font-optical-sizing: auto;
+}
+
+/*
+ * Lock document scrolling on the shell without clipping body-level portals.
+ * Chromium clips `position: fixed` descendants when `overflow` is hidden on
+ * the same element they port into (body), so keep overflow on html + provider.
+ */
+html:has(.gz-sidebar-provider) {
+  overflow: hidden;
 }
 
 html[data-theme="dark"] body,
@@ -573,6 +587,15 @@ html[data-theme="dark"] img[src*="gitzmo-mark.svg"] {
   padding: 0.35rem;
 }
 
+/* Portaled above the inset shell so overflow:hidden on the sidebar cannot clip it. */
+.org-switcher-menu.is-portal {
+  position: fixed;
+  top: auto;
+  left: auto;
+  z-index: 200;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
 .org-switcher-menu-label {
   margin: 0;
   padding: 0.45rem 0.55rem 0.25rem;
@@ -660,7 +683,10 @@ html[data-theme="dark"] img[src*="gitzmo-mark.svg"] {
 }
 
 .gz-sidebar-provider {
-  min-height: 100vh;
+  height: 100%;
+  min-height: 100%;
+  max-height: 100dvh;
+  overflow: hidden;
   /* Outer canvas — darker than the inset panels (Dokploy inset gap). */
   background: oklch(0.12 0 0);
 }
@@ -676,14 +702,16 @@ html[data-theme="light"] .gz-sidebar-provider {
 }
 
 .app-shell {
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   max-width: 100%;
   display: grid;
   grid-template-columns: calc(var(--sidebar-width) + var(--sidebar-inset)) minmax(0, 1fr);
   gap: 0;
   padding: var(--sidebar-inset);
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow: hidden;
   transition: grid-template-columns 180ms var(--ease-out, ease);
 }
 
@@ -696,10 +724,11 @@ html[data-theme="light"] .gz-sidebar-provider {
 }
 
 .gz-sidebar {
-  position: sticky;
-  top: var(--sidebar-inset);
+  position: relative;
   z-index: 30;
-  height: calc(100vh - (var(--sidebar-inset) * 2));
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -720,12 +749,14 @@ html:not([data-theme="light"]) .gz-sidebar {
 .gz-sidebar-header {
   display: grid;
   gap: 0.35rem;
+  flex: 0 0 auto;
 }
 
 .gz-sidebar-footer {
   display: grid;
   gap: 0.35rem;
   padding-top: 0.25rem;
+  flex: 0 0 auto;
 }
 
 .gz-sidebar-header-row {
@@ -744,7 +775,8 @@ html:not([data-theme="light"]) .gz-sidebar {
 }
 
 .gz-sidebar-content {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   display: grid;
   gap: 1rem;
@@ -879,9 +911,11 @@ html:not([data-theme="light"]) .gz-sidebar {
   min-width: 0;
   max-width: 100%;
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - (var(--sidebar-inset) * 2));
   /* Slightly lighter than the outer canvas so the inset panel reads clearly. */
   background: oklch(0.17 0 0);
   border: 1px solid oklch(1 0 0 / 10%);
@@ -901,6 +935,44 @@ html[data-theme="light"] .gz-sidebar-inset {
     background: oklch(0.99 0.002 270);
     border-color: color-mix(in oklab, black 8%, transparent);
     box-shadow: 0 1px 2px color-mix(in oklab, black 6%, transparent);
+  }
+}
+
+.gz-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 400;
+  height: 3px;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
+}
+
+.gz-nav-progress-bar {
+  height: 100%;
+  width: 28%;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  transform-origin: left center;
+  animation: gz-nav-progress-slide 1.1s var(--ease-in-out, ease-in-out) infinite;
+}
+
+@keyframes gz-nav-progress-slide {
+  0% {
+    transform: translateX(0);
+    width: 18%;
+    opacity: 0.7;
+  }
+  40% {
+    transform: translateX(45%);
+    width: 36%;
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    width: 22%;
+    opacity: 0.75;
   }
 }
 
@@ -1431,13 +1503,15 @@ html[data-theme="dark"] .text-button.danger {
 
   .gz-sidebar {
     top: 0;
-    height: 100vh;
+    height: 100%;
+    max-height: 100dvh;
     margin-right: 0;
     border-radius: 0;
   }
 
   .gz-sidebar-inset {
-    min-height: 100vh;
+    height: 100%;
+    min-height: 0;
     border: 0;
     border-radius: 0;
   }
@@ -2277,9 +2351,15 @@ html[data-theme="dark"] .repo-card:hover {
   .app-shell,
   .gz-sidebar,
   .gz-sidebar-item,
-  .repo-card {
+  .repo-card,
+  .gz-nav-progress-bar {
     transition: none !important;
     animation: none !important;
+  }
+  .gz-nav-progress-bar {
+    width: 100%;
+    opacity: 0.85;
+    transform: none;
   }
   .text-button:active,
   .sdk-button:active,

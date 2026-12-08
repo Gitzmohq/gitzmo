@@ -6,7 +6,13 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: "intent",
-    defaultPreloadStaleTime: 0,
+    // Keep preloads warm and avoid re-running loaders on every hover/click.
+    defaultPreloadStaleTime: 30_000,
+    // Fresh enough for dashboard data; stops the auth/org waterfall on each nav.
+    defaultStaleTime: 30_000,
+    // Prefer showing current UI briefly over a blank pending flash.
+    defaultPendingMs: 200,
+    defaultPendingMinMs: 0,
   });
 
   return router;

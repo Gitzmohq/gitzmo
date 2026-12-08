@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
+import { quietClientAbortsPlugin } from "./src/vite-plugins/quiet-client-aborts.ts";
 
 const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -25,7 +26,7 @@ const config = defineConfig(({ mode }) => {
   return {
     envDir: monorepoRoot,
     resolve: { tsconfigPaths: true },
-    plugins: [tanstackStart(), viteReact(), tailwindcss()],
+    plugins: [quietClientAbortsPlugin(), tanstackStart(), viteReact(), tailwindcss()],
   };
 });
 

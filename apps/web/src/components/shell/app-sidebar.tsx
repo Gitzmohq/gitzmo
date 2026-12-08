@@ -31,6 +31,7 @@ export function AppSidebar(props: {
     setMobileOpen(false);
   }, [pathname, setMobileOpen]);
 
+  const isGallery = pathname.startsWith("/ui-gallery");
   const overviewActive =
     pathname === `/${props.activeSlug}` || pathname === `/${props.activeSlug}/`;
   const reposActive =
@@ -62,34 +63,58 @@ export function AppSidebar(props: {
               label="Overview"
               icon={<Home size={16} aria-hidden="true" />}
               active={overviewActive}
-              renderLink={({ className, children, ...rest }) => (
-                <Link
-                  to="/$org"
-                  params={{ org: props.activeSlug }}
-                  className={className}
-                  activeOptions={{ exact: true }}
-                  onClick={() => setMobileOpen(false)}
-                  {...rest}
-                >
-                  {children}
-                </Link>
-              )}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/repos"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    activeOptions={{ exact: true }}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
             />
             <SidebarItem
               label="Repositories"
               icon={<BookMarked size={16} aria-hidden="true" />}
               active={reposActive}
-              renderLink={({ className, children, ...rest }) => (
-                <Link
-                  to="/$org/repos"
-                  params={{ org: props.activeSlug }}
-                  className={className}
-                  onClick={() => setMobileOpen(false)}
-                  {...rest}
-                >
-                  {children}
-                </Link>
-              )}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/repos"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/repos"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
             />
           </nav>
         </SidebarGroup>
@@ -99,17 +124,29 @@ export function AppSidebar(props: {
               label="Settings"
               icon={<Settings size={16} aria-hidden="true" />}
               active={settingsActive}
-              renderLink={({ className, children, ...rest }) => (
-                <Link
-                  to="/$org/settings/general"
-                  params={{ org: props.activeSlug }}
-                  className={className}
-                  onClick={() => setMobileOpen(false)}
-                  {...rest}
-                >
-                  {children}
-                </Link>
-              )}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/repo"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/settings/general"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
             />
           </nav>
         </SidebarGroup>

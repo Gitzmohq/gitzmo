@@ -141,6 +141,8 @@ export function ReposList(props: {
   headingActions?: ReactNode;
   /** Override stored view (useful for design previews). */
   forceView?: "list" | "grid";
+  /** When set, repo cards/links navigate here instead of `/$org/repos/$repoId`. */
+  previewRepoTo?: "/ui-gallery/repo";
 }) {
   const storedView = useStore(uiStore, (state) => state.reposView);
   const view = props.forceView ?? storedView;
@@ -183,15 +185,20 @@ export function ReposList(props: {
         accessorKey: "fullName",
         id: "name",
         header: "Repository",
-        cell: ({ row }) => (
-          <Link
-            to="/$org/repos/$repoId"
-            params={{ org: props.orgSlug, repoId: row.original.id }}
-            className="table-link"
-          >
-            {row.original.fullName}
-          </Link>
-        ),
+        cell: ({ row }) =>
+          props.previewRepoTo ? (
+            <Link to={props.previewRepoTo} search={{ collapsed: false }} className="table-link">
+              {row.original.fullName}
+            </Link>
+          ) : (
+            <Link
+              to="/$org/repos/$repoId"
+              params={{ org: props.orgSlug, repoId: row.original.id }}
+              className="table-link"
+            >
+              {row.original.fullName}
+            </Link>
+          ),
       },
       {
         accessorKey: "private",
@@ -220,7 +227,7 @@ export function ReposList(props: {
         ),
       },
     ],
-    [props.orgSlug],
+    [props.orgSlug, props.previewRepoTo],
   );
 
   return (
@@ -299,8 +306,15 @@ export function ReposList(props: {
                 return (
                   <li key={repo.id}>
                     <Link
-                      to="/$org/repos/$repoId"
-                      params={{ org: props.orgSlug, repoId: repo.id }}
+                      {...(props.previewRepoTo
+                        ? {
+                            to: props.previewRepoTo,
+                            search: { collapsed: false as const },
+                          }
+                        : {
+                            to: "/$org/repos/$repoId" as const,
+                            params: { org: props.orgSlug, repoId: repo.id },
+                          })}
                       className="repo-card"
                     >
                       <div className="repo-card-top">
