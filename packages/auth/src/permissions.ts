@@ -1,0 +1,64 @@
+import { type AppRole, type AuthAction, authorize, type Principal } from "./access";
+import { parseRoles } from "./owners";
+
+export function principalFromMembership(options: {
+  type?: Principal["type"];
+  userId: string;
+  orgId: string;
+  role: string;
+}): Principal {
+  return {
+    type: options.type ?? "user",
+    userId: options.userId,
+    orgId: options.orgId,
+    roles: parseRoles(options.role),
+  };
+}
+
+export function canManageMembers(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return (
+    authorize(principal, { resource: "repo", action: "view" }) &&
+    // member create/update/delete comes from Better Auth org statements
+    (parseRoles(role).includes("admin") ||
+      parseRoles(role).includes("owner") ||
+      parseRoles(role).includes("reviewer"))
+  );
+}
+
+export function canInvite(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner" || r === "admin" || r === "reviewer");
+}
+
+export function canChangeRoles(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner" || r === "admin");
+}
+
+export function canUpdateOrganization(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner" || r === "admin");
+}
+
+export function requireOrgPermission(
+  principal: Principal,
+  action: AuthAction,
+  resourceOrgId: string,
+) {
+  if (!authorize(principal, action, { orgId: resourceOrgId })) {
+    throw new Error(`Forbidden: ${action.resource}:${action.action}`);
+  }
+}
+
+export const assignableRoles: AppRole[] = ["viewer", "member", "reviewer", "admin", "owner"];
+
+export function assertAssignableRole(role: string): asserts role is AppRole {
+  if (!assignableRoles.includes(role as AppRole)) {
+    throw new Error(`Unknown role: ${role}`);
+  }
+}

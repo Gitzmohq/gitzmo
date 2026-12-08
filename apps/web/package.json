@@ -13,11 +13,14 @@
     "preview": "vite preview",
     "start": "node dist/server/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node -e \"process.exit(0)\""
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@gitzmo/auth": "workspace:*",
+    "@gitzmo/config": "workspace:*",
     "@gitzmo/core": "workspace:*",
+    "@gitzmo/db": "workspace:*",
+    "@gitzmo/email": "workspace:*",
     "@gitzmo/ui": "workspace:*",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
@@ -36,6 +39,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "catalog:",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "vitest": "5.1.2"
   }
 }

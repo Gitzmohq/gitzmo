@@ -14,7 +14,8 @@
       "!**/node_modules",
       "!**/*.svg",
       "!**/styles.css",
-      "!**/*.css"
+      "!**/*.css",
+      "!**/drizzle/meta"
     ]
   },
   "formatter": {
