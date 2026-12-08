@@ -2,7 +2,6 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
-import { NavigationProgress } from "#/components/shell/navigation-progress";
 import { ShellHeader } from "#/components/shell/shell-header";
 
 export const Route = createFileRoute("/ui-gallery")({
@@ -85,7 +84,6 @@ function UiGalleryShell() {
         } as CSSProperties
       }
     >
-      <NavigationProgress />
       <a className="skip-link" href="#main">
         Skip to content
       </a>

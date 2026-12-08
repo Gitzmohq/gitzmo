@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ReposPageSkeleton } from "#/components/shell/route-skeletons";
 import { ReposList } from "#/features/github/repos-list";
 import { listRepos } from "#/lib/github.functions";
 
@@ -15,6 +16,9 @@ export const Route = createFileRoute("/_app/$org/repos/")({
       };
     }
   },
+  pendingComponent: ReposPageSkeleton,
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: ReposPage,
 });
 

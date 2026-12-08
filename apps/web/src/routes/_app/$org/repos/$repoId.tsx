@@ -2,6 +2,7 @@ import { canConfigureReview } from "@gitzmo/auth";
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { RepoDetailSkeleton } from "#/components/shell/route-skeletons";
 import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
 import { RepoReviewSettingsForm } from "#/features/github/repo-review-settings-form";
 import { getRepoReviewSettings } from "#/lib/ai.functions";
@@ -35,6 +36,9 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId")({
       };
     }
   },
+  pendingComponent: RepoDetailSkeleton,
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: RepoDetailPage,
 });
 

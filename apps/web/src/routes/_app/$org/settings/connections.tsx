@@ -1,6 +1,7 @@
 import { canConfigureRepos } from "@gitzmo/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { SettingsPageSkeleton } from "#/components/shell/route-skeletons";
 import { ConnectionsPanel } from "#/features/github/connections-panel";
 import { listInstallations, listRepos } from "#/lib/github.functions";
 
@@ -17,6 +18,14 @@ export const Route = createFileRoute("/_app/$org/settings/connections")({
     ]);
     return { installations, repos };
   },
+  pendingComponent: () => (
+    <SettingsPageSkeleton
+      title="Connections"
+      description="GitHub App installations and repositories for this organization."
+    />
+  ),
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: ConnectionsPage,
 });
 

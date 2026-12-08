@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { RepoDetailSkeleton } from "#/components/shell/route-skeletons";
 import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
 import { RepoReviewSettingsForm } from "#/features/github/repo-review-settings-form";
 
@@ -98,12 +99,15 @@ export const Route = createFileRoute("/ui-gallery/repo")({
   validateSearch: (search: Record<string, unknown>) => ({
     collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
   }),
-  // Artificial delay so the gallery can demonstrate the top progress bar.
+  // Artificial delay so the gallery can demonstrate the top progress bar + skeleton.
   loader: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await new Promise((resolve) => setTimeout(resolve, 900));
     return { ok: true as const };
   },
   staleTime: 0,
+  pendingComponent: RepoDetailSkeleton,
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: UiGalleryRepoAiPage,
 });
 

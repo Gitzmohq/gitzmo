@@ -20,7 +20,9 @@ import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
+import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
+import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -86,9 +88,19 @@ const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
   path: '/repo',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryRepoSkeletonRoute = UiGalleryRepoSkeletonRouteImport.update({
+  id: '/repo-skeleton',
+  path: '/repo-skeleton',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryReposRoute = UiGalleryReposRouteImport.update({
   id: '/repos',
   path: '/repos',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryReposSkeletonRoute = UiGalleryReposSkeletonRouteImport.update({
+  id: '/repos-skeleton',
+  path: '/repos-skeleton',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
@@ -154,7 +166,9 @@ export interface FileRoutesByFullPath {
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -175,7 +189,9 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery': typeof UiGalleryIndexRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -200,7 +216,9 @@ export interface FileRoutesById {
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
+  '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -225,7 +243,9 @@ export interface FileRouteTypes {
     | '/$org'
     | '/invite/$id'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
+    | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
     | '/$org/settings'
     | '/api/auth/$'
@@ -246,7 +266,9 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/invite/$id'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
+    | '/ui-gallery/repos-skeleton'
     | '/ui-gallery'
     | '/$org/settings'
     | '/api/auth/$'
@@ -270,7 +292,9 @@ export interface FileRouteTypes {
     | '/_app/$org'
     | '/invite/$id'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
+    | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
     | '/_app/$org/settings'
     | '/api/auth/$'
@@ -375,11 +399,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryRepoRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/repo-skeleton': {
+      id: '/ui-gallery/repo-skeleton'
+      path: '/repo-skeleton'
+      fullPath: '/ui-gallery/repo-skeleton'
+      preLoaderRoute: typeof UiGalleryRepoSkeletonRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/repos': {
       id: '/ui-gallery/repos'
       path: '/repos'
       fullPath: '/ui-gallery/repos'
       preLoaderRoute: typeof UiGalleryReposRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/repos-skeleton': {
+      id: '/ui-gallery/repos-skeleton'
+      path: '/repos-skeleton'
+      fullPath: '/ui-gallery/repos-skeleton'
+      preLoaderRoute: typeof UiGalleryReposSkeletonRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/_app/$org/': {
@@ -513,13 +551,17 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
+  UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
+  UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
   UiGalleryIndexRoute: typeof UiGalleryIndexRoute
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryRepoRoute: UiGalleryRepoRoute,
+  UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
+  UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
   UiGalleryIndexRoute: UiGalleryIndexRoute,
 }
 

@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { PullDetailSkeleton } from "#/components/shell/route-skeletons";
 import { Badge } from "#/components/ui/badge";
 import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
 import { ReviewHistoryPanel } from "#/features/github/review-history-panel";
@@ -27,6 +28,9 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId/pulls/$pullNumber
       };
     }
   },
+  pendingComponent: PullDetailSkeleton,
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: PullRequestPage,
 });
 

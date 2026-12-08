@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { OverviewSkeleton } from "#/components/shell/route-skeletons";
 import { listInstallations, listRepos } from "#/lib/github.functions";
 
 export const Route = createFileRoute("/_app/$org/")({
@@ -26,6 +27,9 @@ export const Route = createFileRoute("/_app/$org/")({
       };
     }
   },
+  pendingComponent: OverviewSkeleton,
+  pendingMs: 200,
+  pendingMinMs: 300,
   component: OverviewPage,
 });
 
