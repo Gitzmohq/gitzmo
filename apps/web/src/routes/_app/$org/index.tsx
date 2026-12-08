@@ -38,7 +38,10 @@ function OverviewPage() {
       <AppPageHeader
         title="Overview"
         description={`Workspace dashboard for ${organization.name}.`}
-        breadcrumbs={[{ label: organization.name }, { label: "Overview" }]}
+        breadcrumbs={[
+          { label: organization.name, to: "/$org", params: { org: organization.slug } },
+          { label: "Overview" },
+        ]}
       />
 
       {data.error ? (

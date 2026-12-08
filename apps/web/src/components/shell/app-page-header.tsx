@@ -22,7 +22,9 @@ export function AppPageHeader(
       breadcrumbs={breadcrumbs}
       renderBreadcrumbLink={(item, className) => {
         const crumb = item as AppBreadcrumb;
-        if (!crumb.to) return <span className={className}>{crumb.label}</span>;
+        if (!crumb.to) {
+          return <span className="gz-breadcrumb-text">{crumb.label}</span>;
+        }
         return (
           <Link
             // Route targets vary by page; keep this helper flexible.

@@ -1,4 +1,11 @@
-import { Badge, Panel } from "@gitzmo/ui";
+import { Panel } from "@gitzmo/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ExternalLink } from "lucide-react";
+import { useMemo } from "react";
+import { DataTable } from "#/components/ui/data-table";
+import { RelativeTime } from "#/components/ui/relative-time";
+import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
+import { toDate } from "#/lib/format";
 
 type PullRequest = {
   id: string;
@@ -12,18 +19,69 @@ type PullRequest = {
   updatedAt: Date | string;
 };
 
-function formatWhen(value: Date | string | null) {
-  if (!value) return "—";
-  const date = typeof value === "string" ? new Date(value) : value;
-  return date.toLocaleString();
-}
-
 export function PullRequestsPanel(props: {
   repoName: string;
   pullRequests: PullRequest[];
   loading?: boolean;
   error?: string | null;
 }) {
+  const columns = useMemo<ColumnDef<PullRequest>[]>(
+    () => [
+      {
+        id: "title",
+        accessorFn: (row) => `#${row.number} ${row.title}`,
+        header: "PR",
+        cell: ({ row }) => {
+          const pr = row.original;
+          const label = (
+            <span className="pr-title-cell">
+              <span className="pr-number">#{pr.number}</span>
+              <span className="pr-title">{pr.title}</span>
+              {pr.htmlUrl ? (
+                <ExternalLink size={14} className="pr-external" aria-hidden="true" />
+              ) : null}
+            </span>
+          );
+          if (!pr.htmlUrl) return label;
+          return (
+            <a href={pr.htmlUrl} className="table-link" target="_blank" rel="noreferrer">
+              {label}
+            </a>
+          );
+        },
+        size: 360,
+      },
+      {
+        accessorKey: "state",
+        header: "State",
+        cell: ({ row }) => <PrStateBadge state={row.original.state} />,
+      },
+      {
+        accessorKey: "authorLogin",
+        header: "Author",
+        cell: ({ row }) => (
+          <span className="author-cell" title={row.original.authorLogin ?? undefined}>
+            {row.original.authorLogin ?? "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "checksStatus",
+        header: "Checks",
+        cell: ({ row }) => <ChecksBadge status={row.original.checksStatus} />,
+      },
+      {
+        id: "updated",
+        accessorFn: (row) => toDate(row.githubUpdatedAt ?? row.updatedAt)?.getTime() ?? 0,
+        header: "Updated",
+        cell: ({ row }) => (
+          <RelativeTime value={row.original.githubUpdatedAt ?? row.original.updatedAt} />
+        ),
+      },
+    ],
+    [],
+  );
+
   if (props.loading) {
     return (
       <Panel className="settings-panel gitzmo-panel">
@@ -46,51 +104,18 @@ export function PullRequestsPanel(props: {
 
   return (
     <Panel className="settings-panel gitzmo-panel">
-      <h2>Pull requests</h2>
-      <p className="muted tiny">Recent PRs synced for {props.repoName}.</p>
-      {props.pullRequests.length === 0 ? (
-        <p className="muted empty-state">No pull requests synced yet.</p>
-      ) : (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <caption className="sr-only">Pull requests for {props.repoName}</caption>
-            <thead>
-              <tr>
-                <th scope="col">PR</th>
-                <th scope="col">State</th>
-                <th scope="col">Author</th>
-                <th scope="col">Checks</th>
-                <th scope="col">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {props.pullRequests.map((pr) => (
-                <tr key={pr.id}>
-                  <td>
-                    {pr.htmlUrl ? (
-                      <a href={pr.htmlUrl} className="text-button" target="_blank" rel="noreferrer">
-                        #{pr.number} {pr.title}
-                      </a>
-                    ) : (
-                      <span>
-                        #{pr.number} {pr.title}
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <Badge>{pr.state}</Badge>
-                  </td>
-                  <td>{pr.authorLogin ?? "—"}</td>
-                  <td>
-                    <Badge>{pr.checksStatus}</Badge>
-                  </td>
-                  <td>{formatWhen(pr.githubUpdatedAt ?? pr.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="panel-heading">
+        <div>
+          <h2>Pull requests</h2>
+          <p className="muted tiny">Recent PRs synced for {props.repoName}.</p>
         </div>
-      )}
+      </div>
+      <DataTable
+        columns={columns}
+        data={props.pullRequests}
+        caption={`Pull requests for ${props.repoName}`}
+        emptyMessage="No pull requests synced yet."
+      />
     </Panel>
   );
 }

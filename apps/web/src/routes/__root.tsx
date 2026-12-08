@@ -18,6 +18,14 @@ export const Route = createRootRoute({
       {
         title: "Gitzmo",
       },
+      {
+        name: "theme-color",
+        content: "#18181b",
+      },
+      {
+        name: "description",
+        content: "AI reviews for your GitHub teams",
+      },
     ],
     links: [
       {
@@ -37,6 +45,11 @@ export const Route = createRootRoute({
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { rel: "icon", href: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
     scripts: [
       {
