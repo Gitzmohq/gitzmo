@@ -2,7 +2,6 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
-import { NavigationProgress } from "#/components/shell/navigation-progress";
 import { ShellHeader } from "#/components/shell/shell-header";
 import { getOrganizationBySlug } from "#/lib/org.functions";
 
@@ -34,7 +33,6 @@ function OrgShell() {
         } as CSSProperties
       }
     >
-      <NavigationProgress />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
