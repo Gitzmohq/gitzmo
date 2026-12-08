@@ -1,9 +1,10 @@
-import { IconMenu, IconPanelLeft, SidebarTrigger, useSidebar } from "@gitzmo/ui";
+import { SidebarTrigger, useSidebar } from "@gitzmo/ui";
+import { Menu, PanelLeft } from "lucide-react";
 
 export function DesktopSidebarTrigger() {
   return (
     <SidebarTrigger className="gz-desktop-only">
-      <IconPanelLeft />
+      <PanelLeft size={20} aria-hidden="true" />
     </SidebarTrigger>
   );
 }
@@ -19,7 +20,7 @@ export function MobileSidebarTrigger() {
       aria-controls="app-sidebar"
       onClick={() => toggleMobile()}
     >
-      <IconMenu />
+      <Menu size={20} aria-hidden="true" />
     </button>
   );
 }
