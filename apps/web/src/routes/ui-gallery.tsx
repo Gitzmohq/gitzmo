@@ -1,165 +1,103 @@
-import { Panel, SidebarInset, SidebarProvider } from "@gitzmo/ui";
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { AppPageHeader } from "#/components/shell/app-page-header";
-import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
-import { ReposList, ReposViewToggle } from "#/features/github/repos-list";
-import { ThemeSelector } from "#/features/settings/theme-selector";
+import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
+import { AppSidebar } from "#/components/shell/app-sidebar";
+import { ShellHeader } from "#/components/shell/shell-header";
 
 export const Route = createFileRoute("/ui-gallery")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
+  }),
   beforeLoad: () => {
-    // Design preview for local/CI screenshots; disabled in production unless explicitly enabled.
     const enabled = process.env.GITZMO_UI_PREVIEW === "1" || process.env.NODE_ENV !== "production";
     if (!enabled) throw notFound();
   },
-  component: UiGalleryPage,
+  component: UiGalleryShell,
 });
 
-const mockRepos = [
+export const mockOrgs = [
+  { id: "org_1", name: "My Organization", slug: "acme" },
+  { id: "org_2", name: "Gitzmo Labs", slug: "gitzmo-labs" },
+];
+
+export const mockRepos = [
   {
     id: "1",
     fullName: "acme/platform",
+    name: "platform",
     private: true,
     syncStatus: "synced",
     enabled: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 240).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    openPrCount: 7,
   },
   {
     id: "2",
     fullName: "acme/docs",
+    name: "docs",
     private: false,
     syncStatus: "syncing",
     enabled: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(),
+    openPrCount: 2,
   },
   {
     id: "3",
     fullName: "acme/legacy-api",
+    name: "legacy-api",
     private: true,
     syncStatus: "error",
     enabled: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 400).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40).toISOString(),
+    openPrCount: 0,
+  },
+  {
+    id: "4",
+    fullName: "acme/design-system",
+    name: "design-system",
+    private: false,
+    syncStatus: "synced",
+    enabled: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 90).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
+    openPrCount: 3,
   },
 ];
 
-const mockPullRequests = [
-  {
-    id: "pr1",
-    number: 128,
-    title: "Improve repository table density and status badges",
-    state: "open",
-    authorLogin: "maya-chen",
-    checksStatus: "success",
-    htmlUrl: "https://github.com/acme/platform/pull/128",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr2",
-    number: 127,
-    title: "Wire GitHub check_run status into synced pull requests",
-    state: "merged",
-    authorLogin: "julian-ortiz",
-    checksStatus: "unknown",
-    htmlUrl: "https://github.com/acme/platform/pull/127",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr3",
-    number: 119,
-    title: "Draft: experimental review summary prompt",
-    state: "open",
-    authorLogin: "very-long-github-username-example",
-    checksStatus: "pending",
-    htmlUrl: "https://github.com/acme/platform/pull/119",
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "pr4",
-    number: 110,
-    title: "Fix webhook signature verification edge case",
-    state: "closed",
-    authorLogin: "sam",
-    checksStatus: "failure",
-    htmlUrl: null,
-    githubUpdatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 9).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+function UiGalleryShell() {
+  const { collapsed } = Route.useSearch();
 
-function UiGalleryPage() {
   return (
-    <SidebarProvider>
-      <div className="app-shell" style={{ gridTemplateColumns: "1fr" }}>
+    <SidebarProvider
+      variant="inset"
+      collapsible="icon"
+      defaultCollapsed={collapsed}
+      collapsed={collapsed ? true : undefined}
+      persist={false}
+      style={
+        {
+          "--sidebar-width": "16rem",
+          "--sidebar-width-collapsed": "3.5rem",
+        } as CSSProperties
+      }
+    >
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="app-shell">
+        <AppSidebar
+          organizations={mockOrgs}
+          activeSlug="acme"
+          userEmail="owner@acme.test"
+          userName="Ada Owner"
+        />
         <SidebarInset>
+          <ShellHeader orgSlug="acme" orgName="My Organization" />
           <main id="main" className="app-main">
-            <div className="page page-stack" style={{ gap: "2rem", paddingBottom: "3rem" }}>
-              <section id="overview-preview" className="page-stack">
-                <AppPageHeader
-                  title="Overview"
-                  description="Workspace dashboard for Acme."
-                  breadcrumbs={[{ label: "Acme", to: "/ui-gallery" }, { label: "Overview" }]}
-                />
-                <ul className="gz-stat-row">
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Installations</p>
-                      <p className="gz-stat-value">2</p>
-                    </Panel>
-                  </li>
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Repositories</p>
-                      <p className="gz-stat-value">12</p>
-                    </Panel>
-                  </li>
-                  <li>
-                    <Panel className="gz-stat">
-                      <p className="muted tiny">Enabled</p>
-                      <p className="gz-stat-value">9</p>
-                    </Panel>
-                  </li>
-                </ul>
-              </section>
-
-              <section id="repos-preview" className="page-stack">
-                <AppPageHeader
-                  title="Repositories"
-                  description="Repositories synced from connected GitHub installations."
-                  breadcrumbs={[{ label: "Acme", to: "/ui-gallery" }, { label: "Repositories" }]}
-                  actions={<ReposViewToggle />}
-                />
-                <Panel className="settings-panel">
-                  <ReposList orgSlug="acme" repos={mockRepos} />
-                </Panel>
-              </section>
-
-              <section id="prs-preview" className="page-stack">
-                <AppPageHeader
-                  title="acme/platform"
-                  description="Pull requests synced from GitHub."
-                  breadcrumbs={[
-                    { label: "Acme", to: "/ui-gallery" },
-                    { label: "Repositories", to: "/ui-gallery" },
-                    { label: "acme/platform" },
-                  ]}
-                />
-                <PullRequestsPanel repoName="acme/platform" pullRequests={mockPullRequests} />
-              </section>
-
-              <section id="settings-preview" className="page-stack">
-                <AppPageHeader
-                  title="General"
-                  description="Organization name, identity, and appearance."
-                  breadcrumbs={[
-                    { label: "Acme", to: "/ui-gallery" },
-                    { label: "Settings", to: "/ui-gallery" },
-                    { label: "General" },
-                  ]}
-                />
-                <Panel className="settings-panel">
-                  <ThemeSelector />
-                </Panel>
-              </section>
-            </div>
+            <Outlet />
           </main>
         </SidebarInset>
       </div>

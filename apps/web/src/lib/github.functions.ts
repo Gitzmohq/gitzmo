@@ -13,22 +13,17 @@ import {
   pullRequest,
   repo,
 } from "@gitzmo/db/schema";
-import {
-  createInstallState,
-  enqueueRepoSync,
-  type GitHubAppConfig,
-  getInstallationById,
-  githubAppInstallUrl,
-  upsertInstallation,
-  upsertRepo,
-  userCanAdministerInstallation,
-  verifyInstallState,
-} from "@gitzmo/github";
+import type { GitHubAppConfig } from "@gitzmo/github";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getAuth, getAuthContext, isAuthConfigured } from "./auth.server";
 import { getDb } from "./db.server";
+
+/** Keep Octokit / node:crypto off the client graph. */
+async function githubApi() {
+  return import("@gitzmo/github");
+}
 
 function requireGithubAppConfig(): GitHubAppConfig {
   const { env } = getAuthContext();
@@ -84,9 +79,32 @@ export const listRepos = createServerFn({ method: "GET" })
     const { membership } = await requireSessionMembership(data.orgId);
     if (!canViewRepos(membership.role)) throw new Error("Forbidden");
     const db = getDb();
-    return withOrgRls(db, data.orgId, async (tx) =>
-      tx.select().from(repo).where(forOrg(repo, data.orgId)).orderBy(desc(repo.updatedAt)),
-    );
+    return withOrgRls(db, data.orgId, async (tx) => {
+      const repos = await tx
+        .select()
+        .from(repo)
+        .where(forOrg(repo, data.orgId))
+        .orderBy(desc(repo.updatedAt));
+      if (repos.length === 0) return [];
+
+      const openPrs = await tx
+        .select({
+          repoId: pullRequest.repoId,
+          id: pullRequest.id,
+        })
+        .from(pullRequest)
+        .where(and(forOrg(pullRequest, data.orgId), eq(pullRequest.state, "open")));
+
+      const counts = new Map<string, number>();
+      for (const row of openPrs) {
+        counts.set(row.repoId, (counts.get(row.repoId) ?? 0) + 1);
+      }
+
+      return repos.map((item) => ({
+        ...item,
+        openPrCount: counts.get(item.id) ?? 0,
+      }));
+    });
   });
 
 export const listPullRequests = createServerFn({ method: "GET" })
@@ -143,6 +161,7 @@ export const startGithubConnect = createServerFn({ method: "POST" })
     const secret = env.BETTER_AUTH_SECRET;
     if (!secret) throw new Error("BETTER_AUTH_SECRET required to sign install state");
     requireGithubAppConfig();
+    const { createInstallState, githubAppInstallUrl } = await githubApi();
 
     const { state, nonce, expiresAt } = createInstallState(
       { orgId: data.orgId, userId: session.user.id },
@@ -181,6 +200,15 @@ export const completeGithubSetup = createServerFn({ method: "POST" })
     const secret = env.BETTER_AUTH_SECRET;
     if (!secret) throw new Error("BETTER_AUTH_SECRET required");
     const config = requireGithubAppConfig();
+    const {
+      verifyInstallState,
+      userCanAdministerInstallation,
+      getInstallationById,
+      upsertInstallation,
+      upsertRepo,
+      enqueueRepoSync,
+      createInstallationOctokit,
+    } = await githubApi();
 
     const payload = verifyInstallState(data.state, secret);
     if (!payload || payload.userId !== session.user.id) {
@@ -265,7 +293,6 @@ export const completeGithubSetup = createServerFn({ method: "POST" })
 
       // Seed currently accessible repos (best-effort; webhooks keep it fresh).
       try {
-        const { createInstallationOctokit } = await import("@gitzmo/github");
         const octokit = createInstallationOctokit(config, Number(installation.id));
         for await (const page of octokit.paginate.iterator(
           octokit.rest.apps.listReposAccessibleToInstallation,

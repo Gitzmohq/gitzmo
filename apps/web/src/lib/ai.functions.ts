@@ -12,7 +12,6 @@ import {
   requireOrgPermission,
 } from "@gitzmo/auth";
 import { createId } from "@gitzmo/core";
-import { encryptString, loadKekFromEnv, serializeEncryptedBlob } from "@gitzmo/crypto";
 import { forOrg, withOrgRls } from "@gitzmo/db";
 import {
   aiReviewRun,
@@ -26,12 +25,22 @@ import {
   parseStrictness,
   serializeIgnorePaths,
   settingsFromRow,
-} from "@gitzmo/github";
+} from "@gitzmo/github/review-settings";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, desc, eq } from "drizzle-orm";
+import { assertCanEnableReviews } from "./ai-gating";
 import { getAuth, getAuthContext, isAuthConfigured } from "./auth.server";
 import { getDb } from "./db.server";
+
+/** Keep Node crypto off the client graph — only load inside server handlers. */
+async function cryptoApi() {
+  return import("@gitzmo/crypto");
+}
+
+async function aiTestApi() {
+  return import("@gitzmo/ai");
+}
 
 async function requireSessionMembership(orgId: string) {
   if (!isAuthConfigured()) throw new Error("Auth is not configured");
@@ -51,7 +60,8 @@ async function requireSessionMembership(orgId: string) {
   return { session, org, membership, headers };
 }
 
-function requireKek() {
+async function requireKek() {
+  const { loadKekFromEnv } = await cryptoApi();
   const { env } = getAuthContext();
   const kek = loadKekFromEnv({
     GITZMO_KEK: env.GITZMO_KEK,
@@ -61,6 +71,42 @@ function requireKek() {
     throw new Error("GITZMO_KEK is required to store AI API keys");
   }
   return kek;
+}
+
+function orgAiSettingsView(
+  row: {
+    provider: string;
+    model: string;
+    baseUrl: string | null;
+    verifiedAt: Date | null;
+    lastVerificationError: string | null;
+    updatedAt: Date;
+  } | null,
+) {
+  if (!row) {
+    return {
+      configured: false as const,
+      provider: null,
+      model: null,
+      baseUrl: null,
+      hasApiKey: false,
+      verified: false,
+      verifiedAt: null as Date | null,
+      lastVerificationError: null as string | null,
+      updatedAt: null as Date | null,
+    };
+  }
+  return {
+    configured: true as const,
+    provider: row.provider,
+    model: row.model,
+    baseUrl: row.baseUrl,
+    hasApiKey: true,
+    verified: Boolean(row.verifiedAt),
+    verifiedAt: row.verifiedAt,
+    lastVerificationError: row.lastVerificationError,
+    updatedAt: row.updatedAt,
+  };
 }
 
 /** Public catalog for the AI settings form (no secrets). */
@@ -91,30 +137,14 @@ export const getOrgAiSettings = createServerFn({ method: "GET" })
           provider: orgAiSettings.provider,
           model: orgAiSettings.model,
           baseUrl: orgAiSettings.baseUrl,
+          verifiedAt: orgAiSettings.verifiedAt,
+          lastVerificationError: orgAiSettings.lastVerificationError,
           updatedAt: orgAiSettings.updatedAt,
         })
         .from(orgAiSettings)
         .where(forOrg(orgAiSettings, data.orgId))
         .limit(1);
-      const row = rows[0];
-      if (!row) {
-        return {
-          configured: false as const,
-          provider: null,
-          model: null,
-          baseUrl: null,
-          hasApiKey: false,
-          updatedAt: null,
-        };
-      }
-      return {
-        configured: true as const,
-        provider: row.provider,
-        model: row.model,
-        baseUrl: row.baseUrl,
-        hasApiKey: true,
-        updatedAt: row.updatedAt,
-      };
+      return orgAiSettingsView(rows[0] ?? null);
     });
   });
 
@@ -144,7 +174,8 @@ export const saveOrgAiSettings = createServerFn({ method: "POST" })
     }
     if (!data.model.trim()) throw new Error("Model is required");
 
-    const kek = requireKek();
+    const kek = await requireKek();
+    const { encryptString, serializeEncryptedBlob } = await cryptoApi();
     const db = getDb();
     const now = new Date();
 
@@ -161,11 +192,17 @@ export const saveOrgAiSettings = createServerFn({ method: "POST" })
         throw new Error("API key is required when configuring AI for the first time");
       }
 
+      const keyChanged = Boolean(apiKey);
       const encryptedApiKey = apiKey
         ? serializeEncryptedBlob(encryptString(apiKey, kek))
         : current!.encryptedApiKey;
       const keyKekId = apiKey ? kek.id : current!.keyKekId;
       const baseUrl = data.provider === "openai-compatible" ? data.baseUrl?.trim() || null : null;
+      // Saving or changing the key resets verification until Test connection succeeds.
+      const providerChanged = current ? current.provider !== data.provider : true;
+      const modelChanged = current ? current.model !== data.model.trim() : true;
+      const baseUrlChanged = current ? (current.baseUrl ?? null) !== baseUrl : true;
+      const resetVerification = keyChanged || providerChanged || modelChanged || baseUrlChanged;
 
       if (current) {
         await tx
@@ -176,6 +213,7 @@ export const saveOrgAiSettings = createServerFn({ method: "POST" })
             baseUrl,
             encryptedApiKey,
             keyKekId,
+            ...(resetVerification ? { verifiedAt: null, lastVerificationError: null } : {}),
             updatedAt: now,
           })
           .where(eq(orgAiSettings.id, current.id));
@@ -188,6 +226,8 @@ export const saveOrgAiSettings = createServerFn({ method: "POST" })
           baseUrl,
           encryptedApiKey,
           keyKekId,
+          verifiedAt: null,
+          lastVerificationError: null,
           createdAt: now,
           updatedAt: now,
         });
@@ -217,6 +257,94 @@ export const clearOrgAiSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Runs a minimal Vercel AI SDK call with the decrypted org key.
+ * Stores verified_at / last_verification_error. Never returns the key.
+ */
+export const testOrgAiConnection = createServerFn({ method: "POST" })
+  .validator((input: { orgId: string }) => input)
+  .handler(async ({ data }) => {
+    const { session, membership } = await requireSessionMembership(data.orgId);
+    requireOrgPermission(
+      principalFromMembership({
+        userId: session.user.id,
+        orgId: data.orgId,
+        role: membership.role,
+      }),
+      { resource: "aiKey", action: "manage" },
+      data.orgId,
+    );
+
+    const kek = await requireKek();
+    const { decryptString, parseEncryptedBlob } = await cryptoApi();
+    const { testAiConnection } = await aiTestApi();
+    const db = getDb();
+    const now = new Date();
+
+    const result = await withOrgRls(db, data.orgId, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(orgAiSettings)
+        .where(forOrg(orgAiSettings, data.orgId))
+        .limit(1);
+      const row = rows[0];
+      if (!row) {
+        throw new Error("Save an AI key before testing the connection");
+      }
+      if (!isAiProviderId(row.provider)) {
+        throw new Error("Unsupported AI provider");
+      }
+
+      let apiKey: string;
+      try {
+        apiKey = decryptString(parseEncryptedBlob(row.encryptedApiKey), kek);
+      } catch {
+        throw new Error("Failed to decrypt organization AI API key");
+      }
+
+      const test = await testAiConnection({
+        provider: row.provider,
+        model: row.model,
+        apiKey,
+        baseUrl: row.baseUrl,
+      });
+
+      if (test.ok) {
+        await tx
+          .update(orgAiSettings)
+          .set({
+            verifiedAt: now,
+            lastVerificationError: null,
+            updatedAt: now,
+          })
+          .where(eq(orgAiSettings.id, row.id));
+        return {
+          ok: true as const,
+          verified: true,
+          verifiedAt: now,
+          lastVerificationError: null as string | null,
+        };
+      }
+
+      await tx
+        .update(orgAiSettings)
+        .set({
+          verifiedAt: null,
+          lastVerificationError: test.error,
+          updatedAt: now,
+        })
+        .where(eq(orgAiSettings.id, row.id));
+      return {
+        ok: false as const,
+        verified: false,
+        verifiedAt: null as Date | null,
+        lastVerificationError: test.error,
+      };
+    });
+
+    return result;
+  });
+
 export const getRepoReviewSettings = createServerFn({ method: "GET" })
   .validator((input: { orgId: string; repoId: string }) => input)
   .handler(async ({ data }) => {
@@ -239,7 +367,18 @@ export const getRepoReviewSettings = createServerFn({ method: "GET" })
           and(forOrg(repoReviewSettings, data.orgId), eq(repoReviewSettings.repoId, data.repoId)),
         )
         .limit(1);
-      return settingsFromRow(rows[0] ?? null);
+      const aiRows = await tx
+        .select({
+          verifiedAt: orgAiSettings.verifiedAt,
+        })
+        .from(orgAiSettings)
+        .where(forOrg(orgAiSettings, data.orgId))
+        .limit(1);
+      const settings = settingsFromRow(rows[0] ?? null);
+      return {
+        ...settings,
+        aiKeyVerified: Boolean(aiRows[0]?.verifiedAt),
+      };
     });
   });
 
@@ -275,6 +414,19 @@ export const saveRepoReviewSettings = createServerFn({ method: "POST" })
         .where(and(forOrg(repo, data.orgId), eq(repo.id, data.repoId)))
         .limit(1);
       if (!repos[0]) throw new Error("Repo not found");
+
+      if (data.enabled) {
+        const aiRows = await tx
+          .select({ verifiedAt: orgAiSettings.verifiedAt })
+          .from(orgAiSettings)
+          .where(forOrg(orgAiSettings, data.orgId))
+          .limit(1);
+        assertCanEnableReviews({
+          enabled: true,
+          aiKeyVerified: Boolean(aiRows[0]?.verifiedAt),
+        });
+      }
+
       const existing = await tx
         .select()
         .from(repoReviewSettings)

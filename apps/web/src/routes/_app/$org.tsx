@@ -1,10 +1,8 @@
 import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
-import {
-  DesktopSidebarTrigger,
-  MobileSidebarTrigger,
-} from "#/components/shell/icons-panel-trigger";
+import { ShellHeader } from "#/components/shell/shell-header";
 import { getOrganizationBySlug, listOrganizations } from "#/lib/org.functions";
 
 export const Route = createFileRoute("/_app/$org")({
@@ -23,7 +21,16 @@ function OrgShell() {
   const { organization, organizations, session } = Route.useRouteContext();
 
   return (
-    <SidebarProvider>
+    <SidebarProvider
+      variant="inset"
+      collapsible="icon"
+      style={
+        {
+          "--sidebar-width": "16rem",
+          "--sidebar-width-collapsed": "3.5rem",
+        } as CSSProperties
+      }
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -35,12 +42,7 @@ function OrgShell() {
           userName={session.user.name}
         />
         <SidebarInset>
-          <header className="gz-topbar">
-            <div className="gz-topbar-left">
-              <MobileSidebarTrigger />
-              <DesktopSidebarTrigger />
-            </div>
-          </header>
+          <ShellHeader orgSlug={organization.slug} orgName={organization.name} />
           <main id="main" className="app-main">
             <Outlet />
           </main>

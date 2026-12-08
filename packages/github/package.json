@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./review-settings": {
+      "types": "./src/review-settings.ts",
+      "default": "./src/review-settings.ts"
     }
   },
   "scripts": {

@@ -1,4 +1,4 @@
-import { productName } from "@gitzmo/core";
+import { getServerTime, productName } from "@gitzmo/core";
 import { createDb } from "@gitzmo/db";
 import { readTools } from "@gitzmo/mcp";
 import { createConsoleLogger } from "@gitzmo/observability";
@@ -38,6 +38,9 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
       webhookPath: "/webhooks/github",
     }),
   );
+
+  /** Tiny clock endpoint for the app shell server-time pill. */
+  app.get("/v1/server-time", (c) => c.json(getServerTime()));
 
   if (db && webhookSecret) {
     app.post(
