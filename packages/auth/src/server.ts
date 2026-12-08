@@ -25,6 +25,13 @@ export type CreateAuthOptions = {
   rateLimitStorage?: "memory" | "database";
   /** Prefer secure cookies (defaults to true when baseURL is https) */
   useSecureCookies?: boolean;
+  /** Better Auth logger (use a redacting handler in production). */
+  logger?: {
+    disabled?: boolean;
+    disableColors?: boolean;
+    level?: "debug" | "info" | "warn" | "error";
+    log?: (level: "debug" | "info" | "warn" | "error", message: string, ...args: unknown[]) => void;
+  };
 };
 
 /**
@@ -43,6 +50,7 @@ export function createAuth(options: CreateAuthOptions) {
     secret: options.secret,
     baseURL: options.baseURL,
     trustedOrigins: options.trustedOrigins ?? [options.baseURL],
+    logger: options.logger,
     advanced: {
       useSecureCookies,
       defaultCookieAttributes: {

@@ -22,6 +22,7 @@
     "@gitzmo/db": "workspace:*",
     "@gitzmo/email": "workspace:*",
     "@gitzmo/github": "workspace:*",
+    "@gitzmo/observability": "workspace:*",
     "@gitzmo/ui": "workspace:*",
     "drizzle-orm": "catalog:",
     "@tanstack/react-router": "1.171.0",

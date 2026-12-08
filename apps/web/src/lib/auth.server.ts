@@ -2,6 +2,7 @@ import { createAuth } from "@gitzmo/auth";
 import { type Env, getAuthBaseURL, hasGitHubOAuth, parseEnv } from "@gitzmo/config";
 import { createDb } from "@gitzmo/db";
 import { createEmailSender } from "@gitzmo/email";
+import { createRedactingAuthLogHandler } from "@gitzmo/observability";
 
 let cached:
   | {
@@ -41,6 +42,10 @@ export function getAuthContext() {
         }
       : undefined,
     trustedOrigins: [baseURL],
+    logger: {
+      level: "warn",
+      log: createRedactingAuthLogHandler("auth"),
+    },
   });
 
   cached = { auth, env, githubConfigured };

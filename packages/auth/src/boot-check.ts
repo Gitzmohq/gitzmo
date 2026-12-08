@@ -4,6 +4,7 @@
  */
 import { createDb } from "@gitzmo/db";
 import { createConsoleEmailSender } from "@gitzmo/email";
+import { createRedactingAuthLogHandler } from "@gitzmo/observability";
 import { createAuth } from "./server";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -24,6 +25,10 @@ const auth = createAuth({
   enableTanstackCookies: false,
   rateLimitStorage: "memory",
   useSecureCookies: false,
+  logger: {
+    level: "error",
+    log: createRedactingAuthLogHandler("auth.boot"),
+  },
 });
 
 const request = new Request(`${baseURL}/api/auth/get-session`, {

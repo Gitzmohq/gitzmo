@@ -76,6 +76,10 @@ Copy `.env.example` → `.env`. New / relevant vars for this milestone:
 
 Migrations run as the DB owner. Request paths use `withOrgRls()` which `SET LOCAL ROLE gitzmo_app` and sets `app.org_id` under **FORCE ROW LEVEL SECURITY**.
 
+### Neon / serverless Postgres
+
+`createDb()` configures postgres.js with `idle_timeout: 20`, `max_lifetime: 30m`, `connect_timeout: 10`, and `prepare: false` so idle pool connections are closed before Neon scale-to-zero kills them. Idempotent reads get a single automatic retry on `ECONNRESET` / connection-terminated errors (writes and in-transaction queries do not).
+
 ### Connect flow
 
 1. Org **admin/owner** opens **Connections** and clicks **Connect GitHub**.
