@@ -5,6 +5,7 @@ export {
   envSchema,
   getAuthBaseURL,
   hasGitHubOAuth,
+  normalizeEnvSource,
   parseAuthBootEnv,
   parseEnv,
   safeParseEnv,

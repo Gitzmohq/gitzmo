@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { normalizeEnvSource, parseAuthBootEnv, parseEnv, safeParseEnv } from "./env";
+
+describe("normalizeEnvSource", () => {
+  it("drops empty string values and keeps real ones", () => {
+    expect(
+      normalizeEnvSource({
+        DATABASE_URL: "postgres://gitzmo:gitzmo@localhost:5432/gitzmo",
+        DATABASE_APP_URL: "",
+        GITHUB_CLIENT_SECRET: "",
+        API_URL: "http://localhost:8787",
+        unset: undefined,
+      }),
+    ).toEqual({
+      DATABASE_URL: "postgres://gitzmo:gitzmo@localhost:5432/gitzmo",
+      API_URL: "http://localhost:8787",
+    });
+  });
+});
+
+describe("parseEnv empty optional vars", () => {
+  it("treats empty optional strings as unset (Compose ${VAR:-} / dotenv)", () => {
+    const env = parseEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: "postgres://gitzmo:gitzmo@localhost:5432/gitzmo",
+      BETTER_AUTH_SECRET: "ci-boot-check-secret-32chars-min!",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      DATABASE_APP_URL: "",
+      GITHUB_CLIENT_ID: "",
+      GITHUB_CLIENT_SECRET: "",
+      GITHUB_APP_ID: "",
+      GITHUB_APP_PRIVATE_KEY: "",
+      GITHUB_WEBHOOK_SECRET: "",
+      RESEND_API_KEY: "",
+      GITZMO_KEK: "",
+      GITZMO_WEBHOOK_INLINE: "",
+      API_URL: "",
+    });
+
+    expect(env.DATABASE_APP_URL).toBeUndefined();
+    expect(env.GITHUB_CLIENT_ID).toBeUndefined();
+    expect(env.GITHUB_CLIENT_SECRET).toBeUndefined();
+    expect(env.GITHUB_APP_ID).toBeUndefined();
+    expect(env.API_URL).toBeUndefined();
+    expect(env.GITZMO_KEK).toBeUndefined();
+    expect(env.DATABASE_URL).toBe("postgres://gitzmo:gitzmo@localhost:5432/gitzmo");
+  });
+
+  it("still rejects invalid non-empty optional values", () => {
+    const result = safeParseEnv({
+      API_URL: "not-a-url",
+      BETTER_AUTH_URL: "also-not-a-url",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("boots auth when optional empties are present", () => {
+    const env = parseAuthBootEnv({
+      DATABASE_URL: "postgres://gitzmo:gitzmo@localhost:5432/gitzmo",
+      BETTER_AUTH_SECRET: "ci-boot-check-secret-32chars-min!",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      GITHUB_CLIENT_ID: "",
+      GITHUB_CLIENT_SECRET: "",
+      RESEND_API_KEY: "",
+      EMAIL_PROVIDER: "console",
+    });
+    expect(env.DATABASE_URL).toBeTruthy();
+    expect(env.GITHUB_CLIENT_SECRET).toBeUndefined();
+  });
+});

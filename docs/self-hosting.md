@@ -110,7 +110,7 @@ Configure the GitHub App (or your fork’s app) with:
 | Setup URL                          | `https://<web-host>/setup`                    |
 | Callback URL (Better Auth / OAuth) | `https://<web-host>/api/auth/callback/github` |
 
-Subscribe to: `installation`, `installation_repositories`, `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`.
+Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically — omit them from the manifest.)
 
 Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/api/auth/callback/github`.
 

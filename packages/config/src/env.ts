@@ -2,6 +2,21 @@ import { z } from "zod";
 
 const nodeEnv = z.enum(["development", "test", "production"]).default("development");
 
+/**
+ * Compose `${VAR:-}` and dotenv often set optional keys to "".
+ * Drop empties so `.optional()` / `.default()` behave as "unset".
+ */
+export function normalizeEnvSource(
+  source: NodeJS.ProcessEnv | Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const normalized: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value === undefined || value === "") continue;
+    normalized[key] = value;
+  }
+  return normalized;
+}
+
 /** Base env — secrets stay optional so unit tests boot without GitHub/Resend keys. */
 export const envSchema = z.object({
   NODE_ENV: nodeEnv,
@@ -76,15 +91,15 @@ export const authBootSchema = envSchema
 export type AuthBootEnv = z.infer<typeof authBootSchema>;
 
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  return envSchema.parse(source);
+  return envSchema.parse(normalizeEnvSource(source));
 }
 
 export function safeParseEnv(source: NodeJS.ProcessEnv = process.env) {
-  return envSchema.safeParse(source);
+  return envSchema.safeParse(normalizeEnvSource(source));
 }
 
 export function parseAuthBootEnv(source: NodeJS.ProcessEnv = process.env): AuthBootEnv {
-  return authBootSchema.parse(source);
+  return authBootSchema.parse(normalizeEnvSource(source));
 }
 
 export function getAuthBaseURL(env: Pick<Env, "BETTER_AUTH_URL" | "APP_URL">) {

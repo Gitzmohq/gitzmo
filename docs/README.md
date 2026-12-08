@@ -19,8 +19,6 @@ Local default: `http://localhost:8787/webhooks/github`
 
 Subscribe the app to these events:
 
-- `installation`
-- `installation_repositories`
 - `repository`
 - `pull_request`
 - `pull_request_review`
@@ -30,6 +28,8 @@ Subscribe the app to these events:
 - `check_run`
 - `check_suite`
 - `workflow_run`
+
+GitHub delivers `installation` and `installation_repositories` to every app automatically — do not list them in the manifest `default_events` (GitHub rejects the manifest if you do).
 
 Setup URL / redirect after install: `http://localhost:3000/setup` (or your `APP_URL/setup`).
 

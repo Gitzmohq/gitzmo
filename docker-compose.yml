@@ -4,6 +4,9 @@
 # VPS + Caddy HTTPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Image is multi-mode via SERVICE=web|api|worker|migrate|all
+#
+# Optional secrets come from env_file (.env). Do not use `${VAR:-}` for optionals —
+# that injects "" and used to break Zod `.optional()` / `.url()` parsing.
 
 x-gitzmo-image: &gitzmo-image
   build:
@@ -35,17 +38,11 @@ services:
       NODE_ENV: production
       PORT: "3000"
       DATABASE_URL: ${DATABASE_URL}
-      DATABASE_APP_URL: ${DATABASE_APP_URL:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       APP_URL: ${APP_URL:-${BETTER_AUTH_URL:-http://localhost:3000}}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
-      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Gitzmo <noreply@localhost>}
       API_URL: ${API_URL:-http://localhost:8787}
     ports:
@@ -73,14 +70,8 @@ services:
       NODE_ENV: production
       PORT: "8787"
       DATABASE_URL: ${DATABASE_URL}
-      DATABASE_APP_URL: ${DATABASE_APP_URL:-}
-      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
-      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
-      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
-      GITZMO_KEK: ${GITZMO_KEK:-}
       GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
-      GITZMO_WEBHOOK_INLINE: ${GITZMO_WEBHOOK_INLINE:-}
       API_URL: ${API_URL:-http://localhost:8787}
     ports:
       - "${API_PORT:-8787}:8787"
@@ -106,12 +97,7 @@ services:
       SERVICE: worker
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL}
-      DATABASE_APP_URL: ${DATABASE_APP_URL:-}
-      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
-      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
-      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
-      GITZMO_KEK: ${GITZMO_KEK:-}
       GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
       GITZMO_WORKER_POLL_MS: ${GITZMO_WORKER_POLL_MS:-2000}
     depends_on:
