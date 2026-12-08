@@ -63,6 +63,42 @@ export function canViewRepos(role: string) {
   return authorize(principal, { resource: "repo", action: "view" });
 }
 
+export function canManageAiKey(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "aiKey", action: "manage" });
+}
+
+export function canViewAiKey(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "aiKey", action: "view" });
+}
+
+export function canConfigureReview(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "review", action: "configure" });
+}
+
+export function canViewReview(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "review", action: "view" });
+}
+
 export function requireOrgPermission(
   principal: Principal,
   action: AuthAction,

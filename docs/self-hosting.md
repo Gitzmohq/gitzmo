@@ -74,18 +74,18 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 | `DATABASE_URL`                             | yes               |                                               |
 | `GITHUB_WEBHOOK_SECRET`                    | yes (webhooks)    | HMAC secret                                   |
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | for app API calls |                                               |
-| `GITZMO_KEK` / `GITZMO_KEK_ID`             | for token cache   | 32-byte base64 KEK                            |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`             | required          | 32-byte base64 KEK (tokens + BYOK AI keys)    |
 | `PORT`                                     | no                | Default `8787`                                |
 | `GITZMO_WEBHOOK_INLINE`                    | no                | `1` = process webhooks in-process (no worker) |
 
 ### `worker`
 
-| Variable                                                             | Required                 | Notes          |
-| -------------------------------------------------------------------- | ------------------------ | -------------- |
-| `DATABASE_URL`                                                       | yes                      |                |
-| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest |                |
-| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | for installation tokens  |                |
-| `GITZMO_WORKER_POLL_MS`                                              | no                       | Default `2000` |
+| Variable                                                             | Required                           | Notes          |
+| -------------------------------------------------------------------- | ---------------------------------- | -------------- |
+| `DATABASE_URL`                                                       | yes                                |                |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest           |                |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | installation tokens + BYOK AI keys |                |
+| `GITZMO_WORKER_POLL_MS`                                              | no                                 | Default `2000` |
 
 ### `migrate`
 
@@ -111,6 +111,8 @@ Configure the GitHub App (or your fork’s app) with:
 | Callback URL (Better Auth / OAuth) | `https://<web-host>/api/auth/callback/github` |
 
 Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically — omit them from the manifest.)
+
+**Repository permissions (AI reviews):** `checks` → **Read and write**, `issues` → **Read and write**, `pull_requests` → **Read and write**. Existing apps created before Milestone 3 must bump `checks` and `issues` to write in the GitHub App settings (see [docs/README.md](./README.md) Milestone 3).
 
 **Account permissions:** Email addresses → **Read-only** (`emails: read` in the manifest). Better Auth needs a public email from GitHub OAuth; without this permission, sign-in fails.
 

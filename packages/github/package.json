@@ -15,13 +15,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gitzmo/ai": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
+    "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",
     "@octokit/auth-app": "8.2.0",
     "@octokit/rest": "22.0.1",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -16,12 +16,15 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@gitzmo/ai": "workspace:*",
     "@gitzmo/auth": "workspace:*",
     "@gitzmo/config": "workspace:*",
     "@gitzmo/core": "workspace:*",
+    "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/email": "workspace:*",
     "@gitzmo/github": "workspace:*",
+    "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",
     "@gitzmo/ui": "workspace:*",
     "@tanstack/react-router": "1.171.0",

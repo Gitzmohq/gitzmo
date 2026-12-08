@@ -1,4 +1,5 @@
 import { Badge, Panel } from "@gitzmo/ui";
+import { Link } from "@tanstack/react-router";
 
 type PullRequest = {
   id: string;
@@ -19,6 +20,8 @@ function formatWhen(value: Date | string | null) {
 }
 
 export function PullRequestsPanel(props: {
+  orgSlug?: string;
+  repoId?: string;
   repoName: string;
   pullRequests: PullRequest[];
   loading?: boolean;
@@ -67,7 +70,19 @@ export function PullRequestsPanel(props: {
               {props.pullRequests.map((pr) => (
                 <tr key={pr.id}>
                   <td>
-                    {pr.htmlUrl ? (
+                    {props.orgSlug && props.repoId ? (
+                      <Link
+                        to="/$org/repos/$repoId/pulls/$pullNumber"
+                        params={{
+                          org: props.orgSlug,
+                          repoId: props.repoId,
+                          pullNumber: String(pr.number),
+                        }}
+                        className="text-button"
+                      >
+                        #{pr.number} {pr.title}
+                      </Link>
+                    ) : pr.htmlUrl ? (
                       <a href={pr.htmlUrl} className="text-button" target="_blank" rel="noreferrer">
                         #{pr.number} {pr.title}
                       </a>

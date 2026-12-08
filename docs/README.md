@@ -90,3 +90,45 @@ Migrations run as the DB owner. Request paths use `withOrgRls()` which `SET LOCA
 3. GitHub redirects to `/setup` with `installation_id` + `state`.
 4. Gitzmo verifies the state, checks the installation is administrable via the user’s GitHub OAuth token, and links installation ↔ org (multiple installations per org allowed).
 5. Repos are imported and queued for backfill; webhooks keep PRs/commits/checks in sync.
+
+## Milestone 3 — BYOK AI PR reviews
+
+### What it does
+
+- Org admins configure a provider + model + API key under **Settings → AI**. Keys are envelope-encrypted with `GITZMO_KEK` and are never returned to the browser or logged.
+- On `pull_request` `opened` / `synchronize` / `reopened` / `ready_for_review`, the worker runs `review.run` (skipped for drafts unless the repo setting allows it).
+- The job fetches the PR diff, applies ignore-path globs, chunks large diffs, calls the Vercel AI SDK with the org key, then posts a summary comment, optional inline review comments, and a **Gitzmo AI review** check run.
+- Re-run by commenting `@<GITHUB_APP_SLUG> review` on the PR (e.g. `@gitzmo-bot review` or `@gitzmo-review review`). The slug is taken from `GITHUB_APP_SLUG` / the app config — not hardcoded.
+- Per-repo settings (enable, ignore globs, strictness, draft reviews) live on the repository page. Review history is on `/$org/repos/$repoId/pulls/$pullNumber`.
+
+### GitHub App permission upgrades (existing apps)
+
+If you already created the app from an older manifest, update it in GitHub → App settings → Permissions & events:
+
+| Permission      | Required level | Why                                       |
+| --------------- | -------------- | ----------------------------------------- |
+| `checks`        | **write**      | Create/update the AI review check run     |
+| `issues`        | **write**      | Post the PR summary comment               |
+| `pull_requests` | **write**      | Inline review comments (already required) |
+
+Events already required for M2 remain sufficient (`pull_request`, `issue_comment`, `check_run`, …). The template is `app-manifest.template.json`.
+
+### Environment
+
+Same as M2. `GITZMO_KEK` is **required** to store and use BYOK keys (not only for installation token cache).
+
+| Variable          | Purpose                                           |
+| ----------------- | ------------------------------------------------- |
+| `GITZMO_KEK`      | AES-256-GCM key (32 bytes, base64)                |
+| `GITZMO_KEK_ID`   | Key id stored next to ciphertext (rotation)       |
+| `GITHUB_APP_SLUG` | Bot mention slug (`gitzmo-bot` / `gitzmo-review`) |
+
+### Verify end-to-end
+
+1. `pnpm db:migrate` (applies `0004_ai_reviews`).
+2. Run `pnpm dev:web`, `pnpm dev:api`, `pnpm dev:worker` (and a webhook tunnel).
+3. Ensure the GitHub App has **checks: write** and **issues: write**.
+4. In the org: **Settings → AI** → set provider/model/API key → Save.
+5. Open a repo → enable AI review, set ignore paths/strictness as needed.
+6. Open or push to a PR on a connected repo. Confirm a check run + summary comment appear.
+7. Comment `@<your-app-slug> review` and confirm a new run in Gitzmo’s PR review history page.

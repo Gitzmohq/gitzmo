@@ -10,6 +10,8 @@ export {
   normalizePrivateKey,
   userCanAdministerInstallation,
 } from "./app";
+export { githubAppBotLogin, githubAppMention, githubAppSlug } from "./bot";
+export { fetchPullRequestDiff, type PullFileDiff } from "./diff";
 export {
   GITHUB_WEBHOOK_EVENTS,
   type GithubWebhookEvent,
@@ -22,8 +24,33 @@ export {
   type InstallStatePayload,
   verifyInstallState,
 } from "./install-state";
+export {
+  isBotCommentAuthor,
+  parseReviewMention,
+  type ReviewMentionMatch,
+  type ReviewMentionMiss,
+} from "./mention";
 export { processWebhookDelivery } from "./process-delivery";
 export { withRateLimitRetry } from "./rate-limit";
+export {
+  enqueueReviewRun,
+  insertReviewRunJob,
+  type ReviewTrigger,
+} from "./review-enqueue";
+export {
+  buildReviewSummaryMarkdown,
+  postPullRequestReview,
+  startReviewCheckRun,
+} from "./review-post";
+export {
+  DEFAULT_REPO_REVIEW_SETTINGS,
+  parseIgnorePathsJson,
+  parseStrictness,
+  type RepoReviewSettingsView,
+  serializeIgnorePaths,
+  settingsFromRow,
+  shouldReviewPullRequest,
+} from "./review-settings";
 export { signGithubWebhookBody, verifyGithubWebhookSignature } from "./signature";
 export { backfillRepo } from "./sync";
 export {
