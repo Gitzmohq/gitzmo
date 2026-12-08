@@ -1,4 +1,5 @@
 import { canManageAiKey } from "@gitzmo/auth";
+import { Panel } from "@gitzmo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { AiSettingsForm } from "#/features/settings/ai-settings-form";
@@ -35,14 +36,14 @@ function AiSettingsPage() {
           { label: "AI" },
         ]}
       />
-      <div className="settings-panel gitzmo-panel">
+      <Panel className="settings-panel">
         <AiSettingsForm
           orgId={organization.id}
           canManage={canManage}
           catalog={catalog.providers}
           initial={settings}
         />
-      </div>
+      </Panel>
     </div>
   );
 }

@@ -30,17 +30,21 @@ export function PageHeader({
           <ol>
             {breadcrumbs.map((item, index) => {
               const isLast = index === breadcrumbs.length - 1;
+              const key = `${item.href ?? "crumb"}:${item.label}:${index}`;
               return (
-                <li key={`${item.href ?? "crumb"}:${item.label}`}>
-                  {item.href && !isLast && renderBreadcrumbLink ? (
-                    renderBreadcrumbLink(item, "gz-breadcrumb-link")
-                  ) : (
-                    <span
-                      className={isLast ? "gz-breadcrumb-current" : "gz-breadcrumb-text"}
-                      aria-current={isLast ? "page" : undefined}
-                    >
+                <li key={key}>
+                  {isLast ? (
+                    <span className="gz-breadcrumb-current" aria-current="page">
                       {item.label}
                     </span>
+                  ) : renderBreadcrumbLink ? (
+                    renderBreadcrumbLink(item, "gz-breadcrumb-link")
+                  ) : item.href ? (
+                    <a href={item.href} className="gz-breadcrumb-link">
+                      {item.label}
+                    </a>
+                  ) : (
+                    <span className="gz-breadcrumb-text">{item.label}</span>
                   )}
                   {!isLast ? (
                     <span className="gz-breadcrumb-sep" aria-hidden="true">

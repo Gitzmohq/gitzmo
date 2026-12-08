@@ -1,4 +1,10 @@
-import { Badge, Panel } from "@gitzmo/ui";
+import { Panel } from "@gitzmo/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useMemo } from "react";
+import { DataTable } from "#/components/ui/data-table";
+import { RelativeTime } from "#/components/ui/relative-time";
+import { ReviewOutcomeBadge, ReviewStatusBadge } from "#/components/ui/status-badge";
+import { toDate } from "#/lib/format";
 
 type ReviewRun = {
   id: string;
@@ -13,17 +19,49 @@ type ReviewRun = {
   completedAt: Date | string | null;
 };
 
-function formatWhen(value: Date | string | null) {
-  if (!value) return "—";
-  const date = typeof value === "string" ? new Date(value) : value;
-  return date.toLocaleString();
-}
-
 export function ReviewHistoryPanel(props: {
   runs: ReviewRun[];
   loading?: boolean;
   error?: string | null;
 }) {
+  const columns = useMemo<ColumnDef<ReviewRun>[]>(
+    () => [
+      {
+        id: "when",
+        accessorFn: (row) => toDate(row.createdAt)?.getTime() ?? 0,
+        header: "When",
+        cell: ({ row }) => <RelativeTime value={row.original.createdAt} />,
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => <ReviewStatusBadge status={row.original.status} />,
+      },
+      {
+        accessorKey: "outcome",
+        header: "Outcome",
+        cell: ({ row }) => <ReviewOutcomeBadge outcome={row.original.outcome} />,
+      },
+      {
+        accessorKey: "findingCount",
+        header: "Findings",
+      },
+      {
+        accessorKey: "trigger",
+        header: "Trigger",
+        cell: ({ row }) => (
+          <span className="author-cell">{row.original.trigger.replaceAll("_", " ")}</span>
+        ),
+      },
+      {
+        accessorKey: "headSha",
+        header: "SHA",
+        cell: ({ row }) => <code>{row.original.headSha.slice(0, 7)}</code>,
+      },
+    ],
+    [],
+  );
+
   if (props.loading) {
     return (
       <Panel className="settings-panel gitzmo-panel">
@@ -46,45 +84,18 @@ export function ReviewHistoryPanel(props: {
 
   return (
     <Panel className="settings-panel gitzmo-panel">
-      <h2>AI review history</h2>
-      <p className="muted tiny">Gitzmo review runs for this pull request.</p>
-      {props.runs.length === 0 ? (
-        <p className="muted empty-state">No AI reviews yet.</p>
-      ) : (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <caption className="sr-only">AI review runs</caption>
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Status</th>
-                <th scope="col">Outcome</th>
-                <th scope="col">Findings</th>
-                <th scope="col">Trigger</th>
-                <th scope="col">SHA</th>
-              </tr>
-            </thead>
-            <tbody>
-              {props.runs.map((run) => (
-                <tr key={run.id}>
-                  <td>{formatWhen(run.createdAt)}</td>
-                  <td>
-                    <Badge>{run.status}</Badge>
-                  </td>
-                  <td>
-                    <Badge>{run.outcome ?? "—"}</Badge>
-                  </td>
-                  <td>{run.findingCount}</td>
-                  <td>{run.trigger}</td>
-                  <td>
-                    <code>{run.headSha.slice(0, 7)}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="panel-heading">
+        <div>
+          <h2>AI review history</h2>
+          <p className="muted tiny">Gitzmo review runs for this pull request.</p>
         </div>
-      )}
+      </div>
+      <DataTable
+        columns={columns}
+        data={props.runs}
+        caption="AI review runs"
+        emptyMessage="No AI reviews yet."
+      />
       {props.runs[0]?.summary ? (
         <div className="stack-form" style={{ marginTop: "1rem" }}>
           <h3>Latest summary</h3>

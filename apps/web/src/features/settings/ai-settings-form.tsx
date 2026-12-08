@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import { useState, useTransition } from "react";
 import { clearOrgAiSettings, saveOrgAiSettings } from "#/lib/ai.functions";
 
@@ -152,11 +153,11 @@ export function AiSettingsForm(props: {
 
       {props.canManage ? (
         <div className="button-row">
-          <button className="sdk-button" type="submit" disabled={pending}>
+          <Button className="sdk-button" type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save AI settings"}
-          </button>
+          </Button>
           {hasKey ? (
-            <button
+            <Button
               className="sdk-button secondary"
               type="button"
               disabled={pending}
@@ -176,7 +177,7 @@ export function AiSettingsForm(props: {
               }}
             >
               Remove key
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : (

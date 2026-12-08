@@ -1,14 +1,14 @@
 :root {
-  --gitzmo-accent: #00c2a3;
-  --gitzmo-accent-hover-light: #00a88c;
-  --gitzmo-accent-hover-dark: #14d4b5;
-  --gitzmo-accent-text-light: #007a68;
-  --gitzmo-accent-text-dark: #7ee0ce;
-  --gitzmo-button-text: #111111;
+  /* Dokploy primary tokens (light) — hsl(240 5.9% 10%) / oklch(0.205 0 0) */
+  --gitzmo-primary: oklch(0.205 0 0);
+  --gitzmo-primary-foreground: oklch(0.985 0 0);
+  --gitzmo-primary-hover: oklch(0.32 0 0);
+  --gitzmo-primary-muted: oklch(0.45 0 0);
 
-  --ui-accent: var(--gitzmo-accent);
-  --ui-accent-hover: var(--gitzmo-accent-hover-light);
-  --ui-accent-text: var(--gitzmo-accent-text-light);
+  --ui-accent: var(--gitzmo-primary);
+  --ui-accent-hover: var(--gitzmo-primary-hover);
+  --ui-accent-text: var(--gitzmo-primary);
+  --ui-accent-fg: var(--gitzmo-primary-foreground);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -17,16 +17,32 @@
   --sidebar-width: 15.5rem;
   --sidebar-width-collapsed: 3.75rem;
   --settings-sidebar-width: 13.5rem;
+  --content-max-width: 72rem;
 }
 
 html[data-theme="dark"] {
-  --ui-accent-hover: var(--gitzmo-accent-hover-dark);
-  --ui-accent-text: var(--gitzmo-accent-text-dark);
+  /* Dokploy primary tokens (dark) — oklch(0.922 0 0) / near white */
+  --gitzmo-primary: oklch(0.922 0 0);
+  --gitzmo-primary-foreground: oklch(0.205 0 0);
+  --gitzmo-primary-hover: oklch(0.985 0 0);
+  --gitzmo-primary-muted: oklch(0.708 0 0);
+
+  --ui-accent: var(--gitzmo-primary);
+  --ui-accent-hover: var(--gitzmo-primary-hover);
+  --ui-accent-text: var(--gitzmo-primary);
+  --ui-accent-fg: var(--gitzmo-primary-foreground);
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) {
-    --ui-accent-hover: var(--gitzmo-accent-hover-dark);
-    --ui-accent-text: var(--gitzmo-accent-text-dark);
+    --gitzmo-primary: oklch(0.922 0 0);
+    --gitzmo-primary-foreground: oklch(0.205 0 0);
+    --gitzmo-primary-hover: oklch(0.985 0 0);
+    --gitzmo-primary-muted: oklch(0.708 0 0);
+
+    --ui-accent: var(--gitzmo-primary);
+    --ui-accent-hover: var(--gitzmo-primary-hover);
+    --ui-accent-text: var(--gitzmo-primary);
+    --ui-accent-fg: var(--gitzmo-primary-foreground);
   }
 }

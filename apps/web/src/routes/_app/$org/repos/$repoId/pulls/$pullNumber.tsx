@@ -1,6 +1,8 @@
-import { Badge } from "@gitzmo/ui";
+import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { Badge } from "#/components/ui/badge";
+import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
 import { ReviewHistoryPanel } from "#/features/github/review-history-panel";
 import { getPullRequestDetail, listAiReviewRunsForPull } from "#/lib/ai.functions";
 
@@ -74,15 +76,16 @@ function PullRequestPage() {
       ) : null}
 
       {pr ? (
-        <div className="settings-panel gitzmo-panel">
+        <Panel className="settings-panel gitzmo-panel">
           <div className="button-row" style={{ gap: "0.75rem", flexWrap: "wrap" }}>
-            <Badge>{pr.state}</Badge>
-            {pr.draft ? <Badge>draft</Badge> : null}
-            <span className="muted tiny">
-              {pr.authorLogin ?? "unknown"} · checks {pr.checksStatus}
+            <PrStateBadge state={pr.state} />
+            {pr.draft ? <Badge variant="secondary">Draft</Badge> : null}
+            <ChecksBadge status={pr.checksStatus} />
+            <span className="muted tiny author-cell" title={pr.authorLogin ?? undefined}>
+              {pr.authorLogin ?? "unknown"}
             </span>
           </div>
-        </div>
+        </Panel>
       ) : null}
 
       <ReviewHistoryPanel runs={runs} error={error} />

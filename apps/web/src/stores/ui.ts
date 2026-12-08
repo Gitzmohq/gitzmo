@@ -1,15 +1,18 @@
 import { Store } from "@tanstack/react-store";
 
 export type ThemeMode = "light" | "dark" | "system";
+export type ReposViewMode = "list" | "grid";
 
 export type UiState = {
   commandMenuOpen: boolean;
   sidebarCollapsed: boolean;
   density: "comfortable" | "compact";
   theme: ThemeMode;
+  reposView: ReposViewMode;
 };
 
 const THEME_KEY = "gitzmo.theme";
+const REPOS_VIEW_KEY = "gitzmo.reposView";
 
 function readTheme(): ThemeMode {
   if (typeof window === "undefined") return "system";
@@ -22,17 +25,30 @@ function readTheme(): ThemeMode {
   return "system";
 }
 
+function readReposView(): ReposViewMode {
+  if (typeof window === "undefined") return "list";
+  try {
+    const raw = window.localStorage.getItem(REPOS_VIEW_KEY);
+    if (raw === "list" || raw === "grid") return raw;
+  } catch {
+    /* ignore */
+  }
+  return "list";
+}
+
 export const uiStore = new Store<UiState>({
   commandMenuOpen: false,
   sidebarCollapsed: false,
   density: "comfortable",
   theme: "system",
+  reposView: "list",
 });
 
 export function hydrateUiStore() {
   uiStore.setState((state) => ({
     ...state,
     theme: readTheme(),
+    reposView: readReposView(),
   }));
 }
 
@@ -44,6 +60,15 @@ export function setTheme(theme: ThemeMode) {
     /* ignore */
   }
   applyTheme(theme);
+}
+
+export function setReposView(reposView: ReposViewMode) {
+  uiStore.setState((state) => ({ ...state, reposView }));
+  try {
+    window.localStorage.setItem(REPOS_VIEW_KEY, reposView);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function resolveTheme(theme: ThemeMode): "light" | "dark" {

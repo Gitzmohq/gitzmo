@@ -24,7 +24,7 @@ function SignInPage() {
   return (
     <main className="auth-shell">
       <Panel className="auth-panel" aria-labelledby="sign-in-heading">
-        <img src="/brand/gitzmo-teal.svg" alt="" width={56} height={56} />
+        <img src="/brand/gitzmo-mark.svg" alt="" width={56} height={56} />
         <p className="brand-mark">Gitzmo</p>
         <h1 id="sign-in-heading">Sign in</h1>
         <p className="muted">
@@ -50,6 +50,7 @@ function SignInPage() {
           configured={status.configured}
           githubOAuth={status.githubOAuth}
           callbackURL={search.redirect || "/onboarding"}
+          label="Sign in with GitHub"
         />
       </Panel>
     </main>

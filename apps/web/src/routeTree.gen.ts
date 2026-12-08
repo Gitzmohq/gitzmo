@@ -15,6 +15,7 @@ import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
@@ -55,6 +56,11 @@ const SetupRoute = SetupRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UiGalleryRoute = UiGalleryRouteImport.update({
+  id: '/ui-gallery',
+  path: '/ui-gallery',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppOrgRoute = AppOrgRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/ui-gallery': typeof UiGalleryRoute
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/ui-gallery': typeof UiGalleryRoute
   '/invite/$id': typeof InviteIdRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/ui-gallery': typeof UiGalleryRoute
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/sign-in'
+    | '/ui-gallery'
     | '/$org'
     | '/invite/$id'
     | '/$org/settings'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/sign-in'
+    | '/ui-gallery'
     | '/invite/$id'
     | '/$org/settings'
     | '/api/auth/$'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/sign-in'
+    | '/ui-gallery'
     | '/_app/$org'
     | '/invite/$id'
     | '/_app/$org/settings'
@@ -245,6 +257,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
+  UiGalleryRoute: typeof UiGalleryRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ui-gallery': {
+      id: '/ui-gallery'
+      path: '/ui-gallery'
+      fullPath: '/ui-gallery'
+      preLoaderRoute: typeof UiGalleryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/$org': {
@@ -443,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
+  UiGalleryRoute: UiGalleryRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

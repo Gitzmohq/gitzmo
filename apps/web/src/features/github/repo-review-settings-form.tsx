@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import { useState, useTransition } from "react";
 import { saveRepoReviewSettings } from "#/lib/ai.functions";
 
@@ -112,9 +113,9 @@ export function RepoReviewSettingsForm(props: {
       ) : null}
 
       {props.canConfigure ? (
-        <button className="sdk-button" type="submit" disabled={pending}>
+        <Button className="sdk-button" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save review settings"}
-        </button>
+        </Button>
       ) : (
         <p className="muted tiny">Ask an admin to change review settings.</p>
       )}

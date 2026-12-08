@@ -39,7 +39,7 @@ export function AppSidebar(props: {
     <Sidebar id="app-sidebar" aria-label="Workspace">
       <SidebarHeader>
         <div className="gz-sidebar-brand">
-          <img src="/brand/gitzmo-teal.svg" alt="" width={28} height={28} />
+          <img src="/brand/gitzmo-mark.svg" alt="" width={28} height={28} />
           <span className="gz-sidebar-brand-text">Gitzmo</span>
           <button
             type="button"
@@ -69,6 +69,7 @@ export function AppSidebar(props: {
                   to="/$org"
                   params={{ org: props.activeSlug }}
                   className={className}
+                  activeOptions={{ exact: true }}
                   onClick={() => setMobileOpen(false)}
                   {...rest}
                 >
