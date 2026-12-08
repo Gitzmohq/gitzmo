@@ -1,24 +1,73 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+const nodeEnv = z.enum(["development", "test", "production"]).default("development");
+
+/** Base env — secrets stay optional so unit tests boot without GitHub/Resend keys. */
+export const envSchema = z.object({
+  NODE_ENV: nodeEnv,
   SERVICE: z.enum(["web", "api", "worker", "all"]).default("all"),
   DATABASE_URL: z.string().min(1).optional(),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
-  GITHUB_CLIENT_ID: z.string().optional(),
-  GITHUB_CLIENT_SECRET: z.string().optional(),
+  APP_URL: z.string().url().optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
   GITHUB_APP_ID: z.string().optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
   GITHUB_WEBHOOK_SECRET: z.string().optional(),
+  EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().optional(),
-  /** 32-byte key-encryption key, base64, for self-host envelope encryption */
+  EMAIL_FROM: z.string().default("Gitzmo <noreply@localhost>"),
   GITZMO_KEK: z.string().optional(),
   GITZMO_KEK_ID: z.string().optional(),
+  PORT: z.coerce.number().int().positive().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Auth host requires DB + secret + public URL. GitHub OAuth is optional until a client secret exists. */
+export const authBootSchema = envSchema
+  .pick({
+    NODE_ENV: true,
+    DATABASE_URL: true,
+    BETTER_AUTH_SECRET: true,
+    BETTER_AUTH_URL: true,
+    APP_URL: true,
+    GITHUB_CLIENT_ID: true,
+    GITHUB_CLIENT_SECRET: true,
+    EMAIL_PROVIDER: true,
+    RESEND_API_KEY: true,
+    EMAIL_FROM: true,
+  })
+  .superRefine((value, ctx) => {
+    if (!value.DATABASE_URL) {
+      ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Required to boot auth" });
+    }
+    if (!value.BETTER_AUTH_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["BETTER_AUTH_SECRET"],
+        message: "Required (min 32 chars)",
+      });
+    }
+    const baseURL = value.BETTER_AUTH_URL ?? value.APP_URL;
+    if (!baseURL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["BETTER_AUTH_URL"],
+        message: "BETTER_AUTH_URL or APP_URL is required",
+      });
+    }
+    if (value.EMAIL_PROVIDER === "resend" && !value.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: "Required when EMAIL_PROVIDER=resend",
+      });
+    }
+  });
+
+export type AuthBootEnv = z.infer<typeof authBootSchema>;
 
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return envSchema.parse(source);
@@ -26,4 +75,18 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
 
 export function safeParseEnv(source: NodeJS.ProcessEnv = process.env) {
   return envSchema.safeParse(source);
+}
+
+export function parseAuthBootEnv(source: NodeJS.ProcessEnv = process.env): AuthBootEnv {
+  return authBootSchema.parse(source);
+}
+
+export function getAuthBaseURL(env: Pick<Env, "BETTER_AUTH_URL" | "APP_URL">) {
+  return env.BETTER_AUTH_URL ?? env.APP_URL ?? "http://localhost:3000";
+}
+
+export function hasGitHubOAuth(
+  env: Pick<Env, "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET">,
+): env is { GITHUB_CLIENT_ID: string; GITHUB_CLIENT_SECRET: string } {
+  return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
 }

@@ -13,3 +13,5 @@ export function createGitzmoAuthClient(baseURL?: string) {
     ],
   });
 }
+
+export type GitzmoAuthClient = ReturnType<typeof createGitzmoAuthClient>;

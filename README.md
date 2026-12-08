@@ -34,17 +34,19 @@ scripts/install.sh  One-command self-host stub
 ## Quick start (dev)
 
 ```bash
+cp .env.example .env
+# Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), and GITHUB_CLIENT_SECRET
+# for the Gitzmo Bot GitHub App (callback: http://localhost:3000/api/auth/callback/github)
 pnpm install
+pnpm db:migrate
 pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the UI SDK SSR hydration spike.
+Open [http://localhost:3000](http://localhost:3000) — sign in with GitHub, create an org, invite members.
 
 ```bash
 pnpm --filter @gitzmo/api dev   # optional ingress stub on :8787
 ```
-
-Copy `.env.example` to `.env` before wiring auth or the database.
 
 ## Self-host (stub)
 
@@ -64,4 +66,4 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Status
 
-This repository is an initial scaffold: monorepo layout, licensing, CI, auth/schema stubs, and a proven TanStack Start + UI SDK SSR path. Reviews, changelog, MCP tools and the install flow come next.
+Milestone 1 (sign-in + organizations) is in progress: Better Auth GitHub identity OAuth, org plugin roles/invites, Drizzle migrations + RLS stubs, and settings UI. Reviews, changelog, MCP tools, GitHub App installation, and the install flow come next.

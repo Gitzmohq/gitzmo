@@ -12,5 +12,21 @@ export {
   statement,
   viewer,
 } from "./access";
-export { createGitzmoAuthClient } from "./client";
+export { createGitzmoAuthClient, type GitzmoAuthClient } from "./client";
+export {
+  assertNotLastOwner,
+  countOwners,
+  memberHasOwnerRole,
+  parseRoles,
+} from "./owners";
+export {
+  assertAssignableRole,
+  assignableRoles,
+  canChangeRoles,
+  canInvite,
+  canManageMembers,
+  canUpdateOrganization,
+  principalFromMembership,
+  requireOrgPermission,
+} from "./permissions";
 export { type Auth, type CreateAuthOptions, createAuth } from "./server";
