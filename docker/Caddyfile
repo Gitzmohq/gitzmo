@@ -1,0 +1,12 @@
+# Automatic HTTPS reverse proxy for a single VPS.
+# Domains come from compose env (APP_DOMAIN / API_DOMAIN).
+
+{$APP_DOMAIN:app.gitzmo.dev} {
+	encode gzip
+	reverse_proxy web:3000
+}
+
+{$API_DOMAIN:api.gitzmo.dev} {
+	encode gzip
+	reverse_proxy api:8787
+}

@@ -52,12 +52,18 @@ pnpm dev:worker   # processes webhook.ingest + sync.repo
 
 Webhook tunneling and the exact GitHub App event list: [docs/README.md](./docs/README.md).
 
-## Self-host (stub)
+## Self-host (Docker Compose)
 
 ```bash
+# Local: bundled Postgres + web/api/worker/migrate
 sh scripts/install.sh
-docker compose -f docker/docker-compose.yml up --build
+# or: docker compose --profile with-postgres up --build
+
+# VPS: Caddy HTTPS + external Neon (no bundled Postgres)
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
+
+Docs: [docs/self-hosting.md](./docs/self-hosting.md), [docs/deploy-vps.md](./docs/deploy-vps.md).
 
 ## License
 

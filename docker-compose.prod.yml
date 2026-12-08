@@ -1,0 +1,43 @@
+# VPS production overlay: Caddy (automatic HTTPS) + no host port publishing for apps.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Requires APP_DOMAIN / API_DOMAIN (and Neon DATABASE_URL) in .env.
+# Do not enable the with-postgres profile in production — use external Neon.
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-app.gitzmo.dev}
+      API_DOMAIN: ${API_DOMAIN:-api.gitzmo.dev}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  web:
+    ports: !reset []
+    environment:
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://${APP_DOMAIN:-app.gitzmo.dev}}
+      APP_URL: ${APP_URL:-https://${APP_DOMAIN:-app.gitzmo.dev}}
+      API_URL: ${API_URL:-https://${API_DOMAIN:-api.gitzmo.dev}}
+
+  api:
+    ports: !reset []
+    environment:
+      API_URL: ${API_URL:-https://${API_DOMAIN:-api.gitzmo.dev}}
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -17,18 +17,19 @@
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/migrate.ts",
+    "db:migrate": "node --import tsx src/migrate.ts",
+    "start:migrate": "node --import tsx src/migrate.ts",
     "db:push": "drizzle-kit push",
     "test": "vitest run"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "3.4.10"
+    "postgres": "3.4.10",
+    "tsx": "4.21.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "drizzle-kit": "0.31.11",
-    "tsx": "4.21.0",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   }

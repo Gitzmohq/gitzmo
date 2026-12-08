@@ -1,38 +1,11 @@
+# Deprecated path. Use the repo-root compose files instead:
+#
+#   docker compose --profile with-postgres up --build
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# This file remains so older docs/scripts fail loudly with a clear message.
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: gitzmo
-      POSTGRES_PASSWORD: gitzmo
-      POSTGRES_DB: gitzmo
-    ports:
-      - "5432:5432"
-    volumes:
-      - gitzmo_pg:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gitzmo -d gitzmo"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  gitzmo:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      SERVICE: all
-      DATABASE_URL: postgres://gitzmo:gitzmo@postgres:5432/gitzmo
-      BETTER_AUTH_URL: http://localhost:3000
-      # Generate real secrets with scripts/install.sh before any real deploy.
-      BETTER_AUTH_SECRET: replace-me-with-install-script-secret
-      GITZMO_KEK: replace-me-with-install-script-kek
-      GITZMO_KEK_ID: local-1
-    ports:
-      - "3000:3000"
-      - "8787:8787"
-
-volumes:
-  gitzmo_pg:
+  _use_root_compose:
+    image: alpine:3.21
+    command:
+      ["sh", "-c", "echo 'Use repo-root docker-compose.yml (see docs/self-hosting.md)' >&2; exit 1"]

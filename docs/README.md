@@ -1,5 +1,8 @@
 # Gitzmo docs
 
+- [Self-hosting (Compose, env, GitHub App, reverse proxy)](./self-hosting.md)
+- [VPS deploy (Docker Compose + Caddy + Neon)](./deploy-vps.md)
+
 ## Milestone 2 — connecting repos
 
 ### GitHub App

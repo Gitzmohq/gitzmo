@@ -5,7 +5,7 @@ const nodeEnv = z.enum(["development", "test", "production"]).default("developme
 /** Base env — secrets stay optional so unit tests boot without GitHub/Resend keys. */
 export const envSchema = z.object({
   NODE_ENV: nodeEnv,
-  SERVICE: z.enum(["web", "api", "worker", "all"]).default("all"),
+  SERVICE: z.enum(["web", "api", "worker", "migrate", "all"]).default("all"),
   DATABASE_URL: z.string().min(1).optional(),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
