@@ -1,0 +1,123 @@
+import {
+  IconHome,
+  IconRepo,
+  IconSettings,
+  IconX,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+  useSidebar,
+} from "@gitzmo/ui";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { OrgSwitcher } from "#/features/org/org-switcher";
+import { UserMenu } from "./user-menu";
+
+type Org = { id: string; name: string; slug: string };
+
+export function AppSidebar(props: {
+  organizations: Org[];
+  activeSlug: string;
+  userEmail: string;
+  userName?: string | null;
+}) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { setMobileOpen, mobileOpen, collapsed } = useSidebar();
+
+  // Close the mobile drawer after client navigations.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the navigation signal
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname, setMobileOpen]);
+
+  const overviewActive =
+    pathname === `/${props.activeSlug}` || pathname === `/${props.activeSlug}/`;
+  const reposActive = pathname.startsWith(`/${props.activeSlug}/repos`);
+  const settingsActive = pathname.startsWith(`/${props.activeSlug}/settings`);
+
+  return (
+    <Sidebar id="app-sidebar" aria-label="Workspace">
+      <SidebarHeader>
+        <div className="gz-sidebar-brand">
+          <img src="/brand/gitzmo-teal.svg" alt="" width={28} height={28} />
+          <span className="gz-sidebar-brand-text">Gitzmo</span>
+          <button
+            type="button"
+            className="gz-icon-button gz-mobile-only gz-sidebar-close"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileOpen(false)}
+          >
+            <IconX />
+          </button>
+        </div>
+        <OrgSwitcher
+          organizations={props.organizations}
+          activeSlug={props.activeSlug}
+          compact={collapsed && !mobileOpen}
+        />
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup label="Workspace">
+          <nav aria-label="Organization">
+            <SidebarItem
+              label="Overview"
+              icon={<IconHome />}
+              active={overviewActive}
+              renderLink={({ className, children, ...rest }) => (
+                <Link
+                  to="/$org"
+                  params={{ org: props.activeSlug }}
+                  className={className}
+                  onClick={() => setMobileOpen(false)}
+                  {...rest}
+                >
+                  {children}
+                </Link>
+              )}
+            />
+            <SidebarItem
+              label="Repositories"
+              icon={<IconRepo />}
+              active={reposActive}
+              renderLink={({ className, children, ...rest }) => (
+                <Link
+                  to="/$org/repos"
+                  params={{ org: props.activeSlug }}
+                  className={className}
+                  onClick={() => setMobileOpen(false)}
+                  {...rest}
+                >
+                  {children}
+                </Link>
+              )}
+            />
+            <SidebarItem
+              label="Settings"
+              icon={<IconSettings />}
+              active={settingsActive}
+              renderLink={({ className, children, ...rest }) => (
+                <Link
+                  to="/$org/settings/general"
+                  params={{ org: props.activeSlug }}
+                  className={className}
+                  onClick={() => setMobileOpen(false)}
+                  {...rest}
+                >
+                  {children}
+                </Link>
+              )}
+            />
+          </nav>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter>
+        <UserMenu email={props.userEmail} name={props.userName} />
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

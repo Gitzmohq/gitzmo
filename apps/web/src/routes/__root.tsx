@@ -1,6 +1,9 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { ThemeInit } from "#/components/shell/theme-init";
 
 import appCss from "../styles.css?url";
+
+const themeBootScript = `(function(){try{var t=localStorage.getItem('gitzmo.theme')||'system';var r=t==='light'||t==='dark'?t:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=r;document.documentElement.style.colorScheme=r;}catch(e){}})();`;
 
 export const Route = createRootRoute({
   head: () => ({
@@ -35,6 +38,11 @@ export const Route = createRootRoute({
         href: appCss,
       },
     ],
+    scripts: [
+      {
+        children: themeBootScript,
+      },
+    ],
   }),
   shellComponent: RootDocument,
 });
@@ -46,8 +54,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <ThemeInit />
         {children}
-
         <Scripts />
       </body>
     </html>

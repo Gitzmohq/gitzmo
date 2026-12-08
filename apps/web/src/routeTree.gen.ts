@@ -16,7 +16,10 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
+import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
+import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
 import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$org/settings/connections'
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
@@ -56,10 +59,25 @@ const InviteIdRoute = InviteIdRouteImport.update({
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgSettingsRoute = AppOrgSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppOrgReposIndexRoute = AppOrgReposIndexRouteImport.update({
+  id: '/repos/',
+  path: '/repos/',
+  getParentRoute: () => AppOrgRoute,
 } as any)
 const AppOrgReposRepoIdRoute = AppOrgReposRepoIdRouteImport.update({
   id: '/repos/$repoId',
@@ -68,19 +86,19 @@ const AppOrgReposRepoIdRoute = AppOrgReposRepoIdRouteImport.update({
 } as any)
 const AppOrgSettingsConnectionsRoute =
   AppOrgSettingsConnectionsRouteImport.update({
-    id: '/settings/connections',
-    path: '/settings/connections',
-    getParentRoute: () => AppOrgRoute,
+    id: '/connections',
+    path: '/connections',
+    getParentRoute: () => AppOrgSettingsRoute,
   } as any)
 const AppOrgSettingsGeneralRoute = AppOrgSettingsGeneralRouteImport.update({
-  id: '/settings/general',
-  path: '/settings/general',
-  getParentRoute: () => AppOrgRoute,
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => AppOrgSettingsRoute,
 } as any)
 const AppOrgSettingsMembersRoute = AppOrgSettingsMembersRouteImport.update({
-  id: '/settings/members',
-  path: '/settings/members',
-  getParentRoute: () => AppOrgRoute,
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppOrgSettingsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -90,24 +108,29 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$org/': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/$org/repos/': typeof AppOrgReposIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$org': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/$org/repos': typeof AppOrgReposIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -118,11 +141,14 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/$org/': typeof AppOrgIndexRoute
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
   '/_app/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/_app/$org/repos/': typeof AppOrgReposIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,24 +159,29 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/$org'
     | '/invite/$id'
+    | '/$org/settings'
     | '/api/auth/$'
+    | '/$org/'
     | '/$org/repos/$repoId'
     | '/$org/settings/connections'
     | '/$org/settings/general'
     | '/$org/settings/members'
+    | '/$org/repos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/onboarding'
     | '/setup'
     | '/sign-in'
-    | '/$org'
     | '/invite/$id'
+    | '/$org/settings'
     | '/api/auth/$'
+    | '/$org'
     | '/$org/repos/$repoId'
     | '/$org/settings/connections'
     | '/$org/settings/general'
     | '/$org/settings/members'
+    | '/$org/repos'
   id:
     | '__root__'
     | '/'
@@ -160,11 +191,14 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/$org'
     | '/invite/$id'
+    | '/_app/$org/settings'
     | '/api/auth/$'
+    | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
     | '/_app/$org/settings/connections'
     | '/_app/$org/settings/general'
     | '/_app/$org/settings/members'
+    | '/_app/$org/repos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -228,12 +262,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/$org/': {
+      id: '/_app/$org/'
+      path: '/'
+      fullPath: '/$org/'
+      preLoaderRoute: typeof AppOrgIndexRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/settings': {
+      id: '/_app/$org/settings'
+      path: '/settings'
+      fullPath: '/$org/settings'
+      preLoaderRoute: typeof AppOrgSettingsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/$org/repos/': {
+      id: '/_app/$org/repos/'
+      path: '/repos'
+      fullPath: '/$org/repos/'
+      preLoaderRoute: typeof AppOrgReposIndexRouteImport
+      parentRoute: typeof AppOrgRoute
     }
     '/_app/$org/repos/$repoId': {
       id: '/_app/$org/repos/$repoId'
@@ -244,40 +299,56 @@ declare module '@tanstack/react-router' {
     }
     '/_app/$org/settings/connections': {
       id: '/_app/$org/settings/connections'
-      path: '/settings/connections'
+      path: '/connections'
       fullPath: '/$org/settings/connections'
       preLoaderRoute: typeof AppOrgSettingsConnectionsRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSettingsRoute
     }
     '/_app/$org/settings/general': {
       id: '/_app/$org/settings/general'
-      path: '/settings/general'
+      path: '/general'
       fullPath: '/$org/settings/general'
       preLoaderRoute: typeof AppOrgSettingsGeneralRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSettingsRoute
     }
     '/_app/$org/settings/members': {
       id: '/_app/$org/settings/members'
-      path: '/settings/members'
+      path: '/members'
       fullPath: '/$org/settings/members'
       preLoaderRoute: typeof AppOrgSettingsMembersRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSettingsRoute
     }
   }
 }
 
-interface AppOrgRouteChildren {
-  AppOrgReposRepoIdRoute: typeof AppOrgReposRepoIdRoute
+interface AppOrgSettingsRouteChildren {
   AppOrgSettingsConnectionsRoute: typeof AppOrgSettingsConnectionsRoute
   AppOrgSettingsGeneralRoute: typeof AppOrgSettingsGeneralRoute
   AppOrgSettingsMembersRoute: typeof AppOrgSettingsMembersRoute
 }
 
-const AppOrgRouteChildren: AppOrgRouteChildren = {
-  AppOrgReposRepoIdRoute: AppOrgReposRepoIdRoute,
+const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
   AppOrgSettingsConnectionsRoute: AppOrgSettingsConnectionsRoute,
   AppOrgSettingsGeneralRoute: AppOrgSettingsGeneralRoute,
   AppOrgSettingsMembersRoute: AppOrgSettingsMembersRoute,
+}
+
+const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
+  AppOrgSettingsRouteChildren,
+)
+
+interface AppOrgRouteChildren {
+  AppOrgSettingsRoute: typeof AppOrgSettingsRouteWithChildren
+  AppOrgIndexRoute: typeof AppOrgIndexRoute
+  AppOrgReposRepoIdRoute: typeof AppOrgReposRepoIdRoute
+  AppOrgReposIndexRoute: typeof AppOrgReposIndexRoute
+}
+
+const AppOrgRouteChildren: AppOrgRouteChildren = {
+  AppOrgSettingsRoute: AppOrgSettingsRouteWithChildren,
+  AppOrgIndexRoute: AppOrgIndexRoute,
+  AppOrgReposRepoIdRoute: AppOrgReposRepoIdRoute,
+  AppOrgReposIndexRoute: AppOrgReposIndexRoute,
 }
 
 const AppOrgRouteWithChildren =

@@ -1,5 +1,6 @@
 import { canConfigureRepos } from "@gitzmo/auth";
 import { createFileRoute } from "@tanstack/react-router";
+import { AppPageHeader } from "#/components/shell/app-page-header";
 import { ConnectionsPanel } from "#/features/github/connections-panel";
 import { listInstallations, listRepos } from "#/lib/github.functions";
 
@@ -30,10 +31,15 @@ function ConnectionsPage() {
 
   return (
     <div className="page">
-      <header className="page-header">
-        <h1>Connections</h1>
-        <p className="muted">GitHub App installations and repositories for this organization.</p>
-      </header>
+      <AppPageHeader
+        title="Connections"
+        description="GitHub App installations and repositories for this organization."
+        breadcrumbs={[
+          { label: organization.name, to: "/$org", params: { org: organization.slug } },
+          { label: "Settings", to: "/$org/settings/general", params: { org: organization.slug } },
+          { label: "Connections" },
+        ]}
+      />
       <ConnectionsPanel
         orgSlug={organization.slug}
         orgId={organization.id}
