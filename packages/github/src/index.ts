@@ -1,14 +1,38 @@
-/** Octokit factory and webhook helpers — stub for later wiring. */
-export type GitHubAppConfig = {
-  appId: string;
-  privateKey: string;
-  webhookSecret: string;
-};
-
-export function assertGitHubAppConfig(
-  config: Partial<GitHubAppConfig>,
-): asserts config is GitHubAppConfig {
-  if (!config.appId || !config.privateKey || !config.webhookSecret) {
-    throw new Error("GitHub App config is incomplete");
-  }
-}
+export {
+  assertGitHubAppConfig,
+  type CachedInstallationToken,
+  createAppOctokit,
+  createInstallationOctokit,
+  createUserOctokit,
+  type GitHubAppConfig,
+  getInstallationById,
+  getInstallationToken,
+  normalizePrivateKey,
+  userCanAdministerInstallation,
+} from "./app";
+export {
+  GITHUB_WEBHOOK_EVENTS,
+  type GithubWebhookEvent,
+  isSupportedWebhookEvent,
+} from "./events";
+export { enqueueRepoSync, handleGithubWebhookEvent } from "./handlers";
+export {
+  createInstallState,
+  githubAppInstallUrl,
+  type InstallStatePayload,
+  verifyInstallState,
+} from "./install-state";
+export { processWebhookDelivery } from "./process-delivery";
+export { withRateLimitRetry } from "./rate-limit";
+export { signGithubWebhookBody, verifyGithubWebhookSignature } from "./signature";
+export { backfillRepo } from "./sync";
+export {
+  upsertCheckRun,
+  upsertGitCommit,
+  upsertGithubComment,
+  upsertInstallation,
+  upsertPullRequest,
+  upsertPullRequestReview,
+  upsertRepo,
+  upsertWorkflowRun,
+} from "./upserts";

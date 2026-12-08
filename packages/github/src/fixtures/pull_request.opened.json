@@ -1,0 +1,30 @@
+{
+  "action": "opened",
+  "number": 12,
+  "pull_request": {
+    "id": 777,
+    "number": 12,
+    "title": "Fixture pull request",
+    "state": "open",
+    "draft": false,
+    "html_url": "https://github.com/acme/demo/pull/12",
+    "user": { "login": "octocat", "avatar_url": "https://example.com/a.png" },
+    "head": { "sha": "abc1234deadbeef", "ref": "feature" },
+    "base": { "ref": "main" },
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "merged_at": null,
+    "closed_at": null
+  },
+  "repository": {
+    "id": 555,
+    "name": "demo",
+    "full_name": "acme/demo",
+    "private": false,
+    "default_branch": "main",
+    "html_url": "https://github.com/acme/demo"
+  },
+  "installation": {
+    "id": 424242
+  }
+}

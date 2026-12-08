@@ -22,3 +22,18 @@ export const reviewRunPayloadSchema = z.object({
 });
 
 export type ReviewRunPayload = z.infer<typeof reviewRunPayloadSchema>;
+
+export const syncRepoPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string(),
+});
+
+export type SyncRepoPayload = z.infer<typeof syncRepoPayloadSchema>;
+
+export const webhookIngestPayloadSchema = z.object({
+  deliveryId: z.string(),
+});
+
+export type WebhookIngestPayload = z.infer<typeof webhookIngestPayloadSchema>;
+
+export { claimJobs, completeJob, enqueueJob, failJob } from "./queue";

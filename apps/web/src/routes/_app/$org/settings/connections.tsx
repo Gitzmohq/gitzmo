@@ -1,0 +1,47 @@
+import { canConfigureRepos } from "@gitzmo/auth";
+import { createFileRoute } from "@tanstack/react-router";
+import { ConnectionsPanel } from "#/features/github/connections-panel";
+import { listInstallations, listRepos } from "#/lib/github.functions";
+
+export const Route = createFileRoute("/_app/$org/settings/connections")({
+  validateSearch: (search: Record<string, unknown>): { linked?: boolean } => {
+    if (search.linked === "1" || search.linked === true) return { linked: true };
+    return {};
+  },
+  loader: async ({ context }) => {
+    const orgId = context.organization.id as string;
+    const [installations, repos] = await Promise.all([
+      listInstallations({ data: { orgId } }),
+      listRepos({ data: { orgId } }),
+    ]);
+    return { installations, repos };
+  },
+  component: ConnectionsPage,
+});
+
+function ConnectionsPage() {
+  const { organization, session } = Route.useRouteContext();
+  const { installations, repos } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const membership = organization.members?.find(
+    (member: { userId: string }) => member.userId === session.user.id,
+  );
+  const canConfigure = membership ? canConfigureRepos(membership.role) : false;
+
+  return (
+    <div className="page">
+      <header className="page-header">
+        <h1>Connections</h1>
+        <p className="muted">GitHub App installations and repositories for this organization.</p>
+      </header>
+      <ConnectionsPanel
+        orgSlug={organization.slug}
+        orgId={organization.id}
+        canConfigure={canConfigure}
+        installations={installations}
+        repos={repos}
+        linked={search.linked}
+      />
+    </div>
+  );
+}

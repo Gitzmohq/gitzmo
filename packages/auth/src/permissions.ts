@@ -45,6 +45,24 @@ export function canUpdateOrganization(role: string) {
   return roles.some((r) => r === "owner" || r === "admin");
 }
 
+export function canConfigureRepos(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "repo", action: "configure" });
+}
+
+export function canViewRepos(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "repo", action: "view" });
+}
+
 export function requireOrgPermission(
   principal: Principal,
   action: AuthAction,

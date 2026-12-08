@@ -20,8 +20,10 @@ export function createDb(
 export type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /**
- * Second wall for tenant isolation: set local GUC used by RLS policies.
- * Call at the start of each request transaction.
+ * Second wall for tenant isolation: assume least-privilege `gitzmo_app`
+ * (FORCE RLS) and set the local GUC used by policies.
+ * Call at the start of each org-scoped request transaction.
+ * Migrations / webhook ingest may run as the table owner instead.
  */
 export async function withOrgRls<T>(
   db: Database,
@@ -29,6 +31,7 @@ export async function withOrgRls<T>(
   fn: (tx: DbTransaction) => Promise<T>,
 ): Promise<T> {
   return db.transaction(async (tx) => {
+    await tx.execute(sql`set local role gitzmo_app`);
     await tx.execute(sql`select set_config('app.org_id', ${orgId}, true)`);
     return fn(tx);
   });

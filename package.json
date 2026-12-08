@@ -20,6 +20,7 @@
     "db:generate": "pnpm --filter @gitzmo/db db:generate",
     "db:migrate": "pnpm --filter @gitzmo/db db:migrate",
     "auth:boot-check": "pnpm --filter @gitzmo/auth boot-check",
+    "api:boot-webhook-check": "pnpm --filter @gitzmo/api boot-webhook-check",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

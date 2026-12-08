@@ -31,6 +31,15 @@ function OrgShell() {
         <OrgSwitcher organizations={organizations} activeSlug={organization.slug} />
         <nav aria-label="Organization">
           <Link
+            to="/$org/settings/connections"
+            params={{ org: organization.slug }}
+            search={{}}
+            className="nav-link"
+            activeProps={{ "aria-current": "page" }}
+          >
+            Connections
+          </Link>
+          <Link
             to="/$org/settings/general"
             params={{ org: organization.slug }}
             className="nav-link"

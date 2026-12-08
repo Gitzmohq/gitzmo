@@ -8,3 +8,5 @@ export function requirePermission(principal: Principal, action: AuthAction) {
 }
 
 export const productName = "Gitzmo" as const;
+
+export { createId } from "./ids";

@@ -300,6 +300,25 @@ body {
   font-size: 13px;
 }
 
+.status-ok {
+  margin: 0;
+  color: #0b6b57;
+  background: color-mix(in oklab, var(--ui-accent) 14%, white);
+  border: 1px solid color-mix(in oklab, var(--ui-accent) 35%, white);
+  border-radius: var(--ui-radius);
+  padding: 0.75rem;
+  font-size: 13px;
+}
+
+.page-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.empty-state {
+  padding: 0.75rem 0;
+}
+
 .auth-cta {
   justify-self: start;
   text-decoration: none;

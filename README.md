@@ -14,18 +14,19 @@ Gitzmo posts review comments, builds an AI changelog from merged PRs and commits
 
 - **Web:** TanStack Start + Router, TanStack Store (UI state), Vercel UI SDK, Tailwind v4
 - **API:** Hono (webhooks, MCP, REST)
-- **Worker:** pg-boss consumers (stub)
-- **Data:** Postgres + Drizzle
+- **Worker:** DB-backed job consumers (webhook ingest + repo sync)
+- **Data:** Postgres + Drizzle (+ FORCE RLS / `gitzmo_app`)
 - **Auth:** Better Auth + organization plugin + `createAccessControl`
-- **AI:** Vercel AI SDK (BYOK; multi-provider)
+- **AI:** Vercel AI SDK (BYOK; multi-provider) — later milestone
 
 ## Monorepo
 
 ```text
 apps/web          TanStack Start app
-apps/api          Hono ingress
+apps/api          Hono ingress (GitHub webhooks)
 apps/worker       Background jobs
 packages/*        Shared @gitzmo/* libraries
+docs/             Setup notes (webhooks, GitHub App)
 proprietary/      Paid/hosted features (LICENSE_PROPRIETARY)
 docker/           Multi-mode image + compose
 scripts/install.sh  One-command self-host stub
@@ -35,18 +36,21 @@ scripts/install.sh  One-command self-host stub
 
 ```bash
 cp .env.example .env
-# Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), and GITHUB_CLIENT_SECRET
-# for the Gitzmo Bot GitHub App (callback: http://localhost:3000/api/auth/callback/github)
+# Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), GITHUB_CLIENT_SECRET,
+# GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, and GITZMO_KEK
 pnpm install
 pnpm db:migrate
 pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — sign in with GitHub, create an org, invite members.
+Open [http://localhost:3000](http://localhost:3000) — sign in with GitHub, create an org, then **Connections → Connect GitHub**.
 
 ```bash
-pnpm --filter @gitzmo/api dev   # optional ingress stub on :8787
+pnpm dev:api      # webhooks on :8787  → POST /webhooks/github
+pnpm dev:worker   # processes webhook.ingest + sync.repo
 ```
+
+Webhook tunneling and the exact GitHub App event list: [docs/README.md](./docs/README.md).
 
 ## Self-host (stub)
 
@@ -66,6 +70,6 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Status
 
-Milestone 1 (sign-in + organizations) is in progress: Better Auth GitHub identity OAuth, org plugin roles/invites, Drizzle migrations + RLS stubs, and settings UI. Reviews, changelog, MCP tools, GitHub App installation, and the install flow come next.
+Milestone 1 (sign-in + organizations) and Milestone 2 (GitHub App install, webhooks, repo/PR sync UI) are in progress on `main` / PRs. Reviews, changelog, and MCP tools come next.
 
-After pulling schema changes, run `pnpm db:migrate` again. CI also runs migrate + an auth `get-session` boot check against Postgres.
+After pulling schema changes, run `pnpm db:migrate` again. CI runs migrate, auth `get-session`, and a signed fixture webhook against the API.
