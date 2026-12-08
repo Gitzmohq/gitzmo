@@ -14,6 +14,9 @@ case "$SERVICE" in
   worker)
     exec pnpm --filter @gitzmo/worker start
     ;;
+  migrate)
+    exec pnpm --filter @gitzmo/db start:migrate
+    ;;
   all)
     export GITZMO_LISTEN=1
     pnpm --filter @gitzmo/api start &
@@ -21,7 +24,7 @@ case "$SERVICE" in
     exec pnpm --filter @gitzmo/web start
     ;;
   *)
-    echo "Unknown SERVICE='$SERVICE' (expected web|api|worker|all)" >&2
+    echo "Unknown SERVICE='$SERVICE' (expected web|api|worker|migrate|all)" >&2
     exit 1
     ;;
 esac

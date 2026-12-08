@@ -19,6 +19,9 @@
     "EMAIL_FROM",
     "GITZMO_KEK",
     "GITZMO_KEK_ID",
+    "GITZMO_WORKER_POLL_MS",
+    "APP_DOMAIN",
+    "API_DOMAIN",
     "NODE_ENV",
     "PORT",
     "SERVICE"

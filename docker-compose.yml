@@ -1,0 +1,126 @@
+# Self-host / local stack (host-agnostic).
+# Bundled Postgres:  docker compose --profile with-postgres up --build
+# External Neon DB:  set DATABASE_URL in .env, then docker compose up --build
+# VPS + Caddy HTTPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Image is multi-mode via SERVICE=web|api|worker|migrate|all
+#
+# Optional secrets come from env_file (.env). Do not use `${VAR:-}` for optionals —
+# that injects "" and used to break Zod `.optional()` / `.url()` parsing.
+
+x-gitzmo-image: &gitzmo-image
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: gitzmo:local
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+
+services:
+  migrate:
+    <<: *gitzmo-image
+    restart: "no"
+    environment:
+      SERVICE: migrate
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  web:
+    <<: *gitzmo-image
+    environment:
+      SERVICE: web
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      APP_URL: ${APP_URL:-${BETTER_AUTH_URL:-http://localhost:3000}}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+      EMAIL_FROM: ${EMAIL_FROM:-Gitzmo <noreply@localhost>}
+      API_URL: ${API_URL:-http://localhost:8787}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    <<: *gitzmo-image
+    environment:
+      SERVICE: api
+      NODE_ENV: production
+      PORT: "8787"
+      DATABASE_URL: ${DATABASE_URL}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
+      GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
+      API_URL: ${API_URL:-http://localhost:8787}
+    ports:
+      - "${API_PORT:-8787}:8787"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    <<: *gitzmo-image
+    environment:
+      SERVICE: worker
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
+      GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
+      GITZMO_WORKER_POLL_MS: ${GITZMO_WORKER_POLL_MS:-2000}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  postgres:
+    profiles: ["with-postgres"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gitzmo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gitzmo}
+      POSTGRES_DB: ${POSTGRES_DB:-gitzmo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - gitzmo_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gitzmo} -d ${POSTGRES_DB:-gitzmo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  gitzmo_pg:

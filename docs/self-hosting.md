@@ -1,0 +1,130 @@
+# Self-hosting Gitzmo
+
+Host-agnostic container deploy. The recommended path is a single VPS with Docker Compose (see [deploy-vps.md](./deploy-vps.md)). The same images work on Dokploy, Railway, Fly, or any OCI host.
+
+## Images
+
+One multi-mode image (`docker/Dockerfile`) selected by `SERVICE`:
+
+| `SERVICE` | Process                                       |
+| --------- | --------------------------------------------- |
+| `web`     | TanStack Start SSR (`apps/web`, port 3000)    |
+| `api`     | Hono ingress (`apps/api`, port 8787)          |
+| `worker`  | Background jobs (`apps/worker`)               |
+| `migrate` | One-shot Drizzle migrate (exits 0 on success) |
+| `all`     | api + worker + web in one container (dev-ish) |
+
+Build:
+
+```bash
+docker build -f docker/Dockerfile -t gitzmo:local .
+```
+
+Secrets come only from the environment / Compose `env_file`. Never bake `.env` into the image (see `.dockerignore`).
+
+## Compose (local / generic)
+
+```bash
+cp .env.example .env
+# Fill secrets; for bundled Postgres use the DATABASE_URL below.
+
+docker compose --profile with-postgres up --build
+```
+
+Services: `migrate` (once), `web`, `api`, `worker`, and optional `postgres` (`with-postgres` profile).
+
+Health:
+
+- Web: `GET /healthz` → 200
+- API: `GET /healthz` → 200
+
+## Environment variables per service
+
+### Shared / Postgres
+
+| Variable           | Required | Notes                                                                                         |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`     | yes      | Owner/direct URL used by **migrate** and by apps unless `DATABASE_APP_URL` is set for runtime |
+| `DATABASE_APP_URL` | no       | Least-privilege `gitzmo_app` role URL                                                         |
+
+Bundled Postgres profile default:
+
+```text
+DATABASE_URL=postgres://gitzmo:gitzmo@postgres:5432/gitzmo
+```
+
+Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not the bundled service.
+
+### `web`
+
+| Variable                                                       | Required           | Notes                                             |
+| -------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                         |
+| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com` |
+| `GITHUB_CLIENT_ID`                                             | yes (for sign-in)  | GitHub App OAuth client id                        |
+| `GITHUB_CLIENT_SECRET`                                         | yes (for sign-in)  | OAuth client secret                               |
+| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow                                 |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites            | `console` or `resend`                             |
+| `API_URL`                                                      | no                 | Public API origin (docs/ops)                      |
+
+### `api`
+
+| Variable                                   | Required          | Notes                                         |
+| ------------------------------------------ | ----------------- | --------------------------------------------- |
+| `DATABASE_URL`                             | yes               |                                               |
+| `GITHUB_WEBHOOK_SECRET`                    | yes (webhooks)    | HMAC secret                                   |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | for app API calls |                                               |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`             | for token cache   | 32-byte base64 KEK                            |
+| `PORT`                                     | no                | Default `8787`                                |
+| `GITZMO_WEBHOOK_INLINE`                    | no                | `1` = process webhooks in-process (no worker) |
+
+### `worker`
+
+| Variable                                                             | Required                 | Notes          |
+| -------------------------------------------------------------------- | ------------------------ | -------------- |
+| `DATABASE_URL`                                                       | yes                      |                |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest |                |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | for installation tokens  |                |
+| `GITZMO_WORKER_POLL_MS`                                              | no                       | Default `2000` |
+
+### `migrate`
+
+| Variable       | Required | Notes                                            |
+| -------------- | -------- | ------------------------------------------------ |
+| `DATABASE_URL` | yes      | **Direct/owner** URL — run before web/api/worker |
+
+### VPS / Caddy (`docker-compose.prod.yml`)
+
+| Variable     | Required | Notes                              |
+| ------------ | -------- | ---------------------------------- |
+| `APP_DOMAIN` | yes      | e.g. `app.gitzmo.dev` → `web:3000` |
+| `API_DOMAIN` | yes      | e.g. `api.gitzmo.dev` → `api:8787` |
+
+## GitHub App settings
+
+Configure the GitHub App (or your fork’s app) with:
+
+| Setting                            | Value                                         |
+| ---------------------------------- | --------------------------------------------- |
+| Webhook URL                        | `https://<api-host>/webhooks/github`          |
+| Setup URL                          | `https://<web-host>/setup`                    |
+| Callback URL (Better Auth / OAuth) | `https://<web-host>/api/auth/callback/github` |
+
+Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically — omit them from the manifest.)
+
+**Account permissions:** Email addresses → **Read-only** (`emails: read` in the manifest). Better Auth needs a public email from GitHub OAuth; without this permission, sign-in fails.
+
+Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/api/auth/callback/github`.
+
+### Troubleshooting
+
+- **`?error=email_not_found` after GitHub sign-in:** The GitHub App is missing Account permissions → Email addresses (Read-only). Add it in the app settings (or recreate from `app-manifest.template.json`), then try again. Users must also have a public/visible email on their GitHub account (or grant the email scope when prompted).
+
+## Reverse proxy notes
+
+- Terminate TLS at the proxy; forward to `web:3000` and `api:8787` on the Docker network.
+- Preserve `Host` and set `X-Forwarded-Proto` / `X-Forwarded-For` (Caddy does this by default).
+- Do **not** point the GitHub webhook at the web service — it must hit the API.
+- Keep `BETTER_AUTH_URL` / `APP_URL` equal to the public web origin (scheme + host, no path).
+
+Production Caddy example: [deploy-vps.md](./deploy-vps.md).

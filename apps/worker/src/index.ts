@@ -1,3 +1,5 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadKekFromEnv } from "@gitzmo/crypto";
 import { createDb } from "@gitzmo/db";
 import {
@@ -92,7 +94,20 @@ async function main() {
 
 log.info("worker module loaded", { queues: queueNames.length });
 
-if (process.env.SERVICE === "worker" || process.env.SERVICE === "all") {
+function isMainModule() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return import.meta.url === pathToFileURL(path.resolve(entry)).href;
+  } catch {
+    return false;
+  }
+}
+
+const shouldRun =
+  process.env.SERVICE === "worker" || process.env.SERVICE === "all" || isMainModule();
+
+if (shouldRun) {
   main().catch((error) => {
     log.error("worker crashed", {
       error: error instanceof Error ? error.message : String(error),

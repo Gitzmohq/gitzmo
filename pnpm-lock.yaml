@@ -68,13 +68,13 @@ importers:
       hono:
         specifier: 'catalog:'
         version: 4.13.24
+      tsx:
+        specifier: 4.21.0
+        version: 4.21.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.21
-      tsx:
-        specifier: 4.21.0
-        version: 4.21.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -138,6 +138,9 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
+      srvx:
+        specifier: ^1.0.8
+        version: 1.0.8
     devDependencies:
       '@tailwindcss/vite':
         specifier: 4.3.5
@@ -184,13 +187,13 @@ importers:
       '@gitzmo/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      tsx:
+        specifier: 4.21.0
+        version: 4.21.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.21
-      tsx:
-        specifier: 4.21.0
-        version: 4.21.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -290,6 +293,9 @@ importers:
       postgres:
         specifier: 3.4.10
         version: 3.4.10
+      tsx:
+        specifier: 4.21.0
+        version: 4.21.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -297,9 +303,6 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
-      tsx:
-        specifier: 4.21.0
-        version: 4.21.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
