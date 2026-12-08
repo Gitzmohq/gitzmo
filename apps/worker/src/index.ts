@@ -1,4 +1,19 @@
-import { queueNames } from "@gitzmo/jobs";
+import { loadKekFromEnv } from "@gitzmo/crypto";
+import { createDb } from "@gitzmo/db";
+import {
+  assertGitHubAppConfig,
+  backfillRepo,
+  type GitHubAppConfig,
+  processWebhookDelivery,
+} from "@gitzmo/github";
+import {
+  claimJobs,
+  completeJob,
+  failJob,
+  queueNames,
+  syncRepoPayloadSchema,
+  webhookIngestPayloadSchema,
+} from "@gitzmo/jobs";
 import { createConsoleLogger } from "@gitzmo/observability";
 
 const log = createConsoleLogger("worker");
@@ -7,8 +22,81 @@ export function listQueues() {
   return queueNames;
 }
 
-log.info("worker stub loaded", { queues: queueNames.length });
+function loadGitHubConfig(): GitHubAppConfig | null {
+  const config = {
+    appId: process.env.GITHUB_APP_ID,
+    privateKey: process.env.GITHUB_APP_PRIVATE_KEY,
+    webhookSecret: process.env.GITHUB_WEBHOOK_SECRET,
+    appSlug: process.env.GITHUB_APP_SLUG ?? "gitzmo-bot",
+  };
+  if (!config.appId || !config.privateKey || !config.webhookSecret) return null;
+  assertGitHubAppConfig(config);
+  return config;
+}
+
+async function processOnce(db: ReturnType<typeof createDb>) {
+  const jobs = await claimJobs(db, 5);
+  if (!jobs.length) return 0;
+
+  const githubConfig = loadGitHubConfig();
+  const kek = loadKekFromEnv({
+    GITZMO_KEK: process.env.GITZMO_KEK,
+    GITZMO_KEK_ID: process.env.GITZMO_KEK_ID,
+  });
+
+  for (const job of jobs) {
+    try {
+      if (job.name === "webhook.ingest") {
+        const payload = webhookIngestPayloadSchema.parse(JSON.parse(job.payload));
+        const result = await processWebhookDelivery(db, payload.deliveryId);
+        if (!result.ok) throw new Error(result.error ?? "webhook ingest failed");
+      } else if (job.name === "sync.repo") {
+        if (!githubConfig) throw new Error("GitHub App config missing for sync.repo");
+        const payload = syncRepoPayloadSchema.parse(JSON.parse(job.payload));
+        await backfillRepo({
+          db,
+          config: githubConfig,
+          orgId: payload.orgId,
+          repoId: payload.repoId,
+          kek,
+        });
+      } else {
+        log.warn("unknown job skipped", { name: job.name, id: job.id });
+      }
+      await completeJob(db, job.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log.error("job failed", { id: job.id, name: job.name, error: message });
+      await failJob(db, job.id, message, job.attempts < 5);
+    }
+  }
+  return jobs.length;
+}
+
+async function main() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is required for worker");
+  }
+  const db = createDb(databaseUrl, { max: 5, connect_timeout: 10 });
+  log.info("worker started", { queues: queueNames.length });
+
+  const pollMs = Number(process.env.GITZMO_WORKER_POLL_MS ?? 2000);
+  for (;;) {
+    const n = await processOnce(db);
+    if (n === 0) {
+      await new Promise((r) => setTimeout(r, pollMs));
+    }
+  }
+}
+
+log.info("worker module loaded", { queues: queueNames.length });
 
 if (process.env.SERVICE === "worker" || process.env.SERVICE === "all") {
-  log.info("pg-boss consumers not wired in this scaffold");
+  main().catch((error) => {
+    log.error("worker crashed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    process.exit(1);
+  });
 }

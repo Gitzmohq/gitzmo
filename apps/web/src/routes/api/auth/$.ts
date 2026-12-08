@@ -1,5 +1,9 @@
+import { withConnectionRetry } from "@gitzmo/db";
+import { createConsoleLogger, sanitizeErrorForLog } from "@gitzmo/observability";
 import { createFileRoute } from "@tanstack/react-router";
 import { getAuth, isAuthConfigured } from "#/lib/auth.server";
+
+const log = createConsoleLogger("web.auth");
 
 export const Route = createFileRoute("/api/auth/$")({
   server: {
@@ -22,5 +26,14 @@ async function handleAuth(request: Request) {
     );
   }
 
-  return getAuth().handler(request);
+  try {
+    // Session lookups are GET and safe to retry once after Neon idle disconnects.
+    if (request.method === "GET") {
+      return await withConnectionRetry(() => getAuth().handler(request));
+    }
+    return await getAuth().handler(request);
+  } catch (error) {
+    log.error("auth handler failed", { error: sanitizeErrorForLog(error) });
+    return Response.json({ error: "auth_internal_error" }, { status: 500 });
+  }
 }

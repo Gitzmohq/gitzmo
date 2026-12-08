@@ -23,9 +23,11 @@ export {
   assertAssignableRole,
   assignableRoles,
   canChangeRoles,
+  canConfigureRepos,
   canInvite,
   canManageMembers,
   canUpdateOrganization,
+  canViewRepos,
   principalFromMembership,
   requireOrgPermission,
 } from "./permissions";

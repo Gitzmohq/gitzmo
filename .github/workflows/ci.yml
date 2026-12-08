@@ -69,6 +69,8 @@ jobs:
       DATABASE_URL: postgres://gitzmo:gitzmo@localhost:5432/gitzmo
       BETTER_AUTH_SECRET: ci-boot-check-secret-32chars-min!
       BETTER_AUTH_URL: http://localhost:3000
+      GITHUB_WEBHOOK_SECRET: ci-webhook-secret-for-tests
+      GITZMO_WEBHOOK_INLINE: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -92,3 +94,9 @@ jobs:
 
       - name: Auth boot / get-session
         run: pnpm auth:boot-check
+
+      - name: API webhook boot (signed fixture)
+        run: pnpm api:boot-webhook-check
+
+      - name: DB RLS + webhook handler tests
+        run: pnpm --filter @gitzmo/db test && pnpm --filter @gitzmo/github test

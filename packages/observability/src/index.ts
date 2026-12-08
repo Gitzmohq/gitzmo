@@ -1,3 +1,5 @@
+import { redactFields, redactSensitiveString, sanitizeErrorForLog } from "./redact";
+
 export type Logger = {
   info: (msg: string, fields?: Record<string, unknown>) => void;
   warn: (msg: string, fields?: Record<string, unknown>) => void;
@@ -7,11 +9,15 @@ export type Logger = {
 export function createConsoleLogger(service: string): Logger {
   const write =
     (level: "info" | "warn" | "error") => (msg: string, fields?: Record<string, unknown>) => {
+      const safeFields = redactFields(fields) ?? {};
+      if (fields && "error" in fields) {
+        safeFields.error = sanitizeErrorForLog(fields.error);
+      }
       const line = JSON.stringify({
         level,
         service,
-        msg,
-        ...fields,
+        msg: redactSensitiveString(msg),
+        ...safeFields,
         time: new Date().toISOString(),
       });
       if (level === "error") console.error(line);
@@ -25,3 +31,12 @@ export function createConsoleLogger(service: string): Logger {
     error: write("error"),
   };
 }
+
+export {
+  createRedactingAuthLogHandler,
+  isSensitiveKey,
+  redactFields,
+  redactSensitiveString,
+  redactValue,
+  sanitizeErrorForLog,
+} from "./redact";

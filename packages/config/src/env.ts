@@ -15,6 +15,12 @@ export const envSchema = z.object({
   GITHUB_APP_ID: z.string().optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
   GITHUB_WEBHOOK_SECRET: z.string().optional(),
+  /** Public GitHub App slug used in install URLs (default gitzmo-bot). */
+  GITHUB_APP_SLUG: z.string().default("gitzmo-bot"),
+  /** Optional least-privilege DB URL that uses the gitzmo_app role. */
+  DATABASE_APP_URL: z.string().min(1).optional(),
+  GITZMO_WEBHOOK_INLINE: z.string().optional(),
+  API_URL: z.string().url().optional(),
   EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Gitzmo <noreply@localhost>"),

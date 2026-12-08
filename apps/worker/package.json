@@ -11,6 +11,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@gitzmo/crypto": "workspace:*",
+    "@gitzmo/db": "workspace:*",
+    "@gitzmo/github": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*"
   },
