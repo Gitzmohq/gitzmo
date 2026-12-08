@@ -13,10 +13,12 @@ import {
   completeJob,
   failJob,
   queueNames,
+  reviewRunPayloadSchema,
   syncRepoPayloadSchema,
   webhookIngestPayloadSchema,
 } from "@gitzmo/jobs";
 import { createConsoleLogger } from "@gitzmo/observability";
+import { runReviewJob } from "./review-run";
 
 const log = createConsoleLogger("worker");
 
@@ -50,7 +52,9 @@ async function processOnce(db: ReturnType<typeof createDb>) {
     try {
       if (job.name === "webhook.ingest") {
         const payload = webhookIngestPayloadSchema.parse(JSON.parse(job.payload));
-        const result = await processWebhookDelivery(db, payload.deliveryId);
+        const result = await processWebhookDelivery(db, payload.deliveryId, {
+          appSlug: githubConfig?.appSlug,
+        });
         if (!result.ok) throw new Error(result.error ?? "webhook ingest failed");
       } else if (job.name === "sync.repo") {
         if (!githubConfig) throw new Error("GitHub App config missing for sync.repo");
@@ -62,6 +66,17 @@ async function processOnce(db: ReturnType<typeof createDb>) {
           repoId: payload.repoId,
           kek,
         });
+      } else if (job.name === "review.run") {
+        if (!githubConfig) throw new Error("GitHub App config missing for review.run");
+        const payload = reviewRunPayloadSchema.parse(JSON.parse(job.payload));
+        await runReviewJob({
+          db,
+          config: githubConfig,
+          kek,
+          payload,
+        });
+      } else if (job.name === "review.post") {
+        log.warn("review.post is a no-op; posting runs with review.run", { id: job.id });
       } else {
         log.warn("unknown job skipped", { name: job.name, id: job.id });
       }

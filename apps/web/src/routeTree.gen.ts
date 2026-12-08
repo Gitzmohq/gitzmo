@@ -23,9 +23,11 @@ import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
+import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/settings/ai'
 import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$org/settings/connections'
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
+import { Route as AppOrgReposRepoIdPullsPullNumberRouteImport } from './routes/_app/$org/repos/$repoId/pulls/$pullNumber'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -96,6 +98,11 @@ const AppOrgReposRepoIdRoute = AppOrgReposRepoIdRouteImport.update({
   path: '/repos/$repoId',
   getParentRoute: () => AppOrgRoute,
 } as any)
+const AppOrgSettingsAiRoute = AppOrgSettingsAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppOrgSettingsRoute,
+} as any)
 const AppOrgSettingsConnectionsRoute =
   AppOrgSettingsConnectionsRouteImport.update({
     id: '/connections',
@@ -112,6 +119,12 @@ const AppOrgSettingsMembersRoute = AppOrgSettingsMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppOrgSettingsRoute,
 } as any)
+const AppOrgReposRepoIdPullsPullNumberRoute =
+  AppOrgReposRepoIdPullsPullNumberRouteImport.update({
+    id: '/pulls/$pullNumber',
+    path: '/pulls/$pullNumber',
+    getParentRoute: () => AppOrgReposRepoIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -125,11 +138,13 @@ export interface FileRoutesByFullPath {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org/': typeof AppOrgIndexRoute
-  '/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
+  '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
+  '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
+  '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -142,11 +157,13 @@ export interface FileRoutesByTo {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org': typeof AppOrgIndexRoute
-  '/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
+  '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
+  '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
+  '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -162,11 +179,13 @@ export interface FileRoutesById {
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/$org/': typeof AppOrgIndexRoute
-  '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRoute
+  '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
+  '/_app/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/_app/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
+  '/_app/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -183,10 +202,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$org/'
     | '/$org/repos/$repoId'
+    | '/$org/settings/ai'
     | '/$org/settings/connections'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/repos/'
+    | '/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -200,10 +221,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/$org'
     | '/$org/repos/$repoId'
+    | '/$org/settings/ai'
     | '/$org/settings/connections'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/repos'
+    | '/$org/repos/$repoId/pulls/$pullNumber'
   id:
     | '__root__'
     | '/'
@@ -219,10 +242,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
+    | '/_app/$org/settings/ai'
     | '/_app/$org/settings/connections'
     | '/_app/$org/settings/general'
     | '/_app/$org/settings/members'
     | '/_app/$org/repos/'
+    | '/_app/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -337,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgReposRepoIdRouteImport
       parentRoute: typeof AppOrgRoute
     }
+    '/_app/$org/settings/ai': {
+      id: '/_app/$org/settings/ai'
+      path: '/ai'
+      fullPath: '/$org/settings/ai'
+      preLoaderRoute: typeof AppOrgSettingsAiRouteImport
+      parentRoute: typeof AppOrgSettingsRoute
+    }
     '/_app/$org/settings/connections': {
       id: '/_app/$org/settings/connections'
       path: '/connections'
@@ -358,16 +390,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSettingsMembersRouteImport
       parentRoute: typeof AppOrgSettingsRoute
     }
+    '/_app/$org/repos/$repoId/pulls/$pullNumber': {
+      id: '/_app/$org/repos/$repoId/pulls/$pullNumber'
+      path: '/pulls/$pullNumber'
+      fullPath: '/$org/repos/$repoId/pulls/$pullNumber'
+      preLoaderRoute: typeof AppOrgReposRepoIdPullsPullNumberRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
   }
 }
 
 interface AppOrgSettingsRouteChildren {
+  AppOrgSettingsAiRoute: typeof AppOrgSettingsAiRoute
   AppOrgSettingsConnectionsRoute: typeof AppOrgSettingsConnectionsRoute
   AppOrgSettingsGeneralRoute: typeof AppOrgSettingsGeneralRoute
   AppOrgSettingsMembersRoute: typeof AppOrgSettingsMembersRoute
 }
 
 const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
+  AppOrgSettingsAiRoute: AppOrgSettingsAiRoute,
   AppOrgSettingsConnectionsRoute: AppOrgSettingsConnectionsRoute,
   AppOrgSettingsGeneralRoute: AppOrgSettingsGeneralRoute,
   AppOrgSettingsMembersRoute: AppOrgSettingsMembersRoute,
@@ -377,17 +418,28 @@ const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
   AppOrgSettingsRouteChildren,
 )
 
+interface AppOrgReposRepoIdRouteChildren {
+  AppOrgReposRepoIdPullsPullNumberRoute: typeof AppOrgReposRepoIdPullsPullNumberRoute
+}
+
+const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
+  AppOrgReposRepoIdPullsPullNumberRoute: AppOrgReposRepoIdPullsPullNumberRoute,
+}
+
+const AppOrgReposRepoIdRouteWithChildren =
+  AppOrgReposRepoIdRoute._addFileChildren(AppOrgReposRepoIdRouteChildren)
+
 interface AppOrgRouteChildren {
   AppOrgSettingsRoute: typeof AppOrgSettingsRouteWithChildren
   AppOrgIndexRoute: typeof AppOrgIndexRoute
-  AppOrgReposRepoIdRoute: typeof AppOrgReposRepoIdRoute
+  AppOrgReposRepoIdRoute: typeof AppOrgReposRepoIdRouteWithChildren
   AppOrgReposIndexRoute: typeof AppOrgReposIndexRoute
 }
 
 const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSettingsRoute: AppOrgSettingsRouteWithChildren,
   AppOrgIndexRoute: AppOrgIndexRoute,
-  AppOrgReposRepoIdRoute: AppOrgReposRepoIdRoute,
+  AppOrgReposRepoIdRoute: AppOrgReposRepoIdRouteWithChildren,
   AppOrgReposIndexRoute: AppOrgReposIndexRoute,
 }
 

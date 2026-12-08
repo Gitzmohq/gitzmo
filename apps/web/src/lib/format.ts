@@ -116,3 +116,54 @@ export function syncStatusLabel(status: string): {
       };
   }
 }
+
+export function reviewRunStatusLabel(status: string): {
+  label: string;
+  variant: "success" | "danger" | "warning" | "info" | "secondary";
+} {
+  switch (status) {
+    case "completed":
+    case "succeeded":
+    case "success":
+      return { label: "Completed", variant: "success" };
+    case "running":
+    case "queued":
+    case "pending":
+      return { label: status.replace(/^\w/, (c) => c.toUpperCase()), variant: "warning" };
+    case "failed":
+    case "error":
+      return { label: "Failed", variant: "danger" };
+    case "cancelled":
+    case "canceled":
+      return { label: "Cancelled", variant: "secondary" };
+    default:
+      return {
+        label: status.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase()),
+        variant: "secondary",
+      };
+  }
+}
+
+export function reviewOutcomeLabel(outcome: string | null | undefined): {
+  label: string;
+  variant: "success" | "danger" | "warning" | "info" | "secondary";
+} {
+  if (!outcome) return { label: "—", variant: "secondary" };
+  switch (outcome) {
+    case "pass":
+    case "passed":
+    case "success":
+      return { label: "Pass", variant: "success" };
+    case "fail":
+    case "failed":
+    case "failure":
+      return { label: "Fail", variant: "danger" };
+    case "neutral":
+      return { label: "Neutral", variant: "secondary" };
+    default:
+      return {
+        label: outcome.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase()),
+        variant: "info",
+      };
+  }
+}

@@ -19,9 +19,18 @@ export const reviewRunPayloadSchema = z.object({
   repoId: z.string(),
   pullNumber: z.number().int().positive(),
   headSha: z.string().min(7),
+  trigger: z.enum(["webhook", "mention", "manual"]).default("webhook"),
+  reviewRunId: z.string().optional(),
 });
 
 export type ReviewRunPayload = z.infer<typeof reviewRunPayloadSchema>;
+
+export const reviewPostPayloadSchema = z.object({
+  orgId: z.string(),
+  reviewRunId: z.string(),
+});
+
+export type ReviewPostPayload = z.infer<typeof reviewPostPayloadSchema>;
 
 export const syncRepoPayloadSchema = z.object({
   orgId: z.string(),

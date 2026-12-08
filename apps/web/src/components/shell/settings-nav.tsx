@@ -1,6 +1,6 @@
 import { SettingsSidebar } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Plug, SlidersHorizontal, Users } from "lucide-react";
+import { Brain, Plug, SlidersHorizontal, Users } from "lucide-react";
 
 export function SettingsNav(props: { orgSlug: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -19,6 +19,13 @@ export function SettingsNav(props: { orgSlug: string }) {
       icon: <Plug size={16} aria-hidden="true" />,
       active: pathname.endsWith("/settings/connections"),
       to: "/$org/settings/connections" as const,
+    },
+    {
+      id: "ai",
+      label: "AI",
+      icon: <Brain size={16} aria-hidden="true" />,
+      active: pathname.endsWith("/settings/ai"),
+      to: "/$org/settings/ai" as const,
     },
     {
       id: "members",

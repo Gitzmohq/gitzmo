@@ -1,4 +1,5 @@
 import { Panel } from "@gitzmo/ui";
+import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
@@ -20,6 +21,8 @@ type PullRequest = {
 };
 
 export function PullRequestsPanel(props: {
+  orgSlug?: string;
+  repoId?: string;
   repoName: string;
   pullRequests: PullRequest[];
   loading?: boolean;
@@ -42,6 +45,23 @@ export function PullRequestsPanel(props: {
               ) : null}
             </span>
           );
+
+          if (props.orgSlug && props.repoId) {
+            return (
+              <Link
+                to="/$org/repos/$repoId/pulls/$pullNumber"
+                params={{
+                  org: props.orgSlug,
+                  repoId: props.repoId,
+                  pullNumber: String(pr.number),
+                }}
+                className="table-link"
+              >
+                {label}
+              </Link>
+            );
+          }
+
           if (!pr.htmlUrl) return label;
           return (
             <a href={pr.htmlUrl} className="table-link" target="_blank" rel="noreferrer">
@@ -79,7 +99,7 @@ export function PullRequestsPanel(props: {
         ),
       },
     ],
-    [],
+    [props.orgSlug, props.repoId],
   );
 
   if (props.loading) {

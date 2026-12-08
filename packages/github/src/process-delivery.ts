@@ -5,7 +5,11 @@ import { handleGithubWebhookEvent } from "./handlers";
 
 const log = createConsoleLogger("github.webhook");
 
-export async function processWebhookDelivery(db: any, deliveryId: string) {
+export async function processWebhookDelivery(
+  db: any,
+  deliveryId: string,
+  options?: { appSlug?: string },
+) {
   const rows = await db
     .select()
     .from(webhookDelivery)
@@ -26,7 +30,7 @@ export async function processWebhookDelivery(db: any, deliveryId: string) {
     }
     const payload = JSON.parse(delivery.payload);
     const result = await handleGithubWebhookEvent(
-      { db },
+      { db, appSlug: options?.appSlug },
       { event: delivery.event, action: delivery.action, payload },
     );
 

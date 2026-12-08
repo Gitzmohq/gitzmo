@@ -1,25 +1,36 @@
+import { canConfigureReview } from "@gitzmo/auth";
+import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
+import { RepoReviewSettingsForm } from "#/features/github/repo-review-settings-form";
+import { getRepoReviewSettings } from "#/lib/ai.functions";
 import { listPullRequests, listRepos } from "#/lib/github.functions";
 
 export const Route = createFileRoute("/_app/$org/repos/$repoId")({
   loader: async ({ context, params }) => {
     const orgId = context.organization.id as string;
     try {
-      const [repos, pullRequests] = await Promise.all([
+      const [repos, pullRequests, reviewSettings] = await Promise.all([
         listRepos({ data: { orgId } }),
         listPullRequests({ data: { orgId, repoId: params.repoId } }),
+        getRepoReviewSettings({ data: { orgId, repoId: params.repoId } }),
       ]);
       const current = repos.find((item) => item.id === params.repoId);
       if (!current) {
-        return { repo: null, pullRequests: [], error: "Repository not found." };
+        return {
+          repo: null,
+          pullRequests: [],
+          reviewSettings: null,
+          error: "Repository not found.",
+        };
       }
-      return { repo: current, pullRequests, error: null };
+      return { repo: current, pullRequests, reviewSettings, error: null };
     } catch (error) {
       return {
         repo: null,
         pullRequests: [],
+        reviewSettings: null,
         error: error instanceof Error ? error.message : "Failed to load repository",
       };
     }
@@ -28,11 +39,15 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId")({
 });
 
 function RepoDetailPage() {
-  const { organization } = Route.useRouteContext();
-  const { repo, pullRequests, error } = Route.useLoaderData();
+  const { organization, session } = Route.useRouteContext();
+  const { repo, pullRequests, reviewSettings, error } = Route.useLoaderData();
+  const membership = organization.members?.find(
+    (member: { userId: string }) => member.userId === session.user.id,
+  );
+  const canConfigure = membership ? canConfigureReview(membership.role) : false;
 
   return (
-    <div className="page">
+    <div className="page page-stack">
       <AppPageHeader
         title={repo?.fullName ?? "Repository"}
         description="Pull requests synced from GitHub."
@@ -53,10 +68,22 @@ function RepoDetailPage() {
         }
       />
       <PullRequestsPanel
+        orgSlug={organization.slug}
+        repoId={repo?.id}
         repoName={repo?.fullName ?? "repository"}
         pullRequests={pullRequests}
         error={error}
       />
+      {repo && reviewSettings ? (
+        <Panel className="settings-panel gitzmo-panel">
+          <RepoReviewSettingsForm
+            orgId={organization.id}
+            repoId={repo.id}
+            canConfigure={canConfigure}
+            initial={reviewSettings}
+          />
+        </Panel>
+      ) : null}
     </div>
   );
 }

@@ -1,24 +1,43 @@
 /**
- * Vercel AI SDK port stub.
- * All model calls go through this package once reviews/changelog/CI explanation land.
+ * Vercel AI SDK integration for Gitzmo (BYOK per org).
+ * API keys must be decrypted by the caller and never logged or returned to clients.
  */
-export type AiProviderId = "openai" | "anthropic" | "google" | "openai-compatible";
-
-export type AiPort = {
-  reviewDiff: (input: unknown) => Promise<unknown>;
-  explainFailure: (input: unknown) => Promise<unknown>;
-  summarisePr: (input: unknown) => Promise<unknown>;
-  draftEntry: (input: unknown) => Promise<unknown>;
-};
-
-export function createUnimplementedAiPort(): AiPort {
-  const notReady = async () => {
-    throw new Error("@gitzmo/ai is not implemented in this scaffold");
-  };
-  return {
-    reviewDiff: notReady,
-    explainFailure: notReady,
-    summarisePr: notReady,
-    draftEntry: notReady,
-  };
-}
+export {
+  chunkDiffFiles,
+  type DiffFile,
+  formatDiffChunk,
+} from "./chunk";
+export {
+  DEFAULT_IGNORE_PATHS,
+  filterIgnoredFiles,
+  globToRegExp,
+  pathMatchesAnyGlob,
+} from "./globs";
+export { outcomeFromFindings } from "./outcome";
+export {
+  createLanguageModel,
+  isAiProviderId,
+  PROVIDER_LABELS,
+  SUGGESTED_MODELS,
+} from "./providers";
+export {
+  createAiPort,
+  createUnimplementedAiPort,
+  reviewDiffWithCredentials,
+} from "./review";
+export {
+  type AiPort,
+  type AiProviderId,
+  aiProviderIds,
+  type FindingSeverity,
+  findingSeveritySchema,
+  type OrgAiCredentials,
+  type ReviewDiffInput,
+  type ReviewDiffResult,
+  type ReviewFinding,
+  reviewDiffInputSchema,
+  reviewDiffResultSchema,
+  reviewFindingSchema,
+  type StrictnessLevel,
+  strictnessLevels,
+} from "./types";
