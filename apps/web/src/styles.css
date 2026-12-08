@@ -1,0 +1,198 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss" source("./");
+@import "@gitzmo/ui/tokens.css";
+
+:root {
+  --ui-bg: oklch(99% 0.002 270);
+  --ui-panel: oklch(97.5% 0.003 270);
+  --ui-border: color-mix(in oklab, black 8%, transparent);
+  --ui-text: oklch(20% 0 0);
+  --ui-text-secondary: oklch(40% 0 0);
+  --ui-radius: 6px;
+  color-scheme: light;
+}
+
+.gitzmo-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-accent) 12%, white);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gitzmo-panel {
+  border-radius: 8px;
+}
+
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, color-mix(in oklab, var(--ui-accent) 18%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, var(--ui-accent) 10%, transparent), transparent 55%),
+    var(--ui-bg);
+  color: var(--ui-text);
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.spike-shell {
+  width: min(52rem, calc(100% - 2rem));
+  margin: 3rem auto 4rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.spike-panel {
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.sdk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: var(--ui-radius);
+  border: 1px solid transparent;
+  background: var(--ui-accent);
+  color: #111111;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sdk-button:hover {
+  background: var(--ui-accent-hover);
+}
+
+.sdk-button[data-pending] {
+  opacity: 0.7;
+}
+
+.sdk-switch {
+  position: relative;
+  display: inline-flex;
+  width: 2.5rem;
+  height: 1.5rem;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 18%, transparent);
+  padding: 0.15rem;
+  border: 0;
+  cursor: pointer;
+}
+
+.sdk-switch[data-checked] {
+  background: var(--ui-accent);
+}
+
+.sdk-switch-thumb {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: white;
+  transform: translateX(0);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sdk-switch[data-checked] .sdk-switch-thumb {
+  transform: translateX(1rem);
+}
+
+.sdk-tabs-list {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--ui-border);
+  margin-bottom: 0.75rem;
+}
+
+.sdk-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 0.5rem 0.75rem;
+}
+
+.sdk-tab[data-selected],
+.sdk-tab[aria-selected="true"] {
+  color: var(--ui-accent-text);
+  border-bottom-color: var(--ui-accent);
+}
+
+.sdk-segmented {
+  position: relative;
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: color-mix(in oklab, white 70%, transparent);
+}
+
+.sdk-segmented-item {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+
+.sdk-segmented-item[data-checked],
+.sdk-segmented-item[aria-checked="true"] {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+
+.sdk-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in oklab, black 35%, transparent);
+}
+
+.sdk-dialog-content {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(24rem, calc(100vw - 2rem));
+  background: white;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 16px 40px color-mix(in oklab, black 18%, transparent);
+}
+
+.sdk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
