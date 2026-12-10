@@ -78,4 +78,6 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 Milestone 1–2 (auth, GitHub App, sync) and Milestone 3 (BYOK AI PR reviews) are on `main` / PRs. Changelog and MCP tools come next.
 
+The hosted instance may enable an optional private-beta allowlist (`BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`) and notice (`BETA_NOTICE_ENABLED`). Self-hosters leave these unset for open access — see [docs/self-hosting.md](./docs/self-hosting.md).
+
 After pulling schema changes, run `pnpm db:migrate` again. CI runs migrate, auth `get-session`, and a signed fixture webhook against the API.

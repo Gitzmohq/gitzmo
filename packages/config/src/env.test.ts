@@ -67,4 +67,15 @@ describe("parseEnv empty optional vars", () => {
     expect(env.DATABASE_URL).toBeTruthy();
     expect(env.GITHUB_CLIENT_SECRET).toBeUndefined();
   });
+
+  it("keeps beta allowlist vars optional and drops empties", () => {
+    const env = parseEnv({
+      BETA_ALLOWED_GITHUB_LOGINS: "Salman-js",
+      BETA_ALLOWED_EMAILS: "",
+      BETA_NOTICE_ENABLED: "1",
+    });
+    expect(env.BETA_ALLOWED_GITHUB_LOGINS).toBe("Salman-js");
+    expect(env.BETA_ALLOWED_EMAILS).toBeUndefined();
+    expect(env.BETA_NOTICE_ENABLED).toBe("1");
+  });
 });

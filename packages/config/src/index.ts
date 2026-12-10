@@ -4,6 +4,7 @@ export {
   type Env,
   envSchema,
   getAuthBaseURL,
+  getBetaAccessEnv,
   hasGitHubOAuth,
   normalizeEnvSource,
   parseAuthBootEnv,

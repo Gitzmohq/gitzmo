@@ -1,3 +1,5 @@
+import { isBetaNoticeEnabled } from "@gitzmo/auth";
+import { parseEnv } from "@gitzmo/config";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth, isAuthConfigured } from "./auth.server";
@@ -8,10 +10,13 @@ import { getAuth, isAuthConfigured } from "./auth.server";
  * getSession inside listOrganizations).
  */
 export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async () => {
+  const betaNotice = isBetaNoticeEnabled(parseEnv(process.env).BETA_NOTICE_ENABLED);
+
   if (!isAuthConfigured()) {
     return {
       session: null,
       organizations: [] as Array<{ id: string; name: string; slug: string }>,
+      betaNotice,
     };
   }
   const headers = getRequestHeaders();
@@ -20,8 +25,9 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
     return {
       session: null,
       organizations: [] as Array<{ id: string; name: string; slug: string }>,
+      betaNotice,
     };
   }
   const organizations = (await getAuth().api.listOrganizations({ headers })) ?? [];
-  return { session, organizations };
+  return { session, organizations, betaNotice };
 });

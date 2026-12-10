@@ -2,6 +2,7 @@ import { SidebarTrigger } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { PanelLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { BetaNoticeBadge } from "./beta-notice";
 import { ServerTimeBadge } from "./server-time-badge";
 
 function useRepoPageTitle(): string | null {
@@ -151,7 +152,7 @@ function pageTitle(
   };
 }
 
-export function ShellHeader(props: { orgSlug: string; orgName: string }) {
+export function ShellHeader(props: { orgSlug: string; orgName: string; betaNotice?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const repoTitle = useRepoPageTitle();
   const page = pageTitle(pathname, props.orgSlug, repoTitle);
@@ -168,6 +169,7 @@ export function ShellHeader(props: { orgSlug: string; orgName: string }) {
         </nav>
       </div>
       <div className="gz-topbar-right">
+        {props.betaNotice ? <BetaNoticeBadge /> : null}
         <ServerTimeBadge />
       </div>
     </header>
