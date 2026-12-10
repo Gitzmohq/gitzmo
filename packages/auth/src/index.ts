@@ -12,6 +12,19 @@ export {
   statement,
   viewer,
 } from "./access";
+export {
+  assertIdentityAllowed,
+  BETA_PRIVATE_ERROR,
+  BETA_PRIVATE_MESSAGE,
+  type BetaAllowlist,
+  type BetaIdentity,
+  betaRejectionResult,
+  isAllowlistActive,
+  isBetaNoticeEnabled,
+  isIdentityAllowed,
+  parseAllowlistList,
+  parseBetaAllowlist,
+} from "./beta-access";
 export { createGitzmoAuthClient, type GitzmoAuthClient } from "./client";
 export {
   assertNotLastOwner,
@@ -35,4 +48,9 @@ export {
   principalFromMembership,
   requireOrgPermission,
 } from "./permissions";
-export { type Auth, type CreateAuthOptions, createAuth } from "./server";
+export {
+  type Auth,
+  type CreateAuthOptions,
+  createAuth,
+  sessionIfAllowlisted,
+} from "./server";

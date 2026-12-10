@@ -57,15 +57,18 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 
 ### `web`
 
-| Variable                                                       | Required           | Notes                                             |
-| -------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                         |
-| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com` |
-| `GITHUB_CLIENT_ID`                                             | yes (for sign-in)  | GitHub App OAuth client id                        |
-| `GITHUB_CLIENT_SECRET`                                         | yes (for sign-in)  | OAuth client secret                               |
-| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow                                 |
-| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites            | `console` or `resend`                             |
-| `API_URL`                                                      | no                 | Public API origin (docs/ops)                      |
+| Variable                                                       | Required           | Notes                                                                              |
+| -------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                                                          |
+| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com`                                  |
+| `GITHUB_CLIENT_ID`                                             | yes (for sign-in)  | GitHub App OAuth client id                                                         |
+| `GITHUB_CLIENT_SECRET`                                         | yes (for sign-in)  | OAuth client secret                                                                |
+| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow                                                                  |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites            | `console` or `resend`                                                              |
+| `API_URL`                                                      | no                 | Public API origin (docs/ops)                                                       |
+| `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.        |
+| `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access. |
+| `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI             |
 
 ### `api`
 
@@ -118,9 +121,26 @@ Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request
 
 Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/api/auth/callback/github`.
 
+### Private beta allowlist (optional)
+
+Self-hosted instances stay **fully open** unless you set an allowlist. When either `BETA_ALLOWED_GITHUB_LOGINS` or `BETA_ALLOWED_EMAILS` is non-empty:
+
+- Sign-in / sign-up succeed only for allowlisted GitHub logins (case-insensitive) or **verified** emails.
+- Non-allowlisted OAuth attempts never create a user record; the sign-in page shows “Gitzmo is in private beta”.
+- Existing sessions for non-allowlisted users are rejected on authenticated routes.
+- Organization invitations cannot bypass the gate (invite create/accept are checked server-side).
+
+`BETA_NOTICE_ENABLED=1` shows an accessible “beta · invite-only” notice on the sign-in page and in the app shell. Hosted beta typically sets:
+
+```bash
+BETA_ALLOWED_GITHUB_LOGINS=Salman-js
+BETA_NOTICE_ENABLED=1
+```
+
 ### Troubleshooting
 
 - **`?error=email_not_found` after GitHub sign-in:** The GitHub App is missing Account permissions → Email addresses (Read-only). Add it in the app settings (or recreate from `app-manifest.template.json`), then try again. Users must also have a public/visible email on their GitHub account (or grant the email scope when prompted).
+- **`?error=private_beta` after GitHub sign-in:** The private-beta allowlist is enabled and this identity is not listed in `BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`.
 
 ## Reverse proxy notes
 

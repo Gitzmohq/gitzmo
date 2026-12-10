@@ -1,3 +1,5 @@
+import { isBetaNoticeEnabled } from "@gitzmo/auth";
+import { parseEnv } from "@gitzmo/config";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth, isAuthConfigured, isGitHubOAuthConfigured } from "./auth.server";
@@ -9,9 +11,11 @@ export const getSession = createServerFn({ method: "GET" }).handler(async () => 
 });
 
 export const getAuthStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const env = parseEnv(process.env);
   return {
     configured: isAuthConfigured(),
     githubOAuth: isGitHubOAuthConfigured(),
+    betaNotice: isBetaNoticeEnabled(env.BETA_NOTICE_ENABLED),
   };
 });
 

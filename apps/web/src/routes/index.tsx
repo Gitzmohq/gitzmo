@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { BetaNoticeBanner } from "#/components/shell/beta-notice";
 import { SignInActions } from "#/features/auth/sign-in-actions";
 import { getAuthStatus, getSession } from "#/lib/auth.functions";
 import { listOrganizations } from "#/lib/org.functions";
@@ -31,6 +32,7 @@ function HomePage() {
           Sign in with GitHub, create an organization, and invite your team. Reviews, changelog, and
           MCP come next.
         </p>
+        {status.betaNotice ? <BetaNoticeBanner /> : null}
         {!status.configured ? (
           <p role="status" className="status-warn">
             Auth is not configured yet. Set <code>DATABASE_URL</code>,{" "}
@@ -47,6 +49,7 @@ function HomePage() {
           configured={status.configured}
           githubOAuth={status.githubOAuth}
           callbackURL="/onboarding"
+          errorCallbackURL="/sign-in"
           label="Sign in with GitHub"
         />
       </Panel>

@@ -42,6 +42,10 @@ export function getAuthContext() {
         }
       : undefined,
     trustedOrigins: [baseURL],
+    betaAllowlist: {
+      githubLogins: env.BETA_ALLOWED_GITHUB_LOGINS,
+      emails: env.BETA_ALLOWED_EMAILS,
+    },
     logger: {
       level: "warn",
       log: createRedactingAuthLogHandler("auth"),

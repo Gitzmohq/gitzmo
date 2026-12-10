@@ -3,7 +3,7 @@ import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location }) => {
-    const { session, organizations } = await getAppBootstrap();
+    const { session, organizations, betaNotice } = await getAppBootstrap();
     if (!session) {
       throw redirect({
         to: "/sign-in",
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app")({
     if (organizations.length === 0) {
       throw redirect({ to: "/onboarding" });
     }
-    return { session, organizations };
+    return { session, organizations, betaNotice };
   },
   // Auth/bootstrap is sticky for a short window so in-org navigations do not
   // re-hit get-session + list-organizations on every click.

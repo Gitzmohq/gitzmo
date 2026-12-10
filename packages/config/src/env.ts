@@ -42,6 +42,15 @@ export const envSchema = z.object({
   GITZMO_KEK: z.string().optional(),
   GITZMO_KEK_ID: z.string().optional(),
   PORT: z.coerce.number().int().positive().optional(),
+  /**
+   * Optional private-beta allowlist (comma/whitespace-separated GitHub logins).
+   * When unset/empty with BETA_ALLOWED_EMAILS also empty, sign-in stays open.
+   */
+  BETA_ALLOWED_GITHUB_LOGINS: z.string().optional(),
+  /** Optional private-beta allowlist of emails (verified emails only). */
+  BETA_ALLOWED_EMAILS: z.string().optional(),
+  /** Show an invite-only beta notice in the web UI when truthy (1/true/yes/on). */
+  BETA_NOTICE_ENABLED: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -110,4 +119,14 @@ export function hasGitHubOAuth(
   env: Pick<Env, "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET">,
 ): env is { GITHUB_CLIENT_ID: string; GITHUB_CLIENT_SECRET: string } {
   return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
+}
+
+export function getBetaAccessEnv(
+  env: Pick<Env, "BETA_ALLOWED_GITHUB_LOGINS" | "BETA_ALLOWED_EMAILS" | "BETA_NOTICE_ENABLED">,
+) {
+  return {
+    githubLogins: env.BETA_ALLOWED_GITHUB_LOGINS,
+    emails: env.BETA_ALLOWED_EMAILS,
+    noticeEnabled: env.BETA_NOTICE_ENABLED,
+  };
 }

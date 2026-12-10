@@ -117,6 +117,11 @@ html:not([data-theme="light"]) body {
   cursor: pointer;
 }
 
+.sdk-button-pill {
+  border-radius: 999px;
+  padding-inline: 1rem;
+}
+
 .sdk-button:hover {
   background: var(--ui-accent-hover);
 }
@@ -1591,6 +1596,45 @@ html[data-theme="dark"] .gitzmo-badge {
 .gz-badge-warning {
   background: color-mix(in oklab, #d97706 16%, transparent);
   color: #b45309;
+}
+
+.beta-notice-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--ui-radius);
+  border: 1px solid color-mix(in oklab, #d97706 35%, var(--ui-border));
+  background: color-mix(in oklab, #d97706 10%, var(--ui-panel));
+  color: var(--ui-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.beta-notice-banner p {
+  margin: 0;
+}
+
+.beta-notice-banner svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: #b45309;
+}
+
+.beta-notice-badge {
+  border-radius: 999px;
+  gap: 0.35rem;
+  padding-inline: 0.65rem;
+}
+
+html[data-theme="dark"] .beta-notice-banner {
+  background: color-mix(in oklab, #d97706 14%, var(--ui-panel));
+  border-color: color-mix(in oklab, #d97706 40%, var(--ui-border));
+}
+
+html[data-theme="dark"] .beta-notice-banner svg {
+  color: #fcd34d;
 }
 
 .gz-badge-danger {

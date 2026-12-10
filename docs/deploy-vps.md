@@ -57,6 +57,11 @@ GITHUB_WEBHOOK_SECRET=
 
 GITZMO_KEK=                  # openssl rand -base64 32
 GITZMO_KEK_ID=prod-1
+
+# Optional hosted private beta (omit for open self-host):
+# BETA_ALLOWED_GITHUB_LOGINS=Salman-js
+# BETA_ALLOWED_EMAILS=
+# BETA_NOTICE_ENABLED=1
 ```
 
 Do **not** enable the `with-postgres` profile on the VPS.

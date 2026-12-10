@@ -16,16 +16,18 @@ export function SignInActions(props: {
   configured: boolean;
   githubOAuth: boolean;
   callbackURL?: string;
+  errorCallbackURL?: string;
   label?: string;
 }) {
   return (
     <Button
-      className="sdk-button auth-cta"
+      className="sdk-button auth-cta sdk-button-pill"
       disabled={!props.configured || !props.githubOAuth}
       onClick={() => {
         void authClient.signIn.social({
           provider: "github",
           callbackURL: props.callbackURL || "/onboarding",
+          errorCallbackURL: props.errorCallbackURL || "/sign-in",
         });
       }}
     >
