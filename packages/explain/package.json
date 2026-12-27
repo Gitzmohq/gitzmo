@@ -1,0 +1,38 @@
+{
+  "name": "@gitzmo/explain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./jobs": {
+      "types": "./src/jobs.ts",
+      "default": "./src/jobs.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gitzmo/ai": "workspace:*",
+    "@gitzmo/core": "workspace:*",
+    "@gitzmo/crypto": "workspace:*",
+    "@gitzmo/db": "workspace:*",
+    "@gitzmo/github": "workspace:*",
+    "@gitzmo/jobs": "workspace:*",
+    "@gitzmo/map": "workspace:*",
+    "ai": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "5.1.2"
+  }
+}

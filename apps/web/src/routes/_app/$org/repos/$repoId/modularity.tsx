@@ -1,7 +1,7 @@
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import { RepoModularityPage } from "#/features/modularity/modularity-page";
-import { hasModularity } from "#/generated/features";
+import { hasExplain, hasModularity } from "#/generated/features";
 import { getRepoCodeMap, triggerCodeReindex } from "#/lib/code.functions";
 
 const repoLayoutRoute = getRouteApi("/_app/$org/repos/$repoId");
@@ -40,6 +40,7 @@ function RepoModularityRoute() {
   return (
     <RepoModularityPage
       orgSlug={organization.slug}
+      orgId={organization.id}
       repoId={repo?.id ?? local.repo.id}
       repoFullName={local.repo.fullName}
       snapshot={local.snapshot}
@@ -48,6 +49,7 @@ function RepoModularityRoute() {
       canReindex={local.canReindex}
       onReindex={onReindex}
       reindexPending={pending}
+      explainEnabled={hasExplain}
     />
   );
 }

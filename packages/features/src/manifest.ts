@@ -1,6 +1,6 @@
 /**
  * Declarative catalog of optional Gitzmo features.
- * Future modules (code-index, map, impact, modularity, city, mcp) plug in here.
+ * Modules (code-index, map, impact, modularity, city, explain, mcp) plug in here.
  */
 
 export type FeatureId =
@@ -11,6 +11,7 @@ export type FeatureId =
   | "impact"
   | "modularity"
   | "city"
+  | "explain"
   | "mcp";
 
 export type FeaturePackageName =
@@ -21,6 +22,7 @@ export type FeaturePackageName =
   | "@gitzmo/impact"
   | "@gitzmo/modularity"
   | "@gitzmo/city"
+  | "@gitzmo/explain"
   | "@gitzmo/mcp";
 
 export type FeatureDefinition = {
@@ -204,16 +206,28 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     available: true,
   },
   {
+    id: "explain",
+    label: "AI Explanations",
+    description: "BYOK plain-English codebase explanations and PR impact review context.",
+    dependsOn: ["code-index"],
+    packageName: "@gitzmo/explain",
+    jobs: ["code.explain"],
+    nav: [],
+    repoTabs: [],
+    overviewWidgets: [],
+    available: true,
+  },
+  {
     id: "mcp",
     label: "MCP Server",
-    description: "Model Context Protocol tools for coding agents.",
+    description: "Authenticated Streamable HTTP MCP tools and org-scoped API key management.",
     dependsOn: [],
     packageName: "@gitzmo/mcp",
     jobs: [],
     nav: [],
     repoTabs: [],
     overviewWidgets: [],
-    available: false,
+    available: true,
   },
 ] as const;
 

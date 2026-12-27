@@ -20,8 +20,10 @@ import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
+import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
+import { Route as UiGalleryMcpSettingsRouteImport } from './routes/ui-gallery/mcp-settings'
 import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/modularity'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
@@ -37,6 +39,7 @@ import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/
 import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/settings/ai'
 import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$org/settings/connections'
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
+import { Route as AppOrgSettingsMcpRouteImport } from './routes/_app/$org/settings/mcp'
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
 import { Route as AppOrgReposRepoIdIndexRouteImport } from './routes/_app/$org/repos/$repoId/index'
 import { Route as AppOrgReposRepoIdAnalyticsRouteImport } from './routes/_app/$org/repos/$repoId/analytics'
@@ -99,6 +102,11 @@ const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
   path: '/city',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryExplainRoute = UiGalleryExplainRouteImport.update({
+  id: '/explain',
+  path: '/explain',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
   id: '/impact',
   path: '/impact',
@@ -107,6 +115,11 @@ const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
 const UiGalleryMapRoute = UiGalleryMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryMcpSettingsRoute = UiGalleryMcpSettingsRouteImport.update({
+  id: '/mcp-settings',
+  path: '/mcp-settings',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryModularityRoute = UiGalleryModularityRouteImport.update({
@@ -185,6 +198,11 @@ const AppOrgSettingsGeneralRoute = AppOrgSettingsGeneralRouteImport.update({
   path: '/general',
   getParentRoute: () => AppOrgSettingsRoute,
 } as any)
+const AppOrgSettingsMcpRoute = AppOrgSettingsMcpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => AppOrgSettingsRoute,
+} as any)
 const AppOrgSettingsMembersRoute = AppOrgSettingsMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -234,8 +252,10 @@ export interface FileRoutesByFullPath {
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
@@ -251,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
+  '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
@@ -268,8 +289,10 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
@@ -284,6 +307,7 @@ export interface FileRoutesByTo {
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
+  '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
@@ -305,8 +329,10 @@ export interface FileRoutesById {
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
@@ -322,6 +348,7 @@ export interface FileRoutesById {
   '/_app/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/_app/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
+  '/_app/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
   '/_app/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
@@ -343,8 +370,10 @@ export interface FileRouteTypes {
     | '/$org'
     | '/invite/$id'
     | '/ui-gallery/city'
+    | '/ui-gallery/explain'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
@@ -360,6 +389,7 @@ export interface FileRouteTypes {
     | '/$org/settings/ai'
     | '/$org/settings/connections'
     | '/$org/settings/general'
+    | '/$org/settings/mcp'
     | '/$org/settings/members'
     | '/$org/repos/'
     | '/$org/repos/$repoId/analytics'
@@ -377,8 +407,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/invite/$id'
     | '/ui-gallery/city'
+    | '/ui-gallery/explain'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
@@ -393,6 +425,7 @@ export interface FileRouteTypes {
     | '/$org/settings/ai'
     | '/$org/settings/connections'
     | '/$org/settings/general'
+    | '/$org/settings/mcp'
     | '/$org/settings/members'
     | '/$org/repos'
     | '/$org/repos/$repoId/analytics'
@@ -413,8 +446,10 @@ export interface FileRouteTypes {
     | '/_app/$org'
     | '/invite/$id'
     | '/ui-gallery/city'
+    | '/ui-gallery/explain'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
@@ -430,6 +465,7 @@ export interface FileRouteTypes {
     | '/_app/$org/settings/ai'
     | '/_app/$org/settings/connections'
     | '/_app/$org/settings/general'
+    | '/_app/$org/settings/mcp'
     | '/_app/$org/settings/members'
     | '/_app/$org/repos/'
     | '/_app/$org/repos/$repoId/analytics'
@@ -531,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryCityRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/explain': {
+      id: '/ui-gallery/explain'
+      path: '/explain'
+      fullPath: '/ui-gallery/explain'
+      preLoaderRoute: typeof UiGalleryExplainRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/impact': {
       id: '/ui-gallery/impact'
       path: '/impact'
@@ -543,6 +586,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/ui-gallery/map'
       preLoaderRoute: typeof UiGalleryMapRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/mcp-settings': {
+      id: '/ui-gallery/mcp-settings'
+      path: '/mcp-settings'
+      fullPath: '/ui-gallery/mcp-settings'
+      preLoaderRoute: typeof UiGalleryMcpSettingsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/modularity': {
@@ -650,6 +700,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSettingsGeneralRouteImport
       parentRoute: typeof AppOrgSettingsRoute
     }
+    '/_app/$org/settings/mcp': {
+      id: '/_app/$org/settings/mcp'
+      path: '/mcp'
+      fullPath: '/$org/settings/mcp'
+      preLoaderRoute: typeof AppOrgSettingsMcpRouteImport
+      parentRoute: typeof AppOrgSettingsRoute
+    }
     '/_app/$org/settings/members': {
       id: '/_app/$org/settings/members'
       path: '/members'
@@ -706,6 +763,7 @@ interface AppOrgSettingsRouteChildren {
   AppOrgSettingsAiRoute: typeof AppOrgSettingsAiRoute
   AppOrgSettingsConnectionsRoute: typeof AppOrgSettingsConnectionsRoute
   AppOrgSettingsGeneralRoute: typeof AppOrgSettingsGeneralRoute
+  AppOrgSettingsMcpRoute: typeof AppOrgSettingsMcpRoute
   AppOrgSettingsMembersRoute: typeof AppOrgSettingsMembersRoute
 }
 
@@ -713,6 +771,7 @@ const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
   AppOrgSettingsAiRoute: AppOrgSettingsAiRoute,
   AppOrgSettingsConnectionsRoute: AppOrgSettingsConnectionsRoute,
   AppOrgSettingsGeneralRoute: AppOrgSettingsGeneralRoute,
+  AppOrgSettingsMcpRoute: AppOrgSettingsMcpRoute,
   AppOrgSettingsMembersRoute: AppOrgSettingsMembersRoute,
 }
 
@@ -774,8 +833,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
   UiGalleryCityRoute: typeof UiGalleryCityRoute
+  UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
+  UiGalleryMcpSettingsRoute: typeof UiGalleryMcpSettingsRoute
   UiGalleryModularityRoute: typeof UiGalleryModularityRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
@@ -786,8 +847,10 @@ interface UiGalleryRouteChildren {
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryCityRoute: UiGalleryCityRoute,
+  UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,
+  UiGalleryMcpSettingsRoute: UiGalleryMcpSettingsRoute,
   UiGalleryModularityRoute: UiGalleryModularityRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,

@@ -3154,7 +3154,12 @@ html[data-theme="dark"] .repo-card:hover {
   margin: 0;
   font-weight: 650;
   font-size: 0.9rem;
-  word-break: break-all;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .gz-map-author-row {
@@ -3794,5 +3799,341 @@ html[data-theme="dark"] .repo-card:hover {
   .gz-modularity-empty {
     height: 420px;
     min-height: 420px;
+  }
+}
+
+/* Explain panel */
+.gz-explain-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.gz-explain-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.gz-explain-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ui-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gz-explain-head-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.gz-explain-scope {
+  margin: 0.25rem 0 0;
+  font-weight: 650;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gz-explain-path-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+
+.gz-explain-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.gz-explain-budget,
+.gz-explain-meta {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.gz-explain-error {
+  margin: 0;
+  color: var(--ui-danger, #dc2626);
+  font-size: 0.875rem;
+}
+
+.gz-explain-summary {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.gz-explain-section h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ui-text-secondary);
+}
+
+.gz-explain-section p,
+.gz-explain-section ul {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.gz-explain-section ul {
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.gz-explain-mermaid-block {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gz-explain-mermaid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.gz-explain-mermaid-toolbar .sdk-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gz-explain-mermaid {
+  margin: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  border: 1px solid var(--ui-border, #2a2f3a);
+  background: color-mix(in oklab, var(--ui-bg, #0b0d12) 92%, white 8%);
+  border-radius: 0.5rem;
+  max-height: min(320px, 40vh);
+  white-space: pre;
+}
+
+.gz-explain-mermaid-svg {
+  border: 1px solid var(--ui-border, #2a2f3a);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow: auto;
+  min-height: 160px;
+  max-height: min(360px, 45vh);
+  background: color-mix(in oklab, var(--ui-bg, #0b0d12) 96%, white 4%);
+}
+
+.gz-explain-mermaid-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.gz-explain-mermaid-error {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.gz-explain-inline {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ui-border, #2a2f3a);
+}
+
+.gz-map-arch-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.gz-map-arch-toolbar .gz-map-arch-blurb {
+  margin: 0;
+  flex: 1;
+}
+
+.gz-explain-preview-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  min-height: 0;
+  max-height: calc(100vh - 210px);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.gz-explain-preview-layout > * {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
+.gz-explain-preview-main {
+  overflow: auto;
+}
+
+.gz-explain-preview-drawer {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.gz-explain-preview-drawer .gitzmo-panel,
+.gz-explain-preview-drawer .gz-map-detail-stack,
+.gz-explain-preview-drawer .gz-map-inspector-head,
+.gz-explain-preview-drawer .gz-explain-panel,
+.gz-explain-preview-drawer .gz-explain-body {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gz-explain-preview-layout .gz-explain-panel {
+  min-width: 0;
+}
+
+.gz-explain-drawer-path {
+  margin: 0;
+  max-width: 100%;
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gz-explain-summary,
+.gz-explain-section p,
+.gz-explain-section li,
+.gz-explain-body {
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 0;
+}
+
+/* MCP settings */
+.gz-mcp-settings {
+  display: grid;
+  gap: 1rem;
+}
+
+.gz-mcp-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+
+.gz-mcp-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 220px;
+  flex: 1;
+}
+
+.gz-mcp-field span {
+  font-size: 0.8rem;
+  color: var(--ui-text-secondary);
+}
+
+.gz-mcp-field input {
+  border: 1px solid var(--ui-border, #2a2f3a);
+  background: var(--ui-bg, #0b0d12);
+  color: var(--ui-text);
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.gz-mcp-revealed {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ui-accent, #0d9488) 45%, var(--ui-border, #2a2f3a));
+  border-radius: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.gz-mcp-raw-key {
+  display: block;
+  word-break: break-all;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.4rem;
+  background: color-mix(in oklab, var(--ui-bg, #0b0d12) 88%, white 12%);
+  font-size: 0.85rem;
+}
+
+.gz-mcp-key-list h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.gz-mcp-key-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.gz-mcp-key-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--ui-border, #2a2f3a);
+}
+
+.gz-mcp-key-list li strong {
+  display: block;
+}
+
+.gz-mcp-key-list li p {
+  margin: 0.15rem 0 0;
+}
+
+.gz-mcp-snippet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.gz-mcp-snippet {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.85rem;
+  overflow: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ui-border, #2a2f3a);
+  background: color-mix(in oklab, var(--ui-bg, #0b0d12) 92%, white 8%);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  max-height: 320px;
+}
+
+.gz-mcp-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 900px) {
+  .gz-explain-preview-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .gz-map-arch-toolbar {
+    flex-direction: column;
   }
 }

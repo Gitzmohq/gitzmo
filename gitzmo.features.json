@@ -7,7 +7,9 @@
     "map",
     "impact",
     "modularity",
-    "city"
+    "city",
+    "explain",
+    "mcp"
   ],
   "enabled": [
     "analytics",
@@ -16,7 +18,9 @@
     "map",
     "impact",
     "modularity",
-    "city"
+    "city",
+    "explain",
+    "mcp"
   ],
-  "updatedAt": "2026-12-27T16:23:37.122Z"
+  "updatedAt": "2026-12-27T16:50:03.453Z"
 }

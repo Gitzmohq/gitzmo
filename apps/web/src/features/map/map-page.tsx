@@ -7,8 +7,11 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Sparkles,
 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, useTransition } from "react";
+import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
+import type { ExplanationView } from "#/lib/explain.functions";
 import type { ColorBy, MapEdge, MapFileMetric } from "./dependency-flow";
 
 const DependencyFlow = lazy(() =>
@@ -32,6 +35,7 @@ export type RepoMapSnapshot = {
 
 export type RepoMapPageProps = {
   orgSlug: string;
+  orgId?: string;
   repoId: string;
   repoFullName: string;
   snapshot: RepoMapSnapshot;
@@ -43,6 +47,9 @@ export type RepoMapPageProps = {
   reindexPending: boolean;
   initialView?: "dependencies" | "architecture";
   initialSelectedPath?: string | null;
+  explainEnabled?: boolean;
+  previewExplanation?: ExplanationView | null;
+  previewTokenUsage?: { used: number; limit: number } | null;
 };
 
 function asAuthors(raw: unknown): string[] {
@@ -88,7 +95,9 @@ export function RepoMapPage(props: RepoMapPageProps) {
   const [selectedPath, setSelectedPath] = useState<string | null>(
     props.initialSelectedPath ?? null,
   );
+  const [showArchitectureExplain, setShowArchitectureExplain] = useState(false);
   const [pending] = useTransition();
+  const explainEnabled = props.explainEnabled !== false;
 
   const selected = useMemo(
     () => props.files.find((file) => file.path === selectedPath) ?? null,
@@ -357,17 +366,70 @@ export function RepoMapPage(props: RepoMapPageProps) {
                       Open on GitHub
                     </a>
                   ) : null}
+                  {explainEnabled ? (
+                    <ExplainScopeControls
+                      embedded
+                      hideScopeLabel
+                      enabled={explainEnabled}
+                      orgId={props.orgId}
+                      repoId={props.repoId}
+                      scopeType={selected.path.includes(".") ? "file" : "folder"}
+                      scopePath={selected.path}
+                      scopeLabel={selected.path}
+                      previewExplanation={props.previewExplanation}
+                      previewTokenUsage={props.previewTokenUsage}
+                    />
+                  ) : null}
                 </div>
               )}
+              {!selected && explainEnabled ? (
+                <div className="gz-explain-inline">
+                  <ExplainScopeControls
+                    embedded
+                    enabled={explainEnabled}
+                    orgId={props.orgId}
+                    repoId={props.repoId}
+                    scopeType="architecture"
+                    scopePath=""
+                    scopeLabel={`${props.repoFullName} architecture`}
+                    previewExplanation={props.previewExplanation}
+                    previewTokenUsage={props.previewTokenUsage}
+                  />
+                </div>
+              ) : null}
             </Panel>
           </aside>
         </div>
       ) : (
         <Panel title="Architecture">
-          <p className="muted gz-map-arch-blurb">
-            Deterministic Mermaid flowchart aggregated from verified module edges. Pan the canvas,
-            zoom with Ctrl/Cmd + scroll, and click a node to inspect it.
-          </p>
+          <div className="gz-map-arch-toolbar">
+            <p className="muted gz-map-arch-blurb">
+              Deterministic Mermaid flowchart aggregated from verified module edges. Pan the canvas,
+              zoom with Ctrl/Cmd + scroll, and click a node to inspect it.
+            </p>
+            {explainEnabled ? (
+              <button
+                type="button"
+                className="sdk-button secondary"
+                onClick={() => setShowArchitectureExplain((value) => !value)}
+              >
+                <Sparkles size={14} aria-hidden />
+                Explain architecture
+              </button>
+            ) : null}
+          </div>
+          {showArchitectureExplain && explainEnabled ? (
+            <ExplainScopeControls
+              enabled={explainEnabled}
+              orgId={props.orgId}
+              repoId={props.repoId}
+              scopeType="architecture"
+              scopePath=""
+              scopeLabel={`${props.repoFullName} architecture`}
+              previewExplanation={props.previewExplanation}
+              previewTokenUsage={props.previewTokenUsage}
+            />
+          ) : null}
           <Suspense fallback={<p className="muted">Loading architecture diagram…</p>}>
             <ArchitectureView
               mermaidSource={props.architectureMermaid}

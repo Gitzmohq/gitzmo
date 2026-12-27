@@ -25,6 +25,7 @@ import {
   isFeatureJob,
   loadAnalyticsHandlers,
   loadCodeIndexHandlers,
+  loadExplainHandlers,
   loadImpactHandlers,
 } from "./generated/features";
 import { runReviewJob } from "./review-run";
@@ -93,6 +94,21 @@ async function dispatchFeatureJob(
       return;
     }
     await handlers.handleCodeImpactJob(job.name, {
+      db: ctx.db,
+      payload: JSON.parse(job.payload),
+      config: ctx.githubConfig,
+      kek: ctx.kek,
+    });
+    return;
+  }
+
+  if (job.name === "code.explain") {
+    const handlers = await loadExplainHandlers();
+    if (!handlers) {
+      log.warn("feature job skipped; explain disabled", { name: job.name, id: job.id });
+      return;
+    }
+    await handlers.handleCodeExplainJob(job.name, {
       db: ctx.db,
       payload: JSON.parse(job.payload),
       config: ctx.githubConfig,

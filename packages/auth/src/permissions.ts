@@ -135,6 +135,33 @@ export function canViewTimeline(role: string) {
   return authorize(principal, { resource: "timeline", action: "view" });
 }
 
+export function canManageApiKey(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "apiKey", action: "manage" });
+}
+
+export function canViewApiKey(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "apiKey", action: "view" });
+}
+
+export function canConnectMcp(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "mcp", action: "connect" });
+}
+
 export function canExportTimeline(role: string) {
   const principal = principalFromMembership({
     userId: "check",

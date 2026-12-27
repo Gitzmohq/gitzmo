@@ -1,6 +1,7 @@
 import { SettingsSidebar } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Brain, Plug, SlidersHorizontal, Users } from "lucide-react";
+import { Brain, KeyRound, Plug, SlidersHorizontal, Users } from "lucide-react";
+import { hasMcp } from "#/generated/features";
 
 export function SettingsNav(props: { orgSlug: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -27,6 +28,17 @@ export function SettingsNav(props: { orgSlug: string }) {
       active: pathname.endsWith("/settings/ai"),
       to: "/$org/settings/ai" as const,
     },
+    ...(hasMcp
+      ? [
+          {
+            id: "mcp",
+            label: "API Keys & MCP",
+            icon: <KeyRound size={16} aria-hidden="true" />,
+            active: pathname.endsWith("/settings/mcp"),
+            to: "/$org/settings/mcp" as const,
+          },
+        ]
+      : []),
     {
       id: "members",
       label: "Members",

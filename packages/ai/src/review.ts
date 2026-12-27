@@ -33,6 +33,33 @@ function normalizeFindingPath(path: string): string {
   return path.replace(/#part\d+$/, "");
 }
 
+function formatImpactContext(input: ReviewDiffInput): string {
+  const parts: string[] = [];
+  if (input.blastRadiusSummary?.trim()) {
+    parts.push(input.blastRadiusSummary.trim());
+  }
+  const impact = input.impactSummary;
+  if (impact) {
+    if (impact.changedFiles?.length) {
+      parts.push(`Changed files: ${impact.changedFiles.slice(0, 20).join(", ")}.`);
+    }
+    if (impact.directDependents?.length) {
+      parts.push(`Direct dependents: ${impact.directDependents.slice(0, 12).join(", ")}.`);
+    }
+    if (impact.hop2Dependents?.length) {
+      parts.push(`2-hop dependents: ${impact.hop2Dependents.slice(0, 12).join(", ")}.`);
+    }
+    if (impact.newCycles?.length) {
+      const cycle = impact.newCycles[0]?.join(" -> ") ?? "";
+      parts.push(`Newly introduced cycles: ${cycle}.`);
+    }
+    if (impact.affectedTests?.length) {
+      parts.push(`Affected tests: ${impact.affectedTests.slice(0, 12).join(", ")}.`);
+    }
+  }
+  return parts.join(" ").slice(0, 2000);
+}
+
 export async function reviewDiffWithCredentials(
   credentials: OrgAiCredentials,
   rawInput: ReviewDiffInput,
@@ -45,15 +72,14 @@ export async function reviewDiffWithCredentials(
 
   for (const [index, chunk] of chunks.entries()) {
     if (!chunk.length) continue;
+    const impactBlock = formatImpactContext(input);
     const prompt = [
       `Pull request: ${input.title}`,
       input.body ? `Description:\n${input.body.slice(0, 4000)}` : "",
       input.baseRef || input.headRef
         ? `Branches: ${input.headRef ?? "?"} → ${input.baseRef ?? "?"}`
         : "",
-      input.blastRadiusSummary
-        ? `Blast radius context:\n${input.blastRadiusSummary.slice(0, 2000)}`
-        : "",
+      impactBlock ? `Blast radius context:\n${impactBlock}` : "",
       `Diff chunk ${index + 1}/${chunks.length}:`,
       formatDiffChunk(chunk),
     ]
