@@ -19,6 +19,8 @@ export type FeaturePackageName =
   | "@gitzmo/code-index"
   | "@gitzmo/map"
   | "@gitzmo/impact"
+  | "@gitzmo/modularity"
+  | "@gitzmo/city"
   | "@gitzmo/mcp";
 
 export type FeatureDefinition = {
@@ -182,22 +184,24 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     label: "Modularity Graph",
     description: "Clustered dependency graph for refactoring hotspots.",
     dependsOn: ["code-index"],
+    packageName: "@gitzmo/modularity",
     jobs: [],
     nav: [],
     repoTabs: [{ id: "modularity", label: "Modularity", pathSuffix: "/modularity" }],
     overviewWidgets: [],
-    available: false,
+    available: true,
   },
   {
     id: "city",
     label: "Code City",
     description: "3D code city visualization with historical scrubbing.",
     dependsOn: ["code-index"],
+    packageName: "@gitzmo/city",
     jobs: [],
     nav: [],
-    repoTabs: [{ id: "city", label: "City", pathSuffix: "/city" }],
+    repoTabs: [{ id: "city", label: "Code City", pathSuffix: "/city" }],
     overviewWidgets: [],
-    available: false,
+    available: true,
   },
   {
     id: "mcp",

@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { FileAnalysis, ImportKind, ImportRef } from "./types";
+import type { FileAnalysis, ImportRef } from "./types";
 
 function scriptKindForLanguage(language: string): ts.ScriptKind {
   switch (language) {

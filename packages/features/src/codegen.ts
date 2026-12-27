@@ -142,6 +142,8 @@ export const hasTimeline = ${enabled.includes("timeline")};
 export const hasCodeIndex = ${enabled.includes("code-index")};
 export const hasMap = ${enabled.includes("map")};
 export const hasImpact = ${enabled.includes("impact")};
+export const hasModularity = ${enabled.includes("modularity")};
+export const hasCity = ${enabled.includes("city")};
 `;
 }
 
@@ -198,6 +200,8 @@ export const hasTimeline = ${enabled.includes("timeline")};
 export const hasCodeIndex = ${enabled.includes("code-index")};
 export const hasMap = ${enabled.includes("map")};
 export const hasImpact = ${enabled.includes("impact")};
+export const hasModularity = ${enabled.includes("modularity")};
+export const hasCity = ${enabled.includes("city")};
 export const hasMcp = ${enabled.includes("mcp")};
 `;
 }

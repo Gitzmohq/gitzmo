@@ -186,6 +186,100 @@ export const getRepoCodeMap = createServerFn({ method: "GET" })
     });
   });
 
+export const getRepoCodeCity = createServerFn({ method: "GET" })
+  .validator((input: { orgId: string; repoId: string }) => input)
+  .handler(async ({ data }) => {
+    const { membership } = await requireSessionMembership(data.orgId);
+    if (!canViewRepos(membership.role)) throw new Error("Forbidden");
+    requireOrgPermission(
+      principalFromMembership({
+        userId: "check",
+        orgId: data.orgId,
+        role: membership.role,
+      }),
+      { resource: "repo", action: "view" },
+      data.orgId,
+    );
+
+    const db = getDb();
+    return withOrgRls(db, data.orgId, async (tx) => {
+      const repos = await tx
+        .select()
+        .from(repo)
+        .where(and(forOrg(repo, data.orgId), eq(repo.id, data.repoId)))
+        .limit(1);
+      const repoRow = repos[0];
+      if (!repoRow) throw new Error("Repository not found");
+
+      const snapshots = await tx
+        .select()
+        .from(codeSnapshot)
+        .where(
+          and(
+            forOrg(codeSnapshot, data.orgId),
+            eq(codeSnapshot.repoId, data.repoId),
+            eq(codeSnapshot.status, "ready"),
+          ),
+        )
+        .orderBy(desc(codeSnapshot.indexedAt))
+        .limit(24);
+
+      const ordered = [...snapshots].reverse();
+      const filesBySnapshot: Record<
+        string,
+        Array<{
+          path: string;
+          directory: string;
+          language: string | null;
+          loc: number | null;
+          cyclomaticComplexity: number | null;
+          commits90d: number;
+          authorCount: number;
+          fanIn: number;
+          fanOut: number;
+          cycleId: number | null;
+        }>
+      > = {};
+
+      for (const snapshot of ordered) {
+        const files = await tx
+          .select({
+            path: codeFileMetric.path,
+            directory: codeFileMetric.directory,
+            language: codeFileMetric.language,
+            loc: codeFileMetric.loc,
+            cyclomaticComplexity: codeFileMetric.cyclomaticComplexity,
+            commits90d: codeFileMetric.commits90d,
+            authorCount: codeFileMetric.authorCount,
+            fanIn: codeFileMetric.fanIn,
+            fanOut: codeFileMetric.fanOut,
+            cycleId: codeFileMetric.cycleId,
+          })
+          .from(codeFileMetric)
+          .where(
+            and(forOrg(codeFileMetric, data.orgId), eq(codeFileMetric.snapshotId, snapshot.id)),
+          )
+          .limit(5000);
+        filesBySnapshot[snapshot.id] = files;
+      }
+
+      return {
+        repo: { id: repoRow.id, fullName: repoRow.fullName, defaultBranch: repoRow.defaultBranch },
+        snapshots: ordered.map((snapshot) => ({
+          id: snapshot.id,
+          commitSha: snapshot.commitSha,
+          indexedAt: snapshot.indexedAt?.toISOString() ?? null,
+          fileCount: snapshot.fileCount,
+          dependencyCount: snapshot.dependencyCount,
+          cycleCount: snapshot.cycleCount,
+          healthGrade: snapshot.healthGrade,
+        })),
+        filesBySnapshot,
+        canReindex: canConfigureRepos(membership.role),
+      };
+    });
+  });
+
 export const triggerCodeReindex = createServerFn({ method: "POST" })
   .validator((input: { orgId: string; repoId: string }) => input)
   .handler(async ({ data }) => {

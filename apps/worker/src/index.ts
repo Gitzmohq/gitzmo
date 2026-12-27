@@ -13,6 +13,7 @@ import {
   completeJob,
   failJob,
   HEAVY_JOB_NAMES,
+  handleRetentionSweepJob,
   queueNames,
   recoverStuckJobs,
   reviewRunPayloadSchema,
@@ -143,6 +144,12 @@ async function processJob(
       });
     } else if (job.name === "review.post") {
       log.warn("review.post is a no-op; posting runs with review.run", { id: job.id });
+    } else if (job.name === "retention.sweep") {
+      const result = await handleRetentionSweepJob(job.name, {
+        db,
+        payload: JSON.parse(job.payload),
+      });
+      log.info("retention.sweep complete", result);
     } else if (isFeatureJob(job.name)) {
       await dispatchFeatureJob(job, { db, githubConfig, kek });
     } else {
