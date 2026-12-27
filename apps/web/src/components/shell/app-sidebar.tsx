@@ -8,9 +8,10 @@ import {
   useSidebar,
 } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookMarked, Home, Settings, X } from "lucide-react";
+import { Activity, BookMarked, GitMerge, Home, Settings, X } from "lucide-react";
 import { useEffect } from "react";
 import { OrgSwitcher } from "#/features/org/org-switcher";
+import { featureNav } from "#/generated/features";
 import { UserMenu } from "./user-menu";
 
 type Org = { id: string; name: string; slug: string };
@@ -39,6 +40,7 @@ export function AppSidebar(props: {
     pathname.startsWith("/ui-gallery/repos") ||
     pathname.startsWith("/ui-gallery/repo");
   const settingsActive = pathname.startsWith(`/${props.activeSlug}/settings`);
+  const insights = featureNav.filter((item) => item.group === "insights");
 
   return (
     <Sidebar id="app-sidebar" aria-label="Workspace" variant="inset" collapsible="icon">
@@ -118,6 +120,60 @@ export function AppSidebar(props: {
             />
           </nav>
         </SidebarGroup>
+        {insights.length > 0 ? (
+          <SidebarGroup label="Insights">
+            <nav aria-label="Insights">
+              {insights.map((item) => {
+                const active = pathname.startsWith(`/${props.activeSlug}${item.pathSuffix}`);
+                if (item.id === "analytics") {
+                  return (
+                    <SidebarItem
+                      key={item.id}
+                      label={item.label}
+                      icon={<Activity size={16} aria-hidden="true" />}
+                      active={active}
+                      renderLink={({ className, children, ...rest }) => (
+                        <Link
+                          to="/$org/analytics"
+                          params={{ org: props.activeSlug }}
+                          search={{}}
+                          className={className}
+                          onClick={() => setMobileOpen(false)}
+                          {...rest}
+                        >
+                          {children}
+                        </Link>
+                      )}
+                    />
+                  );
+                }
+                if (item.id === "timeline") {
+                  return (
+                    <SidebarItem
+                      key={item.id}
+                      label={item.label}
+                      icon={<GitMerge size={16} aria-hidden="true" />}
+                      active={active}
+                      renderLink={({ className, children, ...rest }) => (
+                        <Link
+                          to="/$org/timeline"
+                          params={{ org: props.activeSlug }}
+                          search={{}}
+                          className={className}
+                          onClick={() => setMobileOpen(false)}
+                          {...rest}
+                        >
+                          {children}
+                        </Link>
+                      )}
+                    />
+                  );
+                }
+                return null;
+              })}
+            </nav>
+          </SidebarGroup>
+        ) : null}
         <SidebarGroup label="Settings">
           <nav aria-label="Settings">
             <SidebarItem

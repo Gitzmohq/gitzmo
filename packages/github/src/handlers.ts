@@ -7,6 +7,7 @@ import {
   repo,
   repoReviewSettings,
 } from "@gitzmo/db/schema";
+import { enqueueJob } from "@gitzmo/jobs";
 import { and, eq, isNull } from "drizzle-orm";
 import { githubAppSlug } from "./bot";
 import { isBotCommentAuthor, parseReviewMention } from "./mention";
@@ -32,6 +33,39 @@ type HandlerContext = {
 
 function asDate(value: string | null | undefined) {
   return value ? new Date(value) : null;
+}
+
+function labelsJsonFromPayload(labels: unknown): string | undefined {
+  if (!Array.isArray(labels)) return undefined;
+  const names = labels
+    .map((label) => {
+      if (typeof label === "string") return label;
+      if (label && typeof label === "object" && "name" in label) {
+        return String((label as { name?: unknown }).name ?? "");
+      }
+      return "";
+    })
+    .filter(Boolean);
+  return JSON.stringify(names);
+}
+
+async function enqueueAnalyticsRollup(
+  tx: any,
+  input: { orgId: string; repoId: string; pullRequestId?: string },
+) {
+  try {
+    await enqueueJob(tx, {
+      name: "analytics.rollup",
+      orgId: input.orgId,
+      payload: {
+        orgId: input.orgId,
+        repoId: input.repoId,
+        ...(input.pullRequestId ? { pullRequestId: input.pullRequestId } : {}),
+      },
+    });
+  } catch {
+    // Soft-fail so webhook ingest still succeeds if analytics is unavailable.
+  }
 }
 
 async function findInstallation(db: any, installationId: string | number | undefined | null) {
@@ -267,7 +301,7 @@ async function handlePullRequest(
     defaultBranch: repository.default_branch ?? "main",
     htmlUrl: repository.html_url,
   });
-  await upsertPullRequest(tx, {
+  const pullRequestId = await upsertPullRequest(tx, {
     orgId: installation.orgId,
     repoId,
     githubId: String(pr.id),
@@ -276,7 +310,11 @@ async function handlePullRequest(
     state: pr.merged_at ? "merged" : pr.state,
     draft: Boolean(pr.draft),
     authorLogin: pr.user?.login ?? null,
+    authorIsBot: pr.user?.type === "Bot" || Boolean(pr.user?.login?.endsWith("[bot]")),
     authorAvatarUrl: pr.user?.avatar_url ?? null,
+    additions: typeof pr.additions === "number" ? pr.additions : undefined,
+    deletions: typeof pr.deletions === "number" ? pr.deletions : undefined,
+    labelsJson: labelsJsonFromPayload(pr.labels),
     headSha: pr.head?.sha ?? null,
     baseRef: pr.base?.ref ?? null,
     headRef: pr.head?.ref ?? null,
@@ -286,6 +324,11 @@ async function handlePullRequest(
     githubUpdatedAt: asDate(pr.updated_at),
     mergedAt: asDate(pr.merged_at),
     closedAt: asDate(pr.closed_at),
+  });
+  await enqueueAnalyticsRollup(tx, {
+    orgId: installation.orgId,
+    repoId,
+    pullRequestId,
   });
 
   const repoRows = await tx
@@ -357,6 +400,11 @@ async function handlePullRequestReview(
     authorLogin: review.user?.login ?? null,
     submittedAt: asDate(review.submitted_at),
     htmlUrl: review.html_url ?? null,
+  });
+  await enqueueAnalyticsRollup(tx, {
+    orgId: installation.orgId,
+    repoId: repoRow.id,
+    pullRequestId: prId,
   });
   return { ok: true };
 }
@@ -530,7 +578,17 @@ async function handleCheckRun(tx: any, installation: { id: string; orgId: string
         .update(pullRequest)
         .set({ checksStatus: status, updatedAt: new Date() })
         .where(eq(pullRequest.id, row.id));
+      await enqueueAnalyticsRollup(tx, {
+        orgId: installation.orgId,
+        repoId: repoRow.id,
+        pullRequestId: row.id,
+      });
     }
+  } else {
+    await enqueueAnalyticsRollup(tx, {
+      orgId: installation.orgId,
+      repoId: repoRow.id,
+    });
   }
   return { ok: true };
 }
@@ -561,5 +619,30 @@ async function handleWorkflowRun(
     githubCreatedAt: asDate(run.created_at),
     githubUpdatedAt: asDate(run.updated_at),
   });
+  if (run.head_sha) {
+    const rows = await tx
+      .select()
+      .from(pullRequest)
+      .where(and(eq(pullRequest.repoId, repoRow.id), eq(pullRequest.headSha, run.head_sha)));
+    if (rows.length === 0) {
+      await enqueueAnalyticsRollup(tx, {
+        orgId: installation.orgId,
+        repoId: repoRow.id,
+      });
+    } else {
+      for (const row of rows) {
+        await enqueueAnalyticsRollup(tx, {
+          orgId: installation.orgId,
+          repoId: repoRow.id,
+          pullRequestId: row.id,
+        });
+      }
+    }
+  } else {
+    await enqueueAnalyticsRollup(tx, {
+      orgId: installation.orgId,
+      repoId: repoRow.id,
+    });
+  }
   return { ok: true };
 }

@@ -4,7 +4,7 @@
 
 # Gitzmo
 
-Open-source GitHub App that visualizes repos, PRs, commits, comments, changesets, Actions and tests — and runs AI PR reviews with **your own AI key**.
+Open-source GitHub App that visualizes repos, PRs, commits, comments, changesets, Actions and tests - and runs AI PR reviews with **your own AI key**.
 
 Gitzmo posts review comments, builds an AI changelog from merged PRs and commits, and uses Better Auth’s organization plugin for invites, roles and permissions. An MCP server lets coding agents read data and take actions with the same role checks as the app.
 
@@ -39,16 +39,30 @@ cp .env.example .env
 # Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), GITHUB_CLIENT_SECRET,
 # GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, and GITZMO_KEK
 pnpm install
+pnpm features --features analytics,timeline -y   # or: pnpm gitzmo setup
 pnpm db:migrate
 pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — sign in with GitHub, create an org, then **Connections → Connect GitHub**.
+Open [http://localhost:3000](http://localhost:3000) - sign in with GitHub, create an org, then **Connections → Connect GitHub**.
 
 ```bash
 pnpm dev:api      # webhooks on :8787  → POST /webhooks/github
-pnpm dev:worker   # processes webhook.ingest + sync.repo
+pnpm dev:worker   # processes webhook.ingest + sync.repo (+ analytics jobs when enabled)
 ```
+
+### Optional features
+
+Gitzmo ships optional modules (Workflow Analytics, Merged PR Timeline, and future code maps) as installable workspace packages.
+
+```bash
+pnpm gitzmo setup                 # interactive: arrows, Space to toggle, Enter to confirm
+pnpm features --features analytics,timeline
+pnpm features --all
+pnpm features --none              # core app only (CI / Docker)
+```
+
+Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override the file in CI or Docker (`all`, `none`, or a comma-separated list). The CLI regenerates typed registries under `apps/web|api|worker/src/generated/` so disabled features are not registered in nav, repo tabs, or worker handlers.
 
 Webhook tunneling and the exact GitHub App event list: [docs/README.md](./docs/README.md).
 
@@ -69,15 +83,15 @@ Docs: [docs/self-hosting.md](./docs/self-hosting.md), [docs/deploy-vps.md](./doc
 
 Open core, Dokploy-style:
 
-- Everything except `proprietary/` — **Apache-2.0** (`LICENSE.md`)
-- `proprietary/` — **LICENSE_PROPRIETARY**
+- Everything except `proprietary/` - **Apache-2.0** (`LICENSE.md`)
+- `proprietary/` - **LICENSE_PROPRIETARY**
 
 Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Status
 
-Milestone 1–2 (auth, GitHub App, sync) and Milestone 3 (BYOK AI PR reviews) are on `main` / PRs. Changelog and MCP tools come next.
+Milestone 1-2 (auth, GitHub App, sync) and Milestone 3 (BYOK AI PR reviews) are on `main` / PRs. Phase 1 optional modules (Workflow Analytics and Merged PR Timeline) install via `pnpm features`. Changelog and MCP tools come next.
 
-The hosted instance may enable an optional private-beta allowlist (`BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`) and notice (`BETA_NOTICE_ENABLED`). Self-hosters leave these unset for open access — see [docs/self-hosting.md](./docs/self-hosting.md).
+The hosted instance may enable an optional private-beta allowlist (`BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`) and notice (`BETA_NOTICE_ENABLED`). Self-hosters leave these unset for open access - see [docs/self-hosting.md](./docs/self-hosting.md).
 
 After pulling schema changes, run `pnpm db:migrate` again. CI runs migrate, auth `get-session`, and a signed fixture webhook against the API.

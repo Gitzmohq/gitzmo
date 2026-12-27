@@ -18,6 +18,7 @@ import {
   webhookIngestPayloadSchema,
 } from "@gitzmo/jobs";
 import { createConsoleLogger } from "@gitzmo/observability";
+import { isFeatureJob, loadAnalyticsHandlers } from "./generated/features";
 import { runReviewJob } from "./review-run";
 
 const log = createConsoleLogger("worker");
@@ -77,6 +78,19 @@ async function processOnce(db: ReturnType<typeof createDb>) {
         });
       } else if (job.name === "review.post") {
         log.warn("review.post is a no-op; posting runs with review.run", { id: job.id });
+      } else if (isFeatureJob(job.name)) {
+        const handlers = await loadAnalyticsHandlers();
+        if (!handlers) {
+          log.warn("feature job skipped; analytics disabled", { name: job.name, id: job.id });
+        } else {
+          await handlers.handleAnalyticsJob(job.name, {
+            db,
+            payload: JSON.parse(job.payload),
+            config: githubConfig,
+            kek,
+            appSlug: githubConfig?.appSlug,
+          });
+        }
       } else {
         log.warn("unknown job skipped", { name: job.name, id: job.id });
       }

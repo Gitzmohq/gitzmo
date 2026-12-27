@@ -24,7 +24,9 @@ import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/r
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
+import { Route as AppOrgAnalyticsRouteImport } from './routes/_app/$org/analytics'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
+import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
@@ -32,6 +34,8 @@ import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/setting
 import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$org/settings/connections'
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
+import { Route as AppOrgReposRepoIdIndexRouteImport } from './routes/_app/$org/repos/$repoId/index'
+import { Route as AppOrgReposRepoIdAnalyticsRouteImport } from './routes/_app/$org/repos/$repoId/analytics'
 import { Route as AppOrgReposRepoIdPullsPullNumberRouteImport } from './routes/_app/$org/repos/$repoId/pulls/$pullNumber'
 
 const IndexRoute = IndexRouteImport.update({
@@ -108,9 +112,19 @@ const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppOrgRoute,
 } as any)
+const AppOrgAnalyticsRoute = AppOrgAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const AppOrgSettingsRoute = AppOrgSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgTimelineRoute = AppOrgTimelineRouteImport.update({
+  id: '/timeline',
+  path: '/timeline',
   getParentRoute: () => AppOrgRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -149,6 +163,17 @@ const AppOrgSettingsMembersRoute = AppOrgSettingsMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppOrgSettingsRoute,
 } as any)
+const AppOrgReposRepoIdIndexRoute = AppOrgReposRepoIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppOrgReposRepoIdRoute,
+} as any)
+const AppOrgReposRepoIdAnalyticsRoute =
+  AppOrgReposRepoIdAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AppOrgReposRepoIdRoute,
+  } as any)
 const AppOrgReposRepoIdPullsPullNumberRoute =
   AppOrgReposRepoIdPullsPullNumberRouteImport.update({
     id: '/pulls/$pullNumber',
@@ -170,7 +195,9 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
+  '/$org/analytics': typeof AppOrgAnalyticsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
+  '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org/': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
@@ -179,6 +206,8 @@ export interface FileRoutesByFullPath {
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
+  '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRoutesByTo {
@@ -193,15 +222,18 @@ export interface FileRoutesByTo {
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery': typeof UiGalleryIndexRoute
+  '/$org/analytics': typeof AppOrgAnalyticsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
+  '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$org': typeof AppOrgIndexRoute
-  '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
+  '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRoutesById {
@@ -220,7 +252,9 @@ export interface FileRoutesById {
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
+  '/_app/$org/analytics': typeof AppOrgAnalyticsRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
+  '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/$org/': typeof AppOrgIndexRoute
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
@@ -229,6 +263,8 @@ export interface FileRoutesById {
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
+  '/_app/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/_app/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/_app/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 export interface FileRouteTypes {
@@ -247,7 +283,9 @@ export interface FileRouteTypes {
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
+    | '/$org/analytics'
     | '/$org/settings'
+    | '/$org/timeline'
     | '/api/auth/$'
     | '/$org/'
     | '/$org/repos/$repoId'
@@ -256,6 +294,8 @@ export interface FileRouteTypes {
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/repos/'
+    | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId/'
     | '/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -270,15 +310,18 @@ export interface FileRouteTypes {
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery'
+    | '/$org/analytics'
     | '/$org/settings'
+    | '/$org/timeline'
     | '/api/auth/$'
     | '/$org'
-    | '/$org/repos/$repoId'
     | '/$org/settings/ai'
     | '/$org/settings/connections'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/repos'
+    | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId'
     | '/$org/repos/$repoId/pulls/$pullNumber'
   id:
     | '__root__'
@@ -296,7 +339,9 @@ export interface FileRouteTypes {
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
+    | '/_app/$org/analytics'
     | '/_app/$org/settings'
+    | '/_app/$org/timeline'
     | '/api/auth/$'
     | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
@@ -305,6 +350,8 @@ export interface FileRouteTypes {
     | '/_app/$org/settings/general'
     | '/_app/$org/settings/members'
     | '/_app/$org/repos/'
+    | '/_app/$org/repos/$repoId/analytics'
+    | '/_app/$org/repos/$repoId/'
     | '/_app/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesById: FileRoutesById
 }
@@ -427,11 +474,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgIndexRouteImport
       parentRoute: typeof AppOrgRoute
     }
+    '/_app/$org/analytics': {
+      id: '/_app/$org/analytics'
+      path: '/analytics'
+      fullPath: '/$org/analytics'
+      preLoaderRoute: typeof AppOrgAnalyticsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/_app/$org/settings': {
       id: '/_app/$org/settings'
       path: '/settings'
       fullPath: '/$org/settings'
       preLoaderRoute: typeof AppOrgSettingsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/timeline': {
+      id: '/_app/$org/timeline'
+      path: '/timeline'
+      fullPath: '/$org/timeline'
+      preLoaderRoute: typeof AppOrgTimelineRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/api/auth/$': {
@@ -483,6 +544,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSettingsMembersRouteImport
       parentRoute: typeof AppOrgSettingsRoute
     }
+    '/_app/$org/repos/$repoId/': {
+      id: '/_app/$org/repos/$repoId/'
+      path: '/'
+      fullPath: '/$org/repos/$repoId/'
+      preLoaderRoute: typeof AppOrgReposRepoIdIndexRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
+    '/_app/$org/repos/$repoId/analytics': {
+      id: '/_app/$org/repos/$repoId/analytics'
+      path: '/analytics'
+      fullPath: '/$org/repos/$repoId/analytics'
+      preLoaderRoute: typeof AppOrgReposRepoIdAnalyticsRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
     '/_app/$org/repos/$repoId/pulls/$pullNumber': {
       id: '/_app/$org/repos/$repoId/pulls/$pullNumber'
       path: '/pulls/$pullNumber'
@@ -512,10 +587,14 @@ const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
 )
 
 interface AppOrgReposRepoIdRouteChildren {
+  AppOrgReposRepoIdAnalyticsRoute: typeof AppOrgReposRepoIdAnalyticsRoute
+  AppOrgReposRepoIdIndexRoute: typeof AppOrgReposRepoIdIndexRoute
   AppOrgReposRepoIdPullsPullNumberRoute: typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 
 const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
+  AppOrgReposRepoIdAnalyticsRoute: AppOrgReposRepoIdAnalyticsRoute,
+  AppOrgReposRepoIdIndexRoute: AppOrgReposRepoIdIndexRoute,
   AppOrgReposRepoIdPullsPullNumberRoute: AppOrgReposRepoIdPullsPullNumberRoute,
 }
 
@@ -523,14 +602,18 @@ const AppOrgReposRepoIdRouteWithChildren =
   AppOrgReposRepoIdRoute._addFileChildren(AppOrgReposRepoIdRouteChildren)
 
 interface AppOrgRouteChildren {
+  AppOrgAnalyticsRoute: typeof AppOrgAnalyticsRoute
   AppOrgSettingsRoute: typeof AppOrgSettingsRouteWithChildren
+  AppOrgTimelineRoute: typeof AppOrgTimelineRoute
   AppOrgIndexRoute: typeof AppOrgIndexRoute
   AppOrgReposRepoIdRoute: typeof AppOrgReposRepoIdRouteWithChildren
   AppOrgReposIndexRoute: typeof AppOrgReposIndexRoute
 }
 
 const AppOrgRouteChildren: AppOrgRouteChildren = {
+  AppOrgAnalyticsRoute: AppOrgAnalyticsRoute,
   AppOrgSettingsRoute: AppOrgSettingsRouteWithChildren,
+  AppOrgTimelineRoute: AppOrgTimelineRoute,
   AppOrgIndexRoute: AppOrgIndexRoute,
   AppOrgReposRepoIdRoute: AppOrgReposRepoIdRouteWithChildren,
   AppOrgReposIndexRoute: AppOrgReposIndexRoute,

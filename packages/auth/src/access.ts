@@ -16,6 +16,8 @@ export const statement = {
   review: ["view", "trigger", "configure"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
+  analytics: ["view", "export", "backfill"],
+  timeline: ["view", "export"],
   aiKey: ["view", "manage", "use"],
   audit: ["view", "export"],
   apiKey: ["view", "manage"],
@@ -30,6 +32,8 @@ export const viewer = ac.newRole({
   review: ["view"],
   changelog: ["view"],
   ci: ["view"],
+  analytics: ["view"],
+  timeline: ["view", "export"],
   mcp: ["connect"],
 });
 
@@ -39,6 +43,8 @@ export const member = ac.newRole({
   review: ["view"],
   changelog: ["view"],
   ci: ["view", "explain"],
+  analytics: ["view", "export"],
+  timeline: ["view", "export"],
   aiKey: ["use"],
   mcp: ["connect"],
 });
@@ -50,6 +56,8 @@ export const reviewer = ac.newRole({
   review: ["view", "trigger"],
   changelog: ["view", "generate", "edit"],
   ci: ["view", "explain"],
+  analytics: ["view", "export"],
+  timeline: ["view", "export"],
   aiKey: ["use"],
   mcp: ["connect"],
 });
@@ -60,6 +68,8 @@ export const admin = ac.newRole({
   review: ["view", "trigger", "configure"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
+  analytics: ["view", "export", "backfill"],
+  timeline: ["view", "export"],
   aiKey: ["view", "manage", "use"],
   audit: ["view"],
   apiKey: ["view", "manage"],
@@ -72,6 +82,8 @@ export const owner = ac.newRole({
   review: ["view", "trigger", "configure"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
+  analytics: ["view", "export", "backfill"],
+  timeline: ["view", "export"],
   aiKey: ["view", "manage", "use"],
   audit: ["view", "export"],
   apiKey: ["view", "manage"],
@@ -93,6 +105,8 @@ export type AuthAction =
   | { resource: "review"; action: "view" | "trigger" | "configure" }
   | { resource: "changelog"; action: "view" | "generate" | "publish" | "edit" }
   | { resource: "ci"; action: "view" | "explain" }
+  | { resource: "analytics"; action: "view" | "export" | "backfill" }
+  | { resource: "timeline"; action: "view" | "export" }
   | { resource: "aiKey"; action: "view" | "manage" | "use" }
   | { resource: "audit"; action: "view" | "export" }
   | { resource: "apiKey"; action: "view" | "manage" }

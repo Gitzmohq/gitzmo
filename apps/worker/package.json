@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@gitzmo/ai": "workspace:*",
+    "@gitzmo/analytics": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
