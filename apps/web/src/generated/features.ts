@@ -83,7 +83,7 @@ export const overviewWidgets: readonly FeatureOverviewWidget[] = [
       const mod = await TimelineOverviewWidgetLoader();
       return mod.TimelineOverviewWidget as ComponentType<OverviewWidgetProps>;
     },
-  }
+  },
 ];
 
 export function isFeatureEnabled(id: string): boolean {

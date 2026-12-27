@@ -89,6 +89,8 @@ function renderWebRegistry(resolved: ResolveResult): string {
     })
     .join(",\n");
 
+  const widgetBlock = widgetEntries ? `${widgetEntries},\n` : "";
+
   return `${GENERATED_BANNER}
 import type { ComponentType } from "react";
 
@@ -129,8 +131,7 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = ${JSON.stringify(repoT
 ${widgetImports}
 
 export const overviewWidgets: readonly FeatureOverviewWidget[] = [
-${widgetEntries}
-];
+${widgetBlock}];
 
 export function isFeatureEnabled(id: string): boolean {
   return (enabledFeatures as readonly string[]).includes(id);
@@ -164,6 +165,8 @@ function renderWebOverviewDataRegistry(resolved: ResolveResult): string {
     )
     .join(",\n");
 
+  const entryBlock = entries ? `${entries},\n` : "";
+
   return `${GENERATED_BANNER}
 export type OverviewWidgetDataLoader = {
   id: string;
@@ -174,8 +177,7 @@ export type OverviewWidgetDataLoader = {
 ${loaders}
 
 export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
-${entries}
-];
+${entryBlock}];
 `;
 }
 

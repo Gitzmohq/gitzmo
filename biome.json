@@ -17,7 +17,8 @@
       "!**/*.css",
       "!**/drizzle/meta",
       "!gitzmo.features.json",
-      "!**/generated/features.ts"
+      "!**/generated/features.ts",
+      "!**/generated/overview-widgets.server.ts"
     ]
   },
   "formatter": {

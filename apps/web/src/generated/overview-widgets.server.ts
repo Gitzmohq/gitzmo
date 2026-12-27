@@ -28,5 +28,5 @@ export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
       const mod = await loadTimelineOverviewDataLoader();
       return (await mod.loadTimelineOverviewData(orgId)) as object;
     },
-  }
+  },
 ];
