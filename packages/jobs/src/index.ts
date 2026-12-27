@@ -12,6 +12,8 @@ export const queueNames = [
   "deliveries.reconcile",
   "analytics.backfill",
   "analytics.rollup",
+  "code.index",
+  "code.impact",
 ] as const;
 
 export type QueueName = (typeof queueNames)[number];
@@ -64,4 +66,38 @@ export const analyticsRollupPayloadSchema = z.object({
 
 export type AnalyticsRollupPayload = z.infer<typeof analyticsRollupPayloadSchema>;
 
-export { claimJobs, completeJob, enqueueJob, failJob } from "./queue";
+export const codeIndexPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string(),
+  commitSha: z.string().min(7).optional(),
+  trigger: z.enum(["manual", "push", "sync"]).default("manual"),
+});
+
+export type CodeIndexPayload = z.infer<typeof codeIndexPayloadSchema>;
+
+export const codeImpactPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string(),
+  pullNumber: z.number().int().positive(),
+  headSha: z.string().min(7),
+  baseSha: z.string().min(7).optional(),
+  pullRequestId: z.string().optional(),
+});
+
+export type CodeImpactPayload = z.infer<typeof codeImpactPayloadSchema>;
+
+/** Job names that should not starve webhook or review processing. */
+export const HEAVY_JOB_NAMES = ["code.index", "code.impact"] as const;
+
+export function isHeavyJobName(name: string): boolean {
+  return (HEAVY_JOB_NAMES as readonly string[]).includes(name);
+}
+
+export {
+  claimJobs,
+  completeJob,
+  enqueueJob,
+  enqueueJobDeduped,
+  failJob,
+  recoverStuckJobs,
+} from "./queue";

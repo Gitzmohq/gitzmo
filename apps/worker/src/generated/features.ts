@@ -5,12 +5,17 @@
 
 export const enabledFeatures = [
   "analytics",
-  "timeline"
+  "timeline",
+  "code-index",
+  "map",
+  "impact"
 ] as const;
 
 export const enabledFeatureJobs = [
   "analytics.backfill",
-  "analytics.rollup"
+  "analytics.rollup",
+  "code.index",
+  "code.impact"
 ] as const;
 
 export function isFeatureEnabled(id: string): boolean {
@@ -22,9 +27,23 @@ export function isFeatureJob(name: string): boolean {
 }
 
 export const hasAnalytics = true;
+export const hasCodeIndex = true;
+export const hasImpact = true;
 
 export async function loadAnalyticsHandlers(): Promise<
   typeof import("@gitzmo/analytics/jobs") | null
 > {
   return import("@gitzmo/analytics/jobs");
+}
+
+export async function loadCodeIndexHandlers(): Promise<
+  typeof import("@gitzmo/code-index/jobs") | null
+> {
+  return import("@gitzmo/code-index/jobs");
+}
+
+export async function loadImpactHandlers(): Promise<
+  typeof import("@gitzmo/impact/jobs") | null
+> {
+  return import("@gitzmo/impact/jobs");
 }

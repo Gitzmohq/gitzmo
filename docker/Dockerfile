@@ -6,6 +6,10 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 WORKDIR /app
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
+# git + ca-certificates: required for bare blobless clones in the code indexer.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 # Install pnpm via npm to avoid stale corepack signature keys in the base image.
 RUN npm install -g pnpm@10.33.4 turbo@2.11.14
 

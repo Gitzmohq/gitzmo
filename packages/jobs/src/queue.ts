@@ -1,6 +1,6 @@
 import { createId } from "@gitzmo/core";
 import { jobQueue } from "@gitzmo/db/schema";
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
 
 export async function enqueueJob(
   db: any,
@@ -22,13 +22,75 @@ export async function enqueueJob(
   return id;
 }
 
+/**
+ * Enqueue only when no matching queued/processing job exists for the same
+ * name + orgId + dedupeKey extracted from payload (default: repoId).
+ */
+export async function enqueueJobDeduped(
+  db: any,
+  input: {
+    name: string;
+    payload: Record<string, unknown>;
+    orgId?: string | null;
+    runAt?: Date;
+    /** Payload field used for dedupe. Defaults to repoId. */
+    dedupeField?: string;
+  },
+) {
+  const dedupeField = input.dedupeField ?? "repoId";
+  const dedupeValue = input.payload[dedupeField];
+  if (typeof dedupeValue !== "string" || !dedupeValue) {
+    return enqueueJob(db, input);
+  }
+
+  const existing = await db
+    .select({ id: jobQueue.id, payload: jobQueue.payload })
+    .from(jobQueue)
+    .where(
+      and(
+        eq(jobQueue.name, input.name),
+        input.orgId ? eq(jobQueue.orgId, input.orgId) : sql`true`,
+        inArray(jobQueue.status, ["queued", "processing"]),
+      ),
+    )
+    .limit(50);
+
+  for (const row of existing) {
+    try {
+      const parsed = JSON.parse(row.payload) as Record<string, unknown>;
+      if (parsed[dedupeField] === dedupeValue) {
+        return row.id as string;
+      }
+    } catch {
+      // Ignore malformed payloads and continue.
+    }
+  }
+
+  return enqueueJob(db, input);
+}
+
+export type ClaimJobsOptions = {
+  /** Exclude job names (e.g. heavy index jobs) from this claim. */
+  excludeNames?: readonly string[];
+  /** Only claim these job names. */
+  includeNames?: readonly string[];
+};
+
 /** Claim up to `limit` queued jobs using a short transaction. */
-export async function claimJobs(db: any, limit = 5) {
+export async function claimJobs(db: any, limit = 5, options: ClaimJobsOptions = {}) {
   return db.transaction(async (tx: any) => {
+    const conditions = [eq(jobQueue.status, "queued"), lte(jobQueue.runAt, new Date())];
+    if (options.excludeNames?.length) {
+      conditions.push(notInArray(jobQueue.name, [...options.excludeNames]));
+    }
+    if (options.includeNames?.length) {
+      conditions.push(inArray(jobQueue.name, [...options.includeNames]));
+    }
+
     const rows = await tx
       .select()
       .from(jobQueue)
-      .where(and(eq(jobQueue.status, "queued"), lte(jobQueue.runAt, new Date())))
+      .where(and(...conditions))
       .orderBy(asc(jobQueue.runAt))
       .limit(limit)
       .for("update", { skipLocked: true });
@@ -74,4 +136,31 @@ export async function failJob(db: any, id: string, error: string, requeue = fals
       updatedAt: new Date(),
     })
     .where(eq(jobQueue.id, id));
+}
+
+/**
+ * Re-queue jobs stuck in processing longer than `staleMs` (default 30 minutes).
+ * Returns the number of recovered rows.
+ */
+export async function recoverStuckJobs(db: any, staleMs = 30 * 60 * 1000) {
+  const cutoff = new Date(Date.now() - staleMs);
+  const stuck = await db
+    .select({ id: jobQueue.id })
+    .from(jobQueue)
+    .where(and(eq(jobQueue.status, "processing"), lte(jobQueue.lockedAt, cutoff)))
+    .limit(100);
+  if (!stuck.length) return 0;
+  for (const row of stuck) {
+    await db
+      .update(jobQueue)
+      .set({
+        status: "queued",
+        lockedAt: null,
+        lastError: "Recovered stuck processing job",
+        runAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(jobQueue.id, row.id));
+  }
+  return stuck.length;
 }

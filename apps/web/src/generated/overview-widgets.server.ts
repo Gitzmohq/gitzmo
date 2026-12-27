@@ -11,6 +11,7 @@ export type OverviewWidgetDataLoader = {
 
 const loadAnalyticsOverviewDataLoader = () => import("#/features/analytics/overview-widget.server");
 const loadTimelineOverviewDataLoader = () => import("#/features/timeline/overview-widget.server");
+const loadCodeHealthOverviewDataLoader = () => import("#/features/code-index/overview-widget.server");
 
 export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
   {
@@ -27,6 +28,14 @@ export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
     loadData: async (orgId: string) => {
       const mod = await loadTimelineOverviewDataLoader();
       return (await mod.loadTimelineOverviewData(orgId)) as object;
+    },
+  },
+  {
+    id: "code-health-snapshot",
+    label: "Code health snapshot",
+    loadData: async (orgId: string) => {
+      const mod = await loadCodeHealthOverviewDataLoader();
+      return (await mod.loadCodeHealthOverviewData(orgId)) as object;
     },
   },
 ];

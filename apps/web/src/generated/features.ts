@@ -7,14 +7,20 @@ import type { ComponentType } from "react";
 
 export const enabledFeatures = [
   "analytics",
-  "timeline"
+  "timeline",
+  "code-index",
+  "map",
+  "impact"
 ] as const satisfies readonly string[];
 
 export type EnabledFeatureId = (typeof enabledFeatures)[number];
 
 export const enabledFeaturePackages = [
   "@gitzmo/analytics",
-  "@gitzmo/timeline"
+  "@gitzmo/timeline",
+  "@gitzmo/code-index",
+  "@gitzmo/map",
+  "@gitzmo/impact"
 ] as const satisfies readonly string[];
 
 export type FeatureNavItem = {
@@ -61,11 +67,17 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = [
     "id": "analytics",
     "label": "Analytics",
     "pathSuffix": "/analytics"
+  },
+  {
+    "id": "map",
+    "label": "Map",
+    "pathSuffix": "/map"
   }
 ];
 
 const AnalyticsOverviewWidgetLoader = () => import("#/features/analytics/overview-widget");
 const TimelineOverviewWidgetLoader = () => import("#/features/timeline/overview-widget");
+const CodeHealthOverviewWidgetLoader = () => import("#/features/code-index/overview-widget");
 
 export const overviewWidgets: readonly FeatureOverviewWidget[] = [
   {
@@ -84,6 +96,14 @@ export const overviewWidgets: readonly FeatureOverviewWidget[] = [
       return mod.TimelineOverviewWidget as ComponentType<OverviewWidgetProps>;
     },
   },
+  {
+    id: "code-health-snapshot",
+    label: "Code health snapshot",
+    loadComponent: async () => {
+      const mod = await CodeHealthOverviewWidgetLoader();
+      return mod.CodeHealthOverviewWidget as ComponentType<OverviewWidgetProps>;
+    },
+  },
 ];
 
 export function isFeatureEnabled(id: string): boolean {
@@ -92,3 +112,6 @@ export function isFeatureEnabled(id: string): boolean {
 
 export const hasAnalytics = true;
 export const hasTimeline = true;
+export const hasCodeIndex = true;
+export const hasMap = true;
+export const hasImpact = true;

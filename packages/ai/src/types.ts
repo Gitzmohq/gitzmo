@@ -41,6 +41,8 @@ export const reviewDiffInputSchema = z.object({
       status: z.string().optional(),
     }),
   ),
+  /** Optional blast-radius summary from the impact module. */
+  blastRadiusSummary: z.string().optional(),
 });
 
 export type ReviewDiffInput = z.infer<typeof reviewDiffInputSchema>;

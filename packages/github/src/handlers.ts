@@ -7,7 +7,7 @@ import {
   repo,
   repoReviewSettings,
 } from "@gitzmo/db/schema";
-import { enqueueJob } from "@gitzmo/jobs";
+import { enqueueJob, enqueueJobDeduped } from "@gitzmo/jobs";
 import { and, eq, isNull } from "drizzle-orm";
 import { githubAppSlug } from "./bot";
 import { isBotCommentAuthor, parseReviewMention } from "./mention";
@@ -65,6 +65,61 @@ async function enqueueAnalyticsRollup(
     });
   } catch {
     // Soft-fail so webhook ingest still succeeds if analytics is unavailable.
+  }
+}
+
+async function enqueueCodeIndex(
+  tx: any,
+  input: {
+    orgId: string;
+    repoId: string;
+    commitSha?: string;
+    trigger?: "manual" | "push" | "sync";
+  },
+) {
+  try {
+    await enqueueJobDeduped(tx, {
+      name: "code.index",
+      orgId: input.orgId,
+      payload: {
+        orgId: input.orgId,
+        repoId: input.repoId,
+        ...(input.commitSha ? { commitSha: input.commitSha } : {}),
+        trigger: input.trigger ?? "push",
+      },
+    });
+  } catch {
+    // Soft-fail when code-index feature jobs are unavailable.
+  }
+}
+
+async function enqueueCodeImpact(
+  tx: any,
+  input: {
+    orgId: string;
+    repoId: string;
+    pullNumber: number;
+    headSha: string;
+    baseSha?: string;
+    pullRequestId?: string;
+  },
+) {
+  try {
+    await enqueueJobDeduped(tx, {
+      name: "code.impact",
+      orgId: input.orgId,
+      dedupeField: "headSha",
+      payload: {
+        orgId: input.orgId,
+        repoId: input.repoId,
+        pullNumber: input.pullNumber,
+        headSha: input.headSha,
+        ...(input.baseSha ? { baseSha: input.baseSha } : {}),
+        ...(input.pullRequestId ? { pullRequestId: input.pullRequestId } : {}),
+      },
+    });
+  } catch {
+    // Soft-fail when impact feature jobs are unavailable.
   }
 }
 
@@ -346,6 +401,17 @@ async function handlePullRequest(
     .limit(1);
   const settings = settingsFromRow(settingRows[0] ?? null);
   const headSha = pr.head?.sha ? String(pr.head.sha) : null;
+  const baseSha = pr.base?.sha ? String(pr.base.sha) : undefined;
+  if (headSha) {
+    await enqueueCodeImpact(tx, {
+      orgId: installation.orgId,
+      repoId,
+      pullNumber: pr.number,
+      headSha,
+      baseSha,
+      pullRequestId,
+    });
+  }
   if (
     headSha &&
     repoRow &&
@@ -536,6 +602,18 @@ async function handlePush(tx: any, installation: { id: string; orgId: string }, 
       authorName: commit.author?.name ?? null,
       authoredAt: asDate(commit.timestamp),
       htmlUrl: commit.url ?? null,
+    });
+  }
+
+  const defaultBranch = String(repository.default_branch ?? "main");
+  const ref = typeof payload.ref === "string" ? payload.ref : "";
+  const afterSha = typeof payload.after === "string" ? payload.after : undefined;
+  if (ref === `refs/heads/${defaultBranch}` && afterSha && !/^0+$/.test(afterSha)) {
+    await enqueueCodeIndex(tx, {
+      orgId: installation.orgId,
+      repoId,
+      commitSha: afterSha,
+      trigger: "push",
     });
   }
   return { ok: true };

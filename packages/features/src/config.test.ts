@@ -26,7 +26,13 @@ describe("parseFeatureList", () => {
 
   it("supports all and none", () => {
     expect(parseFeatureList("none")).toEqual([]);
-    expect(parseFeatureList("all")).toEqual(["analytics", "timeline"]);
+    expect(parseFeatureList("all")).toEqual([
+      "analytics",
+      "timeline",
+      "code-index",
+      "map",
+      "impact",
+    ]);
   });
 
   it("rejects unknown ids", () => {
