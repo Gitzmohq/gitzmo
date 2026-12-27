@@ -3,6 +3,8 @@
  * Do not edit by hand. Re-run the features CLI to update.
  */
 
+import type { ComponentType } from "react";
+
 export const enabledFeatures = [
   "analytics",
   "timeline"
@@ -28,6 +30,17 @@ export type FeatureRepoTab = {
   pathSuffix: string;
 };
 
+export type OverviewWidgetProps = {
+  orgSlug: string;
+  data: unknown;
+};
+
+export type FeatureOverviewWidget = {
+  id: string;
+  label: string;
+  loadComponent: () => Promise<ComponentType<OverviewWidgetProps>>;
+};
+
 export const featureNav: readonly FeatureNavItem[] = [
   {
     "id": "analytics",
@@ -49,6 +62,28 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = [
     "label": "Analytics",
     "pathSuffix": "/analytics"
   }
+];
+
+const AnalyticsOverviewWidgetLoader = () => import("#/features/analytics/overview-widget");
+const TimelineOverviewWidgetLoader = () => import("#/features/timeline/overview-widget");
+
+export const overviewWidgets: readonly FeatureOverviewWidget[] = [
+  {
+    id: "analytics-snapshot",
+    label: "Analytics snapshot",
+    loadComponent: async () => {
+      const mod = await AnalyticsOverviewWidgetLoader();
+      return mod.AnalyticsOverviewWidget as ComponentType<OverviewWidgetProps>;
+    },
+  },
+  {
+    id: "recently-shipped",
+    label: "Recently shipped",
+    loadComponent: async () => {
+      const mod = await TimelineOverviewWidgetLoader();
+      return mod.TimelineOverviewWidget as ComponentType<OverviewWidgetProps>;
+    },
+  },
 ];
 
 export function isFeatureEnabled(id: string): boolean {

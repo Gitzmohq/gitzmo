@@ -1,28 +1,29 @@
 import { Panel } from "@gitzmo/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState, useTransition } from "react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { OverviewSkeleton } from "#/components/shell/route-skeletons";
-import { listInstallations, listRepos } from "#/lib/github.functions";
+import { OverviewCustomizePanel } from "#/features/org/overview-customize";
+import type { OverviewWidgetPreference } from "#/features/org/overview-layout";
+import {
+  CiHealthWidget,
+  FeatureOverviewSlot,
+  NeedsAttentionWidget,
+  QuickLinksWidget,
+  RecentAiReviewsWidget,
+  SetupChecklist,
+} from "#/features/org/overview-widgets";
+import { getOrgOverview, saveOverviewLayout } from "#/lib/overview.functions";
 
 export const Route = createFileRoute("/_app/$org/")({
   loader: async ({ context }) => {
     const orgId = context.organization.id as string;
     try {
-      const [installations, repos] = await Promise.all([
-        listInstallations({ data: { orgId } }),
-        listRepos({ data: { orgId } }),
-      ]);
-      return {
-        installationCount: installations.length,
-        repoCount: repos.length,
-        enabledCount: repos.filter((repo) => repo.enabled).length,
-        error: null as string | null,
-      };
+      const overview = await getOrgOverview({ data: { orgId } });
+      return { overview, error: null as string | null };
     } catch (error) {
       return {
-        installationCount: 0,
-        repoCount: 0,
-        enabledCount: 0,
+        overview: null,
         error: error instanceof Error ? error.message : "Unable to load overview",
       };
     }
@@ -35,73 +36,141 @@ export const Route = createFileRoute("/_app/$org/")({
 
 function OverviewPage() {
   const { organization } = Route.useRouteContext();
-  const data = Route.useLoaderData();
+  const loaded = Route.useLoaderData();
+  const [overview, setOverview] = useState(loaded.overview);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [saving, startSave] = useTransition();
+
+  const onSaveLayout = (widgets: OverviewWidgetPreference[]) => {
+    startSave(async () => {
+      const result = await saveOverviewLayout({
+        data: { orgId: organization.id, widgets },
+      });
+      setOverview((current) =>
+        current
+          ? {
+              ...current,
+              layout: result.layout,
+            }
+          : current,
+      );
+      setCustomizeOpen(false);
+    });
+  };
 
   return (
-    <div className="page">
+    <div className="page page-stack overview-page">
       <AppPageHeader
         title="Overview"
-        description={`Workspace dashboard for ${organization.name}.`}
+        description={`Daily command center for ${organization.name}.`}
         breadcrumbs={[
           { label: organization.name, to: "/$org", params: { org: organization.slug } },
           { label: "Overview" },
         ]}
+        actions={
+          overview ? (
+            <button
+              type="button"
+              className="sdk-button secondary"
+              onClick={() => setCustomizeOpen(true)}
+            >
+              Customize
+            </button>
+          ) : null
+        }
       />
 
-      {data.error ? (
+      {loaded.error ? (
         <p className="status-warn" role="alert">
-          {data.error}
+          {loaded.error}
         </p>
       ) : null}
 
-      <ul className="gz-stat-row">
-        <li>
-          <Panel className="gz-stat">
-            <p className="muted tiny">Installations</p>
-            <p className="gz-stat-value">{data.installationCount}</p>
-          </Panel>
-        </li>
-        <li>
-          <Panel className="gz-stat">
-            <p className="muted tiny">Repositories</p>
-            <p className="gz-stat-value">{data.repoCount}</p>
-          </Panel>
-        </li>
-        <li>
-          <Panel className="gz-stat">
-            <p className="muted tiny">Enabled</p>
-            <p className="gz-stat-value">{data.enabledCount}</p>
-          </Panel>
-        </li>
-      </ul>
+      {overview ? (
+        <>
+          <ul className="gz-stat-row gz-stat-row-4">
+            <li>
+              <Panel className="gz-stat">
+                <p className="muted tiny">Installations</p>
+                <p className="gz-stat-value">{overview.installationCount}</p>
+              </Panel>
+            </li>
+            <li>
+              <Panel className="gz-stat">
+                <p className="muted tiny">Repositories</p>
+                <p className="gz-stat-value">{overview.repoCount}</p>
+              </Panel>
+            </li>
+            <li>
+              <Panel className="gz-stat">
+                <p className="muted tiny">Enabled</p>
+                <p className="gz-stat-value">{overview.enabledCount}</p>
+              </Panel>
+            </li>
+            <li>
+              <Panel className="gz-stat">
+                <p className="muted tiny">Open PRs</p>
+                <p className="gz-stat-value">{overview.openPrCount}</p>
+              </Panel>
+            </li>
+          </ul>
 
-      <Panel className="settings-panel">
-        <h2>Quick links</h2>
-        <div className="button-row">
-          <Link
-            to="/$org/repos"
-            params={{ org: organization.slug }}
-            className="sdk-button secondary"
-          >
-            Browse repositories
-          </Link>
-          <Link
-            to="/$org/settings/connections"
-            params={{ org: organization.slug }}
-            search={{}}
-            className="sdk-button secondary"
-          >
-            Manage connections
-          </Link>
-          <Link
-            to="/$org/settings/members"
-            params={{ org: organization.slug }}
-            className="sdk-button secondary"
-          >
-            Invite members
-          </Link>
-        </div>
-      </Panel>
+          <SetupChecklist orgSlug={organization.slug} setup={overview.setup} />
+
+          <div className="overview-widget-stack">
+            {overview.layout
+              .filter((item) => item.visible)
+              .map((item) => {
+                switch (item.id) {
+                  case "needs-attention":
+                    return (
+                      <NeedsAttentionWidget
+                        key={item.id}
+                        orgSlug={organization.slug}
+                        items={overview.needsAttention}
+                      />
+                    );
+                  case "recent-ai-reviews":
+                    return (
+                      <RecentAiReviewsWidget
+                        key={item.id}
+                        orgSlug={organization.slug}
+                        items={overview.recentAiReviews}
+                      />
+                    );
+                  case "ci-health":
+                    return (
+                      <CiHealthWidget
+                        key={item.id}
+                        orgSlug={organization.slug}
+                        ciHealth={overview.ciHealth}
+                      />
+                    );
+                  case "quick-links":
+                    return <QuickLinksWidget key={item.id} orgSlug={organization.slug} />;
+                  default:
+                    return (
+                      <FeatureOverviewSlot
+                        key={item.id}
+                        widgetId={item.id}
+                        orgSlug={organization.slug}
+                        data={overview.featureData[item.id]}
+                      />
+                    );
+                }
+              })}
+          </div>
+
+          <OverviewCustomizePanel
+            open={customizeOpen}
+            catalog={overview.catalog}
+            layout={overview.layout}
+            saving={saving}
+            onClose={() => setCustomizeOpen(false)}
+            onSave={onSaveLayout}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

@@ -74,6 +74,10 @@ export function collectRepoTabs(enabled: readonly FeatureId[]) {
   return enabled.flatMap((id) => getFeature(id).repoTabs);
 }
 
+export function collectOverviewWidgets(enabled: readonly FeatureId[]) {
+  return enabled.flatMap((id) => getFeature(id).overviewWidgets);
+}
+
 export function collectPackages(enabled: readonly FeatureId[]): string[] {
   const packages: string[] = [];
   for (const id of enabled) {

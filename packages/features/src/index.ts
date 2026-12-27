@@ -27,6 +27,7 @@ export {
   assertAvailable,
   collectJobs,
   collectNav,
+  collectOverviewWidgets,
   collectPackages,
   collectRepoTabs,
   type ResolveResult,
