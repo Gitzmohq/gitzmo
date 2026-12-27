@@ -139,6 +139,21 @@ export async function backfillRepo(options: {
       .update(repo)
       .set({ syncStatus: "idle", lastSyncedAt: new Date(), updatedAt: new Date() })
       .where(eq(repo.id, repoRow.id));
+
+    try {
+      const { enqueueJobDeduped } = await import("@gitzmo/jobs");
+      await enqueueJobDeduped(options.db, {
+        name: "code.index",
+        orgId: options.orgId,
+        payload: {
+          orgId: options.orgId,
+          repoId: repoRow.id,
+          trigger: "sync",
+        },
+      });
+    } catch {
+      // Soft-fail when code-index jobs are unavailable.
+    }
   } catch (error) {
     await options.db
       .update(repo)

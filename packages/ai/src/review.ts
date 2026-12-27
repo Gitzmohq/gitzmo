@@ -51,6 +51,9 @@ export async function reviewDiffWithCredentials(
       input.baseRef || input.headRef
         ? `Branches: ${input.headRef ?? "?"} → ${input.baseRef ?? "?"}`
         : "",
+      input.blastRadiusSummary
+        ? `Blast radius context:\n${input.blastRadiusSummary.slice(0, 2000)}`
+        : "",
       `Diff chunk ${index + 1}/${chunks.length}:`,
       formatDiffChunk(chunk),
     ]

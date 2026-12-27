@@ -17,6 +17,8 @@ export type FeaturePackageName =
   | "@gitzmo/analytics"
   | "@gitzmo/timeline"
   | "@gitzmo/code-index"
+  | "@gitzmo/map"
+  | "@gitzmo/impact"
   | "@gitzmo/mcp";
 
 export type FeatureDefinition = {
@@ -136,33 +138,44 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     description: "Shared source indexer that feeds maps, impact, modularity, and city views.",
     dependsOn: [],
     packageName: "@gitzmo/code-index",
-    jobs: ["code.index", "code.impact", "code.backfill"],
+    jobs: ["code.index"],
     nav: [],
     repoTabs: [],
-    overviewWidgets: [],
-    available: false,
+    overviewWidgets: [
+      {
+        id: "code-health-snapshot",
+        label: "Code health snapshot",
+        moduleSpecifier: "#/features/code-index/overview-widget",
+        exportName: "CodeHealthOverviewWidget",
+        dataModuleSpecifier: "#/features/code-index/overview-widget.server",
+        dataLoaderExportName: "loadCodeHealthOverviewData",
+      },
+    ],
+    available: true,
   },
   {
     id: "map",
     label: "Dependency Map",
     description: "Interactive dependency and architecture map for a repository.",
     dependsOn: ["code-index"],
+    packageName: "@gitzmo/map",
     jobs: [],
     nav: [],
     repoTabs: [{ id: "map", label: "Map", pathSuffix: "/map" }],
     overviewWidgets: [],
-    available: false,
+    available: true,
   },
   {
     id: "impact",
     label: "PR Blast Radius",
     description: "Impact panel on pull requests showing reverse dependencies.",
     dependsOn: ["code-index"],
-    jobs: [],
+    packageName: "@gitzmo/impact",
+    jobs: ["code.impact"],
     nav: [],
     repoTabs: [],
     overviewWidgets: [],
-    available: false,
+    available: true,
   },
   {
     id: "modularity",

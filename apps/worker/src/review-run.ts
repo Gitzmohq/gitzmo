@@ -12,6 +12,7 @@ import {
   githubInstallation,
   orgAiSettings,
   pullRequest,
+  pullRequestImpact,
   repo,
   repoReviewSettings,
 } from "@gitzmo/db/schema";
@@ -240,6 +241,38 @@ export async function runReviewJob(options: {
       });
       const filtered = filterIgnoredFiles(files, settings.ignorePaths);
 
+      let blastRadiusSummary: string | undefined;
+      try {
+        const impactRows = await tx
+          .select()
+          .from(pullRequestImpact)
+          .where(
+            and(
+              forOrg(pullRequestImpact, payload.orgId),
+              eq(pullRequestImpact.pullRequestId, prRow.id),
+              eq(pullRequestImpact.headSha, payload.headSha),
+              eq(pullRequestImpact.status, "ready"),
+            ),
+          )
+          .limit(1);
+        const impact = impactRows[0];
+        const summary = impact?.summaryJson;
+        if (summary && typeof summary === "object" && summary !== null) {
+          const record = summary as { summary?: unknown; text?: unknown };
+          const text =
+            typeof record.text === "string"
+              ? record.text
+              : typeof record.summary === "string"
+                ? record.summary
+                : null;
+          if (text?.trim()) blastRadiusSummary = text.trim();
+        } else if (typeof summary === "string" && summary.trim()) {
+          blastRadiusSummary = summary.trim();
+        }
+      } catch {
+        // Impact is optional; reviews proceed without it.
+      }
+
       const result = await reviewDiffWithCredentials(
         {
           provider: aiRow.provider as AiProviderId,
@@ -257,10 +290,11 @@ export async function runReviewJob(options: {
             patch: f.patch,
             status: f.status,
           })),
+          ...(blastRadiusSummary ? { blastRadiusSummary } : {}),
         },
       );
 
-      // Never log apiKey / credentials — only counts and outcome.
+      // Never log apiKey / credentials, only counts and outcome.
       log.info("review completed", {
         orgId: payload.orgId,
         repoId: payload.repoId,

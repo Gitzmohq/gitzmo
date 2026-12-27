@@ -31,6 +31,18 @@ export function RepoTabs(props: { orgSlug: string; repoId: string; repoName: str
             </Link>
           );
         }
+        if (tab.id === "map") {
+          return (
+            <Link
+              key={tab.id}
+              to="/$org/repos/$repoId/map"
+              params={{ org: props.orgSlug, repoId: props.repoId }}
+              className={active ? "gz-repo-tab active" : "gz-repo-tab"}
+            >
+              {tab.label}
+            </Link>
+          );
+        }
         return (
           <span key={tab.id} className="gz-repo-tab">
             {tab.label}

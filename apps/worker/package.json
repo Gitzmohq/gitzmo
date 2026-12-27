@@ -13,10 +13,12 @@
   "dependencies": {
     "@gitzmo/ai": "workspace:*",
     "@gitzmo/analytics": "workspace:*",
+    "@gitzmo/code-index": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/github": "workspace:*",
+    "@gitzmo/impact": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",
     "drizzle-orm": "catalog:",

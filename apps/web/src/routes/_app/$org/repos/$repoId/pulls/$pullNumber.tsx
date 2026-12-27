@@ -5,25 +5,42 @@ import { PullDetailSkeleton } from "#/components/shell/route-skeletons";
 import { Badge } from "#/components/ui/badge";
 import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
 import { ReviewHistoryPanel } from "#/features/github/review-history-panel";
+import { BlastRadiusPanel, type PullImpactView } from "#/features/impact/blast-radius-panel";
+import { hasImpact } from "#/generated/features";
 import { getPullRequestDetail, listAiReviewRunsForPull } from "#/lib/ai.functions";
+import { getPullRequestImpact } from "#/lib/code.functions";
 
 export const Route = createFileRoute("/_app/$org/repos/$repoId/pulls/$pullNumber")({
   loader: async ({ context, params }) => {
     const orgId = context.organization.id as string;
     const pullNumber = Number(params.pullNumber);
     if (!Number.isFinite(pullNumber) || pullNumber < 1) {
-      return { detail: null, runs: [], error: "Invalid pull request number." };
+      return {
+        detail: null,
+        runs: [],
+        impact: null as PullImpactView,
+        error: "Invalid pull request number.",
+      };
     }
     try {
-      const [detail, runs] = await Promise.all([
+      const [detail, runs, impactResult] = await Promise.all([
         getPullRequestDetail({ data: { orgId, repoId: params.repoId, pullNumber } }),
         listAiReviewRunsForPull({ data: { orgId, repoId: params.repoId, pullNumber } }),
+        hasImpact
+          ? getPullRequestImpact({ data: { orgId, repoId: params.repoId, pullNumber } })
+          : Promise.resolve({ impact: null as PullImpactView }),
       ]);
-      return { detail, runs, error: null };
+      return {
+        detail,
+        runs,
+        impact: (impactResult.impact ?? null) as PullImpactView,
+        error: null,
+      };
     } catch (error) {
       return {
         detail: null,
         runs: [],
+        impact: null as PullImpactView,
         error: error instanceof Error ? error.message : "Failed to load pull request",
       };
     }
@@ -37,7 +54,7 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId/pulls/$pullNumber
 function PullRequestPage() {
   const { organization } = Route.useRouteContext();
   const params = Route.useParams();
-  const { detail, runs, error } = Route.useLoaderData();
+  const { detail, runs, impact, error } = Route.useLoaderData();
   const pr = detail?.pullRequest;
   const repo = detail?.repo;
 
@@ -91,6 +108,8 @@ function PullRequestPage() {
           </div>
         </Panel>
       ) : null}
+
+      {hasImpact ? <BlastRadiusPanel impact={impact} /> : null}
 
       <ReviewHistoryPanel runs={runs} error={error} />
     </div>

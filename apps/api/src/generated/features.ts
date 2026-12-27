@@ -5,7 +5,10 @@
 
 export const enabledFeatures = [
   "analytics",
-  "timeline"
+  "timeline",
+  "code-index",
+  "map",
+  "impact"
 ] as const;
 
 export function isFeatureEnabled(id: string): boolean {
@@ -14,4 +17,7 @@ export function isFeatureEnabled(id: string): boolean {
 
 export const hasAnalytics = true;
 export const hasTimeline = true;
+export const hasCodeIndex = true;
+export const hasMap = true;
+export const hasImpact = true;
 export const hasMcp = false;
