@@ -12,7 +12,9 @@ export const enabledFeatures = [
   "map",
   "impact",
   "modularity",
-  "city"
+  "city",
+  "explain",
+  "mcp"
 ] as const satisfies readonly string[];
 
 export type EnabledFeatureId = (typeof enabledFeatures)[number];
@@ -24,7 +26,9 @@ export const enabledFeaturePackages = [
   "@gitzmo/map",
   "@gitzmo/impact",
   "@gitzmo/modularity",
-  "@gitzmo/city"
+  "@gitzmo/city",
+  "@gitzmo/explain",
+  "@gitzmo/mcp"
 ] as const satisfies readonly string[];
 
 export type FeatureNavItem = {
@@ -131,3 +135,5 @@ export const hasMap = true;
 export const hasImpact = true;
 export const hasModularity = true;
 export const hasCity = true;
+export const hasExplain = true;
+export const hasMcp = true;

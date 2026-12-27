@@ -41,8 +41,18 @@ export const reviewDiffInputSchema = z.object({
       status: z.string().optional(),
     }),
   ),
-  /** Optional blast-radius summary from the impact module. */
+  /** Optional blast-radius summary from the impact module (legacy string form). */
   blastRadiusSummary: z.string().optional(),
+  /** Structured blast-radius context for AI review prompts. */
+  impactSummary: z
+    .object({
+      changedFiles: z.array(z.string()).optional(),
+      directDependents: z.array(z.string()).optional(),
+      hop2Dependents: z.array(z.string()).optional(),
+      newCycles: z.array(z.array(z.string())).optional(),
+      affectedTests: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 export type ReviewDiffInput = z.infer<typeof reviewDiffInputSchema>;

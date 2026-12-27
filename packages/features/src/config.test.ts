@@ -34,6 +34,8 @@ describe("parseFeatureList", () => {
       "impact",
       "modularity",
       "city",
+      "explain",
+      "mcp",
     ]);
   });
 

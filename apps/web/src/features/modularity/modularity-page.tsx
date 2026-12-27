@@ -3,6 +3,8 @@ import { buildModularityGraph, COMMUNITY_COLORS, colorForKey } from "@gitzmo/mod
 import { Panel } from "@gitzmo/ui";
 import { Focus, GitBranch, Maximize2, RefreshCw, RotateCcw, Search, Shield } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
+import type { ExplanationView } from "#/lib/explain.functions";
 import type { ModularitySnapshot } from "./preview-seed";
 
 const ModularityGraphCanvas = lazy(() =>
@@ -11,6 +13,7 @@ const ModularityGraphCanvas = lazy(() =>
 
 export type RepoModularityPageProps = {
   orgSlug: string;
+  orgId?: string;
   repoId: string;
   repoFullName: string;
   snapshot: ModularitySnapshot | null;
@@ -20,6 +23,9 @@ export type RepoModularityPageProps = {
   onReindex: () => void;
   reindexPending: boolean;
   initialSelectedPath?: string | null;
+  explainEnabled?: boolean;
+  previewExplanation?: ExplanationView | null;
+  previewTokenUsage?: { used: number; limit: number } | null;
 };
 
 function githubPermalink(fullName: string, commitSha: string, path: string) {
@@ -362,8 +368,34 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
                     Open on GitHub
                   </a>
                 ) : null}
+                {(props.explainEnabled ?? true) ? (
+                  <ExplainScopeControls
+                    embedded
+                    enabled={props.explainEnabled ?? true}
+                    orgId={props.orgId}
+                    repoId={props.repoId}
+                    scopeType="file"
+                    scopePath={selected.path}
+                    scopeLabel={selected.path}
+                    previewExplanation={props.previewExplanation}
+                    previewTokenUsage={props.previewTokenUsage}
+                  />
+                ) : null}
               </div>
             )}
+            {!selected && (props.explainEnabled ?? true) ? (
+              <ExplainScopeControls
+                embedded
+                enabled={props.explainEnabled ?? true}
+                orgId={props.orgId}
+                repoId={props.repoId}
+                scopeType="architecture"
+                scopePath=""
+                scopeLabel={`${props.repoFullName} architecture`}
+                previewExplanation={props.previewExplanation}
+                previewTokenUsage={props.previewTokenUsage}
+              />
+            ) : null}
           </Panel>
         </aside>
       </div>

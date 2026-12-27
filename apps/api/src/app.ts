@@ -1,8 +1,9 @@
 import { getServerTime, productName } from "@gitzmo/core";
 import { createDb } from "@gitzmo/db";
-import { readTools } from "@gitzmo/mcp";
+import { handleMcpRequest, readTools } from "@gitzmo/mcp";
 import { createConsoleLogger } from "@gitzmo/observability";
 import { Hono } from "hono";
+import { hasMcp } from "./generated/features";
 import { createGithubWebhookHandler } from "./webhooks/github";
 
 const log = createConsoleLogger("api");
@@ -58,7 +59,15 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
     });
   }
 
-  app.all("/mcp", (c) => c.json({ error: "MCP handler not wired in this scaffold" }, 501));
+  app.all("/mcp", async (c) => {
+    if (!hasMcp) {
+      return c.json({ error: "MCP feature is disabled" }, 501);
+    }
+    if (!db) {
+      return c.json({ error: "database not configured" }, 503);
+    }
+    return handleMcpRequest({ db, request: c.req.raw });
+  });
 
   return { app, db };
 }

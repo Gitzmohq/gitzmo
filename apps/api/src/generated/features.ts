@@ -10,7 +10,9 @@ export const enabledFeatures = [
   "map",
   "impact",
   "modularity",
-  "city"
+  "city",
+  "explain",
+  "mcp"
 ] as const;
 
 export function isFeatureEnabled(id: string): boolean {
@@ -24,4 +26,5 @@ export const hasMap = true;
 export const hasImpact = true;
 export const hasModularity = true;
 export const hasCity = true;
-export const hasMcp = false;
+export const hasExplain = true;
+export const hasMcp = true;

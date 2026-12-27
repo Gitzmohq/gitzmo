@@ -1,7 +1,7 @@
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import { RepoCityPage } from "#/features/city/city-page";
-import { hasCity } from "#/generated/features";
+import { hasCity, hasExplain } from "#/generated/features";
 import { getRepoCodeCity, triggerCodeReindex } from "#/lib/code.functions";
 
 const repoLayoutRoute = getRouteApi("/_app/$org/repos/$repoId");
@@ -40,6 +40,7 @@ function RepoCityRoute() {
   return (
     <RepoCityPage
       orgSlug={organization.slug}
+      orgId={organization.id}
       repoId={repo?.id ?? local.repo.id}
       repoFullName={local.repo.fullName}
       snapshots={local.snapshots}
@@ -48,6 +49,7 @@ function RepoCityRoute() {
       onReindex={onReindex}
       reindexPending={pending}
       initialSnapshotId={local.snapshots.at(-1)?.id}
+      explainEnabled={hasExplain}
     />
   );
 }

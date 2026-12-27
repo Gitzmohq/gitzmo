@@ -18,6 +18,7 @@
     "@gitzmo/crypto": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/github": "workspace:*",
+    "@gitzmo/explain": "workspace:*",
     "@gitzmo/impact": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",

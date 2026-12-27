@@ -242,6 +242,15 @@ export async function runReviewJob(options: {
       const filtered = filterIgnoredFiles(files, settings.ignorePaths);
 
       let blastRadiusSummary: string | undefined;
+      let impactSummary:
+        | {
+            changedFiles?: string[];
+            directDependents?: string[];
+            hop2Dependents?: string[];
+            newCycles?: string[][];
+            affectedTests?: string[];
+          }
+        | undefined;
       try {
         const impactRows = await tx
           .select()
@@ -269,6 +278,38 @@ export async function runReviewJob(options: {
         } else if (typeof summary === "string" && summary.trim()) {
           blastRadiusSummary = summary.trim();
         }
+
+        const affected = impact?.affectedFilesJson as
+          | { hop1?: unknown; hop2?: unknown }
+          | null
+          | undefined;
+        const hop1 = Array.isArray(affected?.hop1)
+          ? affected.hop1.filter((item): item is string => typeof item === "string")
+          : [];
+        const hop2 = Array.isArray(affected?.hop2)
+          ? affected.hop2.filter((item): item is string => typeof item === "string")
+          : [];
+        const newCycles = Array.isArray(impact?.newCyclesJson)
+          ? (impact.newCyclesJson as unknown[]).filter(
+              (cycle): cycle is string[] =>
+                Array.isArray(cycle) && cycle.every((item) => typeof item === "string"),
+            )
+          : [];
+        const affectedTests = Array.isArray(impact?.affectedTestsJson)
+          ? (impact.affectedTestsJson as unknown[]).filter(
+              (item): item is string => typeof item === "string",
+            )
+          : [];
+        const changedFiles = filtered.map((file) => file.path);
+        if (hop1.length || hop2.length || newCycles.length || affectedTests.length) {
+          impactSummary = {
+            changedFiles,
+            directDependents: hop1,
+            hop2Dependents: hop2,
+            newCycles,
+            affectedTests,
+          };
+        }
       } catch {
         // Impact is optional; reviews proceed without it.
       }
@@ -291,6 +332,7 @@ export async function runReviewJob(options: {
             status: f.status,
           })),
           ...(blastRadiusSummary ? { blastRadiusSummary } : {}),
+          ...(impactSummary ? { impactSummary } : {}),
         },
       );
 

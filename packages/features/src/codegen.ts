@@ -144,6 +144,8 @@ export const hasMap = ${enabled.includes("map")};
 export const hasImpact = ${enabled.includes("impact")};
 export const hasModularity = ${enabled.includes("modularity")};
 export const hasCity = ${enabled.includes("city")};
+export const hasExplain = ${enabled.includes("explain")};
+export const hasMcp = ${enabled.includes("mcp")};
 `;
 }
 
@@ -202,6 +204,7 @@ export const hasMap = ${enabled.includes("map")};
 export const hasImpact = ${enabled.includes("impact")};
 export const hasModularity = ${enabled.includes("modularity")};
 export const hasCity = ${enabled.includes("city")};
+export const hasExplain = ${enabled.includes("explain")};
 export const hasMcp = ${enabled.includes("mcp")};
 `;
 }
@@ -212,6 +215,7 @@ function renderWorkerRegistry(resolved: ResolveResult): string {
   const analytics = enabled.includes("analytics");
   const codeIndex = enabled.includes("code-index");
   const impact = enabled.includes("impact");
+  const explain = enabled.includes("explain");
 
   return `${GENERATED_BANNER}
 export const enabledFeatures = ${JSON.stringify(enabled, null, 2)} as const;
@@ -229,6 +233,7 @@ export function isFeatureJob(name: string): boolean {
 export const hasAnalytics = ${analytics};
 export const hasCodeIndex = ${codeIndex};
 export const hasImpact = ${impact};
+export const hasExplain = ${explain};
 
 export async function loadAnalyticsHandlers(): Promise<
   typeof import("@gitzmo/analytics/jobs") | null
@@ -246,6 +251,12 @@ export async function loadImpactHandlers(): Promise<
   typeof import("@gitzmo/impact/jobs") | null
 > {
 ${impact ? `  return import("@gitzmo/impact/jobs");` : `  return null;`}
+}
+
+export async function loadExplainHandlers(): Promise<
+  typeof import("@gitzmo/explain/jobs") | null
+> {
+${explain ? `  return import("@gitzmo/explain/jobs");` : `  return null;`}
 }
 `;
 }

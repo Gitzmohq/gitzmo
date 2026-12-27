@@ -10,12 +10,15 @@ import {
 import { Panel } from "@gitzmo/ui";
 import { Building2, Camera, RefreshCw, RotateCcw, Shield } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
+import type { ExplanationView } from "#/lib/explain.functions";
 import type { CityCameraPreset } from "./city-scene";
 
 const CityScene = lazy(() => import("./city-scene").then((mod) => ({ default: mod.CityScene })));
 
 export type RepoCityPageProps = {
   orgSlug: string;
+  orgId?: string;
   repoId: string;
   repoFullName: string;
   snapshots: CitySnapshotMeta[];
@@ -25,6 +28,9 @@ export type RepoCityPageProps = {
   reindexPending: boolean;
   initialSnapshotId?: string;
   initialSelectedPath?: string | null;
+  explainEnabled?: boolean;
+  previewExplanation?: ExplanationView | null;
+  previewTokenUsage?: { used: number; limit: number } | null;
 };
 
 function githubPermalink(fullName: string, commitSha: string, path: string) {
@@ -336,8 +342,34 @@ export function RepoCityPage(props: RepoCityPageProps) {
                     Open on GitHub
                   </a>
                 ) : null}
+                {(props.explainEnabled ?? true) ? (
+                  <ExplainScopeControls
+                    embedded
+                    enabled={props.explainEnabled ?? true}
+                    orgId={props.orgId}
+                    repoId={props.repoId}
+                    scopeType="file"
+                    scopePath={selected.path}
+                    scopeLabel={selected.path}
+                    previewExplanation={props.previewExplanation}
+                    previewTokenUsage={props.previewTokenUsage}
+                  />
+                ) : null}
               </div>
             )}
+            {!selected && (props.explainEnabled ?? true) ? (
+              <ExplainScopeControls
+                embedded
+                enabled={props.explainEnabled ?? true}
+                orgId={props.orgId}
+                repoId={props.repoId}
+                scopeType="architecture"
+                scopePath=""
+                scopeLabel={`${props.repoFullName} architecture`}
+                previewExplanation={props.previewExplanation}
+                previewTokenUsage={props.previewTokenUsage}
+              />
+            ) : null}
           </Panel>
         </aside>
       </div>
