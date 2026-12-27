@@ -44,9 +44,7 @@ function formatImpactContext(input: ReviewDiffInput): string {
       parts.push(`Changed files: ${impact.changedFiles.slice(0, 20).join(", ")}.`);
     }
     if (impact.directDependents?.length) {
-      parts.push(
-        `Direct dependents: ${impact.directDependents.slice(0, 12).join(", ")}.`,
-      );
+      parts.push(`Direct dependents: ${impact.directDependents.slice(0, 12).join(", ")}.`);
     }
     if (impact.hop2Dependents?.length) {
       parts.push(`2-hop dependents: ${impact.hop2Dependents.slice(0, 12).join(", ")}.`);

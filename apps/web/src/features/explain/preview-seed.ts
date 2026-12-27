@@ -8,24 +8,22 @@ export const previewArchitectureExplanation: ExplanationView = {
   summary:
     "Acme Platform is a modular monorepo: web and API apps sit on shared packages for indexing, maps, and AI reviews.",
   details: {
-    purpose:
-      "Provide an internal developer platform for reviewing pull requests with architecture-aware context.",
+    purpose: "Internal developer platform for architecture-aware pull request reviews.",
     responsibilities: [
-      "Index repository structure into snapshots and dependency edges.",
-      "Render map, modularity, and city views from the same index.",
-      "Run BYOK AI reviews that include blast-radius context when available.",
+      "Index repos into snapshots and dependency edges.",
+      "Render map, modularity, and city views from one index.",
+      "Run BYOK AI reviews with blast-radius context when available.",
     ],
     dataFlow:
-      "GitHub webhooks enqueue index and impact jobs. The worker writes code_snapshot metrics. Web loaders read those rows under org RLS and render visualizations. Explain jobs call the org BYOK model and cache results in code_explanation.",
+      "Webhooks enqueue index jobs. The worker writes metrics under org RLS. Explain jobs call the org BYOK model and cache results in code_explanation.",
     entryPoints: [
-      "apps/web/src/routes/_app/$org/repos/$repoId/map.tsx",
+      "apps/web/.../map.tsx",
       "apps/worker/src/index.ts",
       "packages/code-index/src/jobs.ts",
     ],
     caveats: [
-      "Explanations are generated only on explicit user action.",
-      "Large folders truncate source snippets and prefer high fan-in hubs.",
-      "Secret-like strings are redacted before model calls.",
+      "Explanations run only on explicit user action.",
+      "Large folders truncate snippets toward high fan-in hubs.",
     ],
   },
   mermaidDiagram: `flowchart TB

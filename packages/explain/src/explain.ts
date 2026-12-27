@@ -1,10 +1,10 @@
-import { type OrgAiCredentials, createLanguageModel } from "@gitzmo/ai";
+import { createLanguageModel, type OrgAiCredentials } from "@gitzmo/ai";
 import { generateObject } from "ai";
 import { z } from "zod";
 import type { ExplainScopeType } from "./constants";
+import type { ExplainContentEdge, ExplainContentFile } from "./hash";
 import { validateMermaidDiagram } from "./mermaid";
 import { buildExplainSystemPrompt, buildExplainUserPrompt } from "./prompt";
-import type { ExplainContentEdge, ExplainContentFile } from "./hash";
 
 export const explanationDetailsSchema = z.object({
   purpose: z.string(),
@@ -63,9 +63,7 @@ export async function generateExplanation(
   });
 
   const mermaid =
-    input.scopeType === "architecture"
-      ? validateMermaidDiagram(object.mermaidDiagram)
-      : null;
+    input.scopeType === "architecture" ? validateMermaidDiagram(object.mermaidDiagram) : null;
 
   return {
     summary: object.summary.trim(),

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  extractBearerOrApiKey,
-  generateOrgApiKey,
-  hashApiKey,
-  parseApiKeyMetadata,
-} from "./keys";
+import { extractBearerOrApiKey, generateOrgApiKey, hashApiKey, parseApiKeyMetadata } from "./keys";
 
 describe("api key helpers", () => {
   it("hashes deterministically and generates prefixed keys", () => {
@@ -24,9 +19,7 @@ describe("api key helpers", () => {
   });
 
   it("extracts bearer and x-api-key headers", () => {
-    const bearer = extractBearerOrApiKey(
-      new Headers({ authorization: "Bearer secret-key" }),
-    );
+    const bearer = extractBearerOrApiKey(new Headers({ authorization: "Bearer secret-key" }));
     expect(bearer).toBe("secret-key");
     const xKey = extractBearerOrApiKey(new Headers({ "x-api-key": "from-header" }));
     expect(xKey).toBe("from-header");

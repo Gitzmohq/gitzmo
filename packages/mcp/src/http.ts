@@ -1,5 +1,5 @@
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Database } from "@gitzmo/db";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { authenticateApiKey, extractBearerOrApiKey } from "./keys";
 import { createGitzmoMcpServer } from "./server";
 

@@ -31,6 +31,14 @@ export type McpSettingsPanelProps = {
   onRevoke?: (keyId: string) => Promise<void>;
 };
 
+/** Prefer the key start snippet; avoid doubling prefix when start already includes it. */
+export function formatApiKeyPreview(key: Pick<McpApiKeyRow, "start" | "prefix">): string {
+  const start = (key.start || "").trim();
+  if (start) return `${start}…`;
+  const prefix = (key.prefix || "gz_").trim();
+  return `${prefix}…`;
+}
+
 function CopyButton(props: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -55,9 +63,7 @@ export function McpSettingsPanel(props: McpSettingsPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [keys, setKeys] = useState(props.keys);
-  const [activeSnippet, setActiveSnippet] = useState<"cursor" | "claudeCode" | "codex">(
-    "cursor",
-  );
+  const [activeSnippet, setActiveSnippet] = useState<"cursor" | "claudeCode" | "codex">("cursor");
 
   const snippet = props.snippets[activeSnippet];
   const visibleKeys = useMemo(
@@ -116,9 +122,7 @@ export function McpSettingsPanel(props: McpSettingsPanelProps) {
 
         {revealedKey ? (
           <div className="gz-mcp-revealed">
-            <p>
-              Copy this key now. It is shown only once and cannot be retrieved again.
-            </p>
+            <p>Copy this key now. It is shown only once and cannot be retrieved again.</p>
             <code className="gz-mcp-raw-key">{revealedKey}</code>
             <CopyButton value={revealedKey} label="Copy key" />
           </div>
@@ -135,7 +139,7 @@ export function McpSettingsPanel(props: McpSettingsPanelProps) {
                   <div>
                     <strong>{key.name || "Untitled key"}</strong>
                     <p className="muted">
-                      {key.start || key.prefix || "gz_"}… · created{" "}
+                      {formatApiKeyPreview(key)} · created{" "}
                       {new Date(key.createdAt).toLocaleString()}
                     </p>
                   </div>
@@ -186,8 +190,8 @@ export function McpSettingsPanel(props: McpSettingsPanelProps) {
           ))}
         </div>
         <p className="muted">
-          Paste into <code>{snippet.filename}</code>. Replace{" "}
-          <code>YOUR_GITZMO_API_KEY</code> with a key created above.
+          Paste into <code>{snippet.filename}</code>. Replace <code>YOUR_GITZMO_API_KEY</code> with
+          a key created above.
         </p>
         <pre className="gz-mcp-snippet">{snippet.content}</pre>
         <CopyButton value={snippet.content} label="Copy snippet" />

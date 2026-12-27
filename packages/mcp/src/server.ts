@@ -1,6 +1,6 @@
+import type { Database } from "@gitzmo/db";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Database } from "@gitzmo/db";
 import {
   getBlastRadius,
   getCodeHotspots,
@@ -62,9 +62,7 @@ export function createGitzmoMcpServer(options: CreateMcpServerOptions): McpServe
     "Top files ranked by complexity, churn, LOC, fan-in, or knowledge-silo risk.",
     {
       repoId: z.string().min(1),
-      rankBy: z
-        .enum(["complexity", "churn", "loc", "fan_in", "knowledge_silo"])
-        .optional(),
+      rankBy: z.enum(["complexity", "churn", "loc", "fan_in", "knowledge_silo"]).optional(),
       limit: z.number().int().positive().max(100).optional(),
     },
     async (args) => getCodeHotspots(ctx, args),

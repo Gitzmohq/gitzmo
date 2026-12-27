@@ -1,11 +1,7 @@
-import {
-  DEFAULT_IGNORE_PATHS,
-  type AiProviderId,
-  isAiProviderId,
-} from "@gitzmo/ai";
+import { type AiProviderId, DEFAULT_IGNORE_PATHS, isAiProviderId } from "@gitzmo/ai";
 import { createId } from "@gitzmo/core";
 import { decryptString, type KeyEncryptionKey, parseEncryptedBlob } from "@gitzmo/crypto";
-import { forOrg, type Database, withOrgRls } from "@gitzmo/db";
+import { type Database, forOrg, withOrgRls } from "@gitzmo/db";
 import {
   codeDependency,
   codeExplanation,
@@ -16,11 +12,7 @@ import {
   repo,
   repoReviewSettings,
 } from "@gitzmo/db/schema";
-import {
-  createInstallationOctokit,
-  type GitHubAppConfig,
-  settingsFromRow,
-} from "@gitzmo/github";
+import { createInstallationOctokit, type GitHubAppConfig, settingsFromRow } from "@gitzmo/github";
 import { codeExplainPayloadSchema } from "@gitzmo/jobs";
 import { buildArchitectureMermaid } from "@gitzmo/map";
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
@@ -185,10 +177,7 @@ export async function runCodeExplainJob(options: ExplainJobContext) {
         })
         .from(codeFileMetric)
         .where(
-          and(
-            forOrg(codeFileMetric, payload.orgId),
-            eq(codeFileMetric.snapshotId, snapshot.id),
-          ),
+          and(forOrg(codeFileMetric, payload.orgId), eq(codeFileMetric.snapshotId, snapshot.id)),
         ),
       tx
         .select({
@@ -197,19 +186,11 @@ export async function runCodeExplainJob(options: ExplainJobContext) {
         })
         .from(codeDependency)
         .where(
-          and(
-            forOrg(codeDependency, payload.orgId),
-            eq(codeDependency.snapshotId, snapshot.id),
-          ),
+          and(forOrg(codeDependency, payload.orgId), eq(codeDependency.snapshotId, snapshot.id)),
         ),
     ]);
 
-    const scopedFiles = selectFilesForScope(
-      metricRows,
-      payload.scopeType,
-      scopePath,
-      ignorePaths,
-    );
+    const scopedFiles = selectFilesForScope(metricRows, payload.scopeType, scopePath, ignorePaths);
     const pathSet = new Set(scopedFiles.map((file) => file.path));
     const scopedEdges = selectEdgesForScope(
       dependencyRows

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertWithinTokenBudget, ExplainBudgetExceededError, readExplainDailyTokenLimit } from "./budget";
+import {
+  assertWithinTokenBudget,
+  ExplainBudgetExceededError,
+  readExplainDailyTokenLimit,
+} from "./budget";
 import { EXPLAIN_PROMPT_VERSION } from "./constants";
 import { cacheKeyParts, hashExplainContent } from "./hash";
 import { validateMermaidDiagram } from "./mermaid";

@@ -208,8 +208,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
   {
     id: "explain",
     label: "AI Explanations",
-    description:
-      "BYOK plain-English codebase explanations and PR impact review context.",
+    description: "BYOK plain-English codebase explanations and PR impact review context.",
     dependsOn: ["code-index"],
     packageName: "@gitzmo/explain",
     jobs: ["code.explain"],
@@ -221,8 +220,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
   {
     id: "mcp",
     label: "MCP Server",
-    description:
-      "Authenticated Streamable HTTP MCP tools and org-scoped API key management.",
+    description: "Authenticated Streamable HTTP MCP tools and org-scoped API key management.",
     dependsOn: [],
     packageName: "@gitzmo/mcp",
     jobs: [],

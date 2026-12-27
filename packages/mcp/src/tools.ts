@@ -1,5 +1,5 @@
 import { summarizeLatency } from "@gitzmo/analytics";
-import { forOrg, type Database, withOrgRls } from "@gitzmo/db";
+import { type Database, forOrg, withOrgRls } from "@gitzmo/db";
 import {
   analyticsDaily,
   codeCoupling,
@@ -81,10 +81,7 @@ export async function listRepos(ctx: McpToolContext) {
   });
 }
 
-export async function getRepoArchitecture(
-  ctx: McpToolContext,
-  input: { repoId: string },
-) {
+export async function getRepoArchitecture(ctx: McpToolContext, input: { repoId: string }) {
   return withOrgRls(ctx.db, ctx.orgId, async (tx) => {
     const snapshots = await tx
       .select()
@@ -115,18 +112,14 @@ export async function getRepoArchitecture(
           cyclomaticComplexity: codeFileMetric.cyclomaticComplexity,
         })
         .from(codeFileMetric)
-        .where(
-          and(forOrg(codeFileMetric, ctx.orgId), eq(codeFileMetric.snapshotId, snapshot.id)),
-        ),
+        .where(and(forOrg(codeFileMetric, ctx.orgId), eq(codeFileMetric.snapshotId, snapshot.id))),
       tx
         .select({
           sourcePath: codeDependency.sourcePath,
           targetPath: codeDependency.targetPath,
         })
         .from(codeDependency)
-        .where(
-          and(forOrg(codeDependency, ctx.orgId), eq(codeDependency.snapshotId, snapshot.id)),
-        ),
+        .where(and(forOrg(codeDependency, ctx.orgId), eq(codeDependency.snapshotId, snapshot.id))),
       tx
         .select()
         .from(codeExplanation)
@@ -156,10 +149,7 @@ export async function getRepoArchitecture(
     }
 
     const topFiles = [...files]
-      .sort(
-        (a, b) =>
-          (b.fanIn ?? 0) + (b.fanOut ?? 0) - ((a.fanIn ?? 0) + (a.fanOut ?? 0)),
-      )
+      .sort((a, b) => (b.fanIn ?? 0) + (b.fanOut ?? 0) - ((a.fanIn ?? 0) + (a.fanOut ?? 0)))
       .slice(0, 20);
 
     return jsonResult({
@@ -335,12 +325,7 @@ export async function getBlastRadius(
       const files = await tx
         .select({ path: pullRequestFile.path })
         .from(pullRequestFile)
-        .where(
-          and(
-            forOrg(pullRequestFile, ctx.orgId),
-            eq(pullRequestFile.pullRequestId, pr.id),
-          ),
-        );
+        .where(and(forOrg(pullRequestFile, ctx.orgId), eq(pullRequestFile.pullRequestId, pr.id)));
       input = {
         ...input,
         paths: files.map((file) => file.path),
@@ -376,9 +361,7 @@ export async function getBlastRadius(
         typeOnly: codeDependency.typeOnly,
       })
       .from(codeDependency)
-      .where(
-        and(forOrg(codeDependency, ctx.orgId), eq(codeDependency.snapshotId, snapshot.id)),
-      );
+      .where(and(forOrg(codeDependency, ctx.orgId), eq(codeDependency.snapshotId, snapshot.id)));
 
     const result = computeBlastRadius({
       changedPaths: paths,
@@ -444,9 +427,7 @@ export async function getCodeHotspots(
         fanOut: codeFileMetric.fanOut,
       })
       .from(codeFileMetric)
-      .where(
-        and(forOrg(codeFileMetric, ctx.orgId), eq(codeFileMetric.snapshotId, snapshot.id)),
-      );
+      .where(and(forOrg(codeFileMetric, ctx.orgId), eq(codeFileMetric.snapshotId, snapshot.id)));
 
     const scored = files
       .map((file) => {
@@ -490,10 +471,7 @@ export async function getReviewAnalytics(
           eq(pullRequestMetric.repoId, input.repoId),
           sql`${pullRequestMetric.readyAt} >= ${since}`,
         )
-      : and(
-          forOrg(pullRequestMetric, ctx.orgId),
-          sql`${pullRequestMetric.readyAt} >= ${since}`,
-        );
+      : and(forOrg(pullRequestMetric, ctx.orgId), sql`${pullRequestMetric.readyAt} >= ${since}`);
 
     const metrics = await tx.select().from(pullRequestMetric).where(metricFilter);
 

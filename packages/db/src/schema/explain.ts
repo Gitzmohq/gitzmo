@@ -1,12 +1,4 @@
-import {
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 import { codeSnapshot } from "./code-index";
 import { repo } from "./github";
@@ -56,11 +48,7 @@ export const codeExplanation = pgTable(
       table.modelId,
       table.promptVersion,
     ),
-    index("code_explanation_org_repo_status_idx").on(
-      table.orgId,
-      table.repoId,
-      table.status,
-    ),
+    index("code_explanation_org_repo_status_idx").on(table.orgId, table.repoId, table.status),
     index("code_explanation_org_created_idx").on(table.orgId, table.createdAt),
   ],
 );

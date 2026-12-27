@@ -1,7 +1,8 @@
+export { type HandleMcpRequestOptions, handleMcpRequest } from "./http";
 export {
+  API_KEY_PREFIX,
   type AuthenticatedApiKey,
   authenticateApiKey,
-  API_KEY_PREFIX,
   createOrgApiKey,
   extractBearerOrApiKey,
   generateOrgApiKey,
@@ -12,8 +13,7 @@ export {
   parseApiKeyMetadata,
   revokeOrgApiKey,
 } from "./keys";
-export { handleMcpRequest, type HandleMcpRequestOptions } from "./http";
-export { createGitzmoMcpServer, type CreateMcpServerOptions } from "./server";
+export { type CreateMcpServerOptions, createGitzmoMcpServer } from "./server";
 export { mcpSetupSnippets } from "./snippets";
 export {
   getBlastRadius,
@@ -28,9 +28,6 @@ export {
 } from "./tools";
 
 /** @deprecated Prefer authorize checks in tool handlers; kept for /v1/meta compatibility. */
-export function canUseReadTool(principal: {
-  orgId: string;
-  roles?: string[];
-}): boolean {
+export function canUseReadTool(principal: { orgId: string; roles?: string[] }): boolean {
   return Boolean(principal.orgId);
 }

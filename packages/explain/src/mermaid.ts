@@ -3,12 +3,7 @@
  * Rejects obviously unsafe / invalid diagrams before persistence.
  */
 
-const FORBIDDEN = [
-  /<script/i,
-  /javascript:/i,
-  /on\w+\s*=/i,
-  /&#/,
-];
+const FORBIDDEN = [/<script/i, /javascript:/i, /on\w+\s*=/i, /&#/];
 
 export function validateMermaidDiagram(source: string | null | undefined): string | null {
   if (!source?.trim()) return null;

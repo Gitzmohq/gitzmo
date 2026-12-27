@@ -291,7 +291,9 @@ export function RepoCityPage(props: RepoCityPageProps) {
             ) : (
               <div className="gz-map-detail-stack">
                 <div className="gz-map-inspector-head">
-                  <p className="gz-map-inspector-path">{selected.path}</p>
+                  <p className="gz-map-inspector-path" title={selected.path}>
+                    {selected.path}
+                  </p>
                   <span className="gz-map-pill">
                     {selected.language ?? "file"} · {selected.directory || "/"}
                   </span>
@@ -345,6 +347,7 @@ export function RepoCityPage(props: RepoCityPageProps) {
                 {(props.explainEnabled ?? true) ? (
                   <ExplainScopeControls
                     embedded
+                    hideScopeLabel
                     enabled={props.explainEnabled ?? true}
                     orgId={props.orgId}
                     repoId={props.repoId}

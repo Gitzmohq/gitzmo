@@ -3,11 +3,7 @@ import { AppPageHeader } from "#/components/shell/app-page-header";
 import { SettingsPageSkeleton } from "#/components/shell/route-skeletons";
 import { McpSettingsPanel } from "#/features/mcp/mcp-settings-panel";
 import { hasMcp } from "#/generated/features";
-import {
-  createMcpApiKey,
-  getMcpSettings,
-  revokeMcpApiKey,
-} from "#/lib/mcp.functions";
+import { createMcpApiKey, getMcpSettings, revokeMcpApiKey } from "#/lib/mcp.functions";
 
 export const Route = createFileRoute("/_app/$org/settings/mcp")({
   beforeLoad: () => {

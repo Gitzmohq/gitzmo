@@ -18,7 +18,8 @@ const SECRET_PATTERNS: Array<{ name: string; regex: RegExp }> = [
   },
   {
     name: "private_key_block",
-    regex: /-----BEGIN(?: RSA| OPENSSH| EC)? PRIVATE KEY-----[\s\S]*?-----END(?: RSA| OPENSSH| EC)? PRIVATE KEY-----/g,
+    regex:
+      /-----BEGIN(?: RSA| OPENSSH| EC)? PRIVATE KEY-----[\s\S]*?-----END(?: RSA| OPENSSH| EC)? PRIVATE KEY-----/g,
   },
   {
     name: "generic_api_key_assignment",

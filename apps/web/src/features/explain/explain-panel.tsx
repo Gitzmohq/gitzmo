@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { Sparkles } from "lucide-react";
 import type { ExplanationView } from "#/lib/explain.functions";
+import { ExplainMermaidBlock } from "./explain-mermaid";
 
 export type ExplainPanelProps = {
   title?: string;
@@ -13,17 +14,35 @@ export type ExplainPanelProps = {
   onRegenerate?: () => void;
   /** When true, render without an outer Panel (for embedding in drawers). */
   embedded?: boolean;
+  /** Hide the scope path line when the parent drawer already shows it. */
+  hideScopeLabel?: boolean;
 };
 
-function DetailList(props: { label: string; items: string[] | undefined }) {
+function looksLikePath(value: string) {
+  if (value.includes("/")) return true;
+  // File-like tokens only (avoid prose ending in a period).
+  return /^[\w.@+-]+\.[a-z0-9]{1,10}$/i.test(value.trim());
+}
+
+function DetailList(props: {
+  label: string;
+  items: string[] | undefined;
+  /** Truncate long paths instead of wrapping mid-token. */
+  pathItems?: boolean;
+}) {
   if (!props.items?.length) return null;
   return (
     <div className="gz-explain-section">
       <h4>{props.label}</h4>
       <ul>
-        {props.items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
+        {props.items.map((item) => {
+          const asPath = props.pathItems || looksLikePath(item);
+          return (
+            <li key={item} title={asPath ? item : undefined}>
+              {asPath ? <span className="gz-explain-path-text">{item}</span> : item}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -44,9 +63,11 @@ export function ExplainPanel(props: ExplainPanelProps) {
             <Sparkles size={14} aria-hidden />
             Plain-English explanation
           </p>
-          <p className="gz-explain-scope" title={props.scopeLabel}>
-            {props.scopeLabel}
-          </p>
+          {!props.hideScopeLabel ? (
+            <p className="gz-explain-scope" title={props.scopeLabel}>
+              {props.scopeLabel}
+            </p>
+          ) : null}
         </div>
         <div className="gz-explain-actions">
           {isReady ? (
@@ -96,6 +117,12 @@ export function ExplainPanel(props: ExplainPanelProps) {
       {isReady && explanation ? (
         <div className="gz-explain-body">
           {explanation.summary ? <p className="gz-explain-summary">{explanation.summary}</p> : null}
+          {explanation.mermaidDiagram ? (
+            <div className="gz-explain-section">
+              <h4>Architecture diagram</h4>
+              <ExplainMermaidBlock source={explanation.mermaidDiagram} />
+            </div>
+          ) : null}
           {explanation.details?.purpose ? (
             <div className="gz-explain-section">
               <h4>Purpose</h4>
@@ -109,14 +136,8 @@ export function ExplainPanel(props: ExplainPanelProps) {
               <p>{explanation.details.dataFlow}</p>
             </div>
           ) : null}
-          <DetailList label="Entry points" items={explanation.details?.entryPoints} />
+          <DetailList pathItems label="Entry points" items={explanation.details?.entryPoints} />
           <DetailList label="Caveats" items={explanation.details?.caveats} />
-          {explanation.mermaidDiagram ? (
-            <div className="gz-explain-section">
-              <h4>Architecture diagram</h4>
-              <pre className="gz-explain-mermaid">{explanation.mermaidDiagram}</pre>
-            </div>
-          ) : null}
           <p className="muted gz-explain-meta">
             Model {explanation.modelId}
             {explanation.inputTokens != null || explanation.outputTokens != null

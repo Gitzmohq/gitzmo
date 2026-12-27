@@ -369,6 +369,7 @@ export function RepoMapPage(props: RepoMapPageProps) {
                   {explainEnabled ? (
                     <ExplainScopeControls
                       embedded
+                      hideScopeLabel
                       enabled={explainEnabled}
                       orgId={props.orgId}
                       repoId={props.repoId}

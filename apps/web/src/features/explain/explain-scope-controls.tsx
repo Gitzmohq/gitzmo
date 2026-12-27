@@ -20,6 +20,7 @@ export type ExplainScopeControlsProps = {
   previewExplanation?: ExplanationView | null;
   previewTokenUsage?: { used: number; limit: number } | null;
   embedded?: boolean;
+  hideScopeLabel?: boolean;
 };
 
 export function ExplainScopeControls(props: ExplainScopeControlsProps) {
@@ -116,6 +117,7 @@ export function ExplainScopeControls(props: ExplainScopeControlsProps) {
   return (
     <ExplainPanel
       embedded={props.embedded}
+      hideScopeLabel={props.hideScopeLabel}
       scopeLabel={props.scopeLabel}
       explanation={explanation}
       tokenUsage={tokenUsage}

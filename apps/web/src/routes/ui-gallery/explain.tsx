@@ -40,7 +40,7 @@ function UiGalleryExplainPage() {
       <RepoTabs orgSlug="acme" repoId="1" repoName="acme/platform" />
 
       <div className="gz-map-layout gz-explain-preview-layout">
-        <Panel title="Repo architecture explanation">
+        <Panel title="Repo architecture explanation" className="gz-explain-preview-main">
           <ExplainPanel
             scopeLabel="acme/platform architecture"
             explanation={previewArchitectureExplanation}
@@ -49,17 +49,27 @@ function UiGalleryExplainPage() {
             onRegenerate={() => undefined}
           />
         </Panel>
-        <aside className="gz-map-drawer" aria-label="Explain drawer">
+        <aside className="gz-map-drawer gz-explain-preview-drawer" aria-label="Explain drawer">
           <Panel title="Inspector">
             <div className="gz-map-detail-stack">
               <div className="gz-map-inspector-head">
-                <p className="gz-map-inspector-path">
-                  apps/web/src/features/map/dependency-flow.tsx
+                <p
+                  className="gz-map-inspector-path"
+                  title="apps/web/src/features/map/dependency-flow.tsx"
+                >
+                  dependency-flow.tsx
+                </p>
+                <p
+                  className="muted gz-explain-drawer-path"
+                  title="apps/web/src/features/map/dependency-flow.tsx"
+                >
+                  apps/web/src/features/map/
                 </p>
                 <span className="gz-map-pill">TypeScript · fan 1/6</span>
               </div>
               <ExplainPanel
                 embedded
+                hideScopeLabel
                 scopeLabel="apps/web/src/features/map/dependency-flow.tsx"
                 explanation={previewFileExplanation}
                 tokenUsage={previewExplainTokenUsage}

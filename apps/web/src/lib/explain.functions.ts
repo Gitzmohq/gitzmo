@@ -1,8 +1,4 @@
-import {
-  canViewRepos,
-  principalFromMembership,
-  requireOrgPermission,
-} from "@gitzmo/auth";
+import { canViewRepos, principalFromMembership, requireOrgPermission } from "@gitzmo/auth";
 import { forOrg, withOrgRls } from "@gitzmo/db";
 import { codeExplanation, codeSnapshot, repo } from "@gitzmo/db/schema";
 import { type ExplainScopeType, readExplainDailyTokenLimit } from "@gitzmo/explain";
@@ -86,12 +82,8 @@ function toExplanationView(row: typeof codeExplanation.$inferSelect): Explanatio
 
 export const getCachedExplanation = createServerFn({ method: "GET" })
   .validator(
-    (input: {
-      orgId: string;
-      repoId: string;
-      scopeType: ExplainScopeType;
-      scopePath?: string;
-    }) => input,
+    (input: { orgId: string; repoId: string; scopeType: ExplainScopeType; scopePath?: string }) =>
+      input,
   )
   .handler(async ({ data }) => {
     requireExplainEnabled();

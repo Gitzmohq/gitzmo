@@ -2,11 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { McpSettingsPanel } from "#/features/mcp/mcp-settings-panel";
-import {
-  previewMcpKeys,
-  previewMcpSnippets,
-  previewMcpUrl,
-} from "#/features/mcp/preview-seed";
+import { previewMcpKeys, previewMcpSnippets, previewMcpUrl } from "#/features/mcp/preview-seed";
 
 export const Route = createFileRoute("/ui-gallery/mcp-settings")({
   validateSearch: (search: Record<string, unknown>) => ({

@@ -287,7 +287,9 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
             ) : (
               <div className="gz-map-detail-stack">
                 <div className="gz-map-inspector-head">
-                  <p className="gz-map-inspector-path">{selected.path}</p>
+                  <p className="gz-map-inspector-path" title={selected.path}>
+                    {selected.path}
+                  </p>
                   <span
                     className="gz-map-pill"
                     style={{ borderColor: colorForKey(selected.colorKey) }}
@@ -371,6 +373,7 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
                 {(props.explainEnabled ?? true) ? (
                   <ExplainScopeControls
                     embedded
+                    hideScopeLabel
                     enabled={props.explainEnabled ?? true}
                     orgId={props.orgId}
                     repoId={props.repoId}

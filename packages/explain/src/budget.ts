@@ -1,7 +1,4 @@
-import {
-  DEFAULT_EXPLAIN_DAILY_TOKEN_LIMIT,
-  EXPLAIN_DAILY_TOKEN_LIMIT_ENV,
-} from "./constants";
+import { DEFAULT_EXPLAIN_DAILY_TOKEN_LIMIT, EXPLAIN_DAILY_TOKEN_LIMIT_ENV } from "./constants";
 
 export class ExplainBudgetExceededError extends Error {
   readonly code = "EXPLAIN_BUDGET_EXCEEDED" as const;
@@ -18,9 +15,7 @@ export class ExplainBudgetExceededError extends Error {
   }
 }
 
-export function readExplainDailyTokenLimit(
-  env: NodeJS.Dict<string> = process.env,
-): number {
+export function readExplainDailyTokenLimit(env: NodeJS.Dict<string> = process.env): number {
   const raw = env[EXPLAIN_DAILY_TOKEN_LIMIT_ENV];
   if (!raw?.trim()) return DEFAULT_EXPLAIN_DAILY_TOKEN_LIMIT;
   const parsed = Number.parseInt(raw, 10);

@@ -149,8 +149,7 @@ export async function authenticateApiKey(options: {
   rawKey: string;
   expectedOrgId?: string;
 }): Promise<
-  | { ok: true; auth: AuthenticatedApiKey }
-  | { ok: false; status: 401 | 403; error: string }
+  { ok: true; auth: AuthenticatedApiKey } | { ok: false; status: 401 | 403; error: string }
 > {
   const hash = hashApiKey(options.rawKey);
   const rows = await options.db.select().from(apikey).where(eq(apikey.key, hash)).limit(1);

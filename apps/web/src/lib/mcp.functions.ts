@@ -4,12 +4,7 @@ import {
   principalFromMembership,
   requireOrgPermission,
 } from "@gitzmo/auth";
-import {
-  createOrgApiKey,
-  listOrgApiKeys,
-  mcpSetupSnippets,
-  revokeOrgApiKey,
-} from "@gitzmo/mcp";
+import { createOrgApiKey, listOrgApiKeys, mcpSetupSnippets, revokeOrgApiKey } from "@gitzmo/mcp";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { hasMcp } from "#/generated/features";

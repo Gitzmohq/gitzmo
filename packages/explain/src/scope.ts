@@ -1,11 +1,7 @@
 import { DEFAULT_IGNORE_PATHS, pathMatchesAnyGlob } from "@gitzmo/ai";
-import {
-  MAX_FILE_SNIPPET_CHARS,
-  MAX_FILES_IN_PROMPT,
-  type ExplainScopeType,
-} from "./constants";
-import { redactSecrets } from "./redact";
+import { type ExplainScopeType, MAX_FILE_SNIPPET_CHARS, MAX_FILES_IN_PROMPT } from "./constants";
 import type { ExplainContentEdge, ExplainContentFile } from "./hash";
+import { redactSecrets } from "./redact";
 
 export type IndexedFile = {
   path: string;
@@ -49,9 +45,7 @@ export function selectEdgesForScope(
   edges: ExplainContentEdge[],
   filePaths: Set<string>,
 ): ExplainContentEdge[] {
-  return edges.filter(
-    (edge) => filePaths.has(edge.sourcePath) || filePaths.has(edge.targetPath),
-  );
+  return edges.filter((edge) => filePaths.has(edge.sourcePath) || filePaths.has(edge.targetPath));
 }
 
 export function attachRedactedSnippets(
