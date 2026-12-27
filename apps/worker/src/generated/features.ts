@@ -8,7 +8,9 @@ export const enabledFeatures = [
   "timeline",
   "code-index",
   "map",
-  "impact"
+  "impact",
+  "modularity",
+  "city"
 ] as const;
 
 export const enabledFeatureJobs = [

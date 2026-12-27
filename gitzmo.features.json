@@ -5,14 +5,18 @@
     "timeline",
     "code-index",
     "map",
-    "impact"
+    "impact",
+    "modularity",
+    "city"
   ],
   "enabled": [
     "analytics",
     "timeline",
     "code-index",
     "map",
-    "impact"
+    "impact",
+    "modularity",
+    "city"
   ],
-  "updatedAt": "2026-12-27T15:16:06.948Z"
+  "updatedAt": "2026-12-27T16:23:37.122Z"
 }

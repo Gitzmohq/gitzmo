@@ -32,6 +32,8 @@ describe("parseFeatureList", () => {
       "code-index",
       "map",
       "impact",
+      "modularity",
+      "city",
     ]);
   });
 

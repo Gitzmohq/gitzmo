@@ -158,7 +158,7 @@ export async function buildTreeFromGithubApi(
 ): Promise<TreeBlob[]> {
   const blobs: TreeBlob[] = [];
 
-  async function walk(treeSha: string, prefix: string) {
+  async function walk(treeSha: string, _prefix: string) {
     const response = await octokit.rest.git.getTree({
       owner,
       repo,

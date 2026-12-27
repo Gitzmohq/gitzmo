@@ -10,7 +10,9 @@ export const enabledFeatures = [
   "timeline",
   "code-index",
   "map",
-  "impact"
+  "impact",
+  "modularity",
+  "city"
 ] as const satisfies readonly string[];
 
 export type EnabledFeatureId = (typeof enabledFeatures)[number];
@@ -20,7 +22,9 @@ export const enabledFeaturePackages = [
   "@gitzmo/timeline",
   "@gitzmo/code-index",
   "@gitzmo/map",
-  "@gitzmo/impact"
+  "@gitzmo/impact",
+  "@gitzmo/modularity",
+  "@gitzmo/city"
 ] as const satisfies readonly string[];
 
 export type FeatureNavItem = {
@@ -72,6 +76,16 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = [
     "id": "map",
     "label": "Map",
     "pathSuffix": "/map"
+  },
+  {
+    "id": "modularity",
+    "label": "Modularity",
+    "pathSuffix": "/modularity"
+  },
+  {
+    "id": "city",
+    "label": "Code City",
+    "pathSuffix": "/city"
   }
 ];
 
@@ -115,3 +129,5 @@ export const hasTimeline = true;
 export const hasCodeIndex = true;
 export const hasMap = true;
 export const hasImpact = true;
+export const hasModularity = true;
+export const hasCity = true;

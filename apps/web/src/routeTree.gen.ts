@@ -19,8 +19,10 @@ import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
+import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/modularity'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
@@ -38,7 +40,9 @@ import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/se
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
 import { Route as AppOrgReposRepoIdIndexRouteImport } from './routes/_app/$org/repos/$repoId/index'
 import { Route as AppOrgReposRepoIdAnalyticsRouteImport } from './routes/_app/$org/repos/$repoId/analytics'
+import { Route as AppOrgReposRepoIdCityRouteImport } from './routes/_app/$org/repos/$repoId/city'
 import { Route as AppOrgReposRepoIdMapRouteImport } from './routes/_app/$org/repos/$repoId/map'
+import { Route as AppOrgReposRepoIdModularityRouteImport } from './routes/_app/$org/repos/$repoId/modularity'
 import { Route as AppOrgReposRepoIdPullsPullNumberRouteImport } from './routes/_app/$org/repos/$repoId/pulls/$pullNumber'
 
 const IndexRoute = IndexRouteImport.update({
@@ -90,6 +94,11 @@ const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
   path: '/',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
+  id: '/city',
+  path: '/city',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
   id: '/impact',
   path: '/impact',
@@ -98,6 +107,11 @@ const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
 const UiGalleryMapRoute = UiGalleryMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryModularityRoute = UiGalleryModularityRouteImport.update({
+  id: '/modularity',
+  path: '/modularity',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
@@ -187,11 +201,22 @@ const AppOrgReposRepoIdAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AppOrgReposRepoIdRoute,
   } as any)
+const AppOrgReposRepoIdCityRoute = AppOrgReposRepoIdCityRouteImport.update({
+  id: '/city',
+  path: '/city',
+  getParentRoute: () => AppOrgReposRepoIdRoute,
+} as any)
 const AppOrgReposRepoIdMapRoute = AppOrgReposRepoIdMapRouteImport.update({
   id: '/map',
   path: '/map',
   getParentRoute: () => AppOrgReposRepoIdRoute,
 } as any)
+const AppOrgReposRepoIdModularityRoute =
+  AppOrgReposRepoIdModularityRouteImport.update({
+    id: '/modularity',
+    path: '/modularity',
+    getParentRoute: () => AppOrgReposRepoIdRoute,
+  } as any)
 const AppOrgReposRepoIdPullsPullNumberRoute =
   AppOrgReposRepoIdPullsPullNumberRouteImport.update({
     id: '/pulls/$pullNumber',
@@ -208,8 +233,10 @@ export interface FileRoutesByFullPath {
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -227,7 +254,9 @@ export interface FileRoutesByFullPath {
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
+  '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
@@ -238,8 +267,10 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -256,7 +287,9 @@ export interface FileRoutesByTo {
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
+  '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
@@ -271,8 +304,10 @@ export interface FileRoutesById {
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
+  '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -290,7 +325,9 @@ export interface FileRoutesById {
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
   '/_app/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/_app/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/_app/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
+  '/_app/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/_app/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/_app/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
@@ -305,8 +342,10 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/$org'
     | '/invite/$id'
+    | '/ui-gallery/city'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -324,7 +363,9 @@ export interface FileRouteTypes {
     | '/$org/settings/members'
     | '/$org/repos/'
     | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId/city'
     | '/$org/repos/$repoId/map'
+    | '/$org/repos/$repoId/modularity'
     | '/$org/repos/$repoId/'
     | '/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesByTo: FileRoutesByTo
@@ -335,8 +376,10 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/invite/$id'
+    | '/ui-gallery/city'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -353,7 +396,9 @@ export interface FileRouteTypes {
     | '/$org/settings/members'
     | '/$org/repos'
     | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId/city'
     | '/$org/repos/$repoId/map'
+    | '/$org/repos/$repoId/modularity'
     | '/$org/repos/$repoId'
     | '/$org/repos/$repoId/pulls/$pullNumber'
   id:
@@ -367,8 +412,10 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/_app/$org'
     | '/invite/$id'
+    | '/ui-gallery/city'
     | '/ui-gallery/impact'
     | '/ui-gallery/map'
+    | '/ui-gallery/modularity'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -386,7 +433,9 @@ export interface FileRouteTypes {
     | '/_app/$org/settings/members'
     | '/_app/$org/repos/'
     | '/_app/$org/repos/$repoId/analytics'
+    | '/_app/$org/repos/$repoId/city'
     | '/_app/$org/repos/$repoId/map'
+    | '/_app/$org/repos/$repoId/modularity'
     | '/_app/$org/repos/$repoId/'
     | '/_app/$org/repos/$repoId/pulls/$pullNumber'
   fileRoutesById: FileRoutesById
@@ -475,6 +524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryIndexRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/city': {
+      id: '/ui-gallery/city'
+      path: '/city'
+      fullPath: '/ui-gallery/city'
+      preLoaderRoute: typeof UiGalleryCityRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/impact': {
       id: '/ui-gallery/impact'
       path: '/impact'
@@ -487,6 +543,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/ui-gallery/map'
       preLoaderRoute: typeof UiGalleryMapRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/modularity': {
+      id: '/ui-gallery/modularity'
+      path: '/modularity'
+      fullPath: '/ui-gallery/modularity'
+      preLoaderRoute: typeof UiGalleryModularityRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo': {
@@ -608,11 +671,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgReposRepoIdAnalyticsRouteImport
       parentRoute: typeof AppOrgReposRepoIdRoute
     }
+    '/_app/$org/repos/$repoId/city': {
+      id: '/_app/$org/repos/$repoId/city'
+      path: '/city'
+      fullPath: '/$org/repos/$repoId/city'
+      preLoaderRoute: typeof AppOrgReposRepoIdCityRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
     '/_app/$org/repos/$repoId/map': {
       id: '/_app/$org/repos/$repoId/map'
       path: '/map'
       fullPath: '/$org/repos/$repoId/map'
       preLoaderRoute: typeof AppOrgReposRepoIdMapRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
+    '/_app/$org/repos/$repoId/modularity': {
+      id: '/_app/$org/repos/$repoId/modularity'
+      path: '/modularity'
+      fullPath: '/$org/repos/$repoId/modularity'
+      preLoaderRoute: typeof AppOrgReposRepoIdModularityRouteImport
       parentRoute: typeof AppOrgReposRepoIdRoute
     }
     '/_app/$org/repos/$repoId/pulls/$pullNumber': {
@@ -645,14 +722,18 @@ const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
 
 interface AppOrgReposRepoIdRouteChildren {
   AppOrgReposRepoIdAnalyticsRoute: typeof AppOrgReposRepoIdAnalyticsRoute
+  AppOrgReposRepoIdCityRoute: typeof AppOrgReposRepoIdCityRoute
   AppOrgReposRepoIdMapRoute: typeof AppOrgReposRepoIdMapRoute
+  AppOrgReposRepoIdModularityRoute: typeof AppOrgReposRepoIdModularityRoute
   AppOrgReposRepoIdIndexRoute: typeof AppOrgReposRepoIdIndexRoute
   AppOrgReposRepoIdPullsPullNumberRoute: typeof AppOrgReposRepoIdPullsPullNumberRoute
 }
 
 const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
   AppOrgReposRepoIdAnalyticsRoute: AppOrgReposRepoIdAnalyticsRoute,
+  AppOrgReposRepoIdCityRoute: AppOrgReposRepoIdCityRoute,
   AppOrgReposRepoIdMapRoute: AppOrgReposRepoIdMapRoute,
+  AppOrgReposRepoIdModularityRoute: AppOrgReposRepoIdModularityRoute,
   AppOrgReposRepoIdIndexRoute: AppOrgReposRepoIdIndexRoute,
   AppOrgReposRepoIdPullsPullNumberRoute: AppOrgReposRepoIdPullsPullNumberRoute,
 }
@@ -692,8 +773,10 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
+  UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
+  UiGalleryModularityRoute: typeof UiGalleryModularityRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
@@ -702,8 +785,10 @@ interface UiGalleryRouteChildren {
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,
+  UiGalleryModularityRoute: UiGalleryModularityRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,

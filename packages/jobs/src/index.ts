@@ -101,3 +101,14 @@ export {
   failJob,
   recoverStuckJobs,
 } from "./queue";
+export {
+  handleRetentionSweepJob,
+  type RetentionPolicy,
+  type RetentionSweepPayload,
+  type RetentionSweepResult,
+  readRetentionPolicy,
+  retentionSweepPayloadSchema,
+  runRetentionSweep,
+  type SnapshotRetentionRow,
+  selectSnapshotsToPrune,
+} from "./retention";
