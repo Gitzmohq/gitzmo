@@ -44,6 +44,23 @@ export type FeatureDefinition = {
     /** Path suffix under `/$org/repos/$repoId`, e.g. `/analytics`. */
     pathSuffix: string;
   }>;
+  /**
+   * Org Overview cards contributed when enabled.
+   * Codegen wires these into the web registry so disabled features omit
+   * widget and chart modules from the client bundle.
+   */
+  overviewWidgets: Array<{
+    id: string;
+    label: string;
+    /** Client widget module specifier resolved from `apps/web`. */
+    moduleSpecifier: string;
+    /** Named export that is the React widget component. */
+    exportName: string;
+    /** Server-only data loader module (must end with `.server`). */
+    dataModuleSpecifier: string;
+    /** Named export that loads widget data (async server helper). */
+    dataLoaderExportName: string;
+  }>;
   /** Whether this feature ships Phase 1 installable code. */
   available: boolean;
 };
@@ -72,6 +89,16 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
         pathSuffix: "/analytics",
       },
     ],
+    overviewWidgets: [
+      {
+        id: "analytics-snapshot",
+        label: "Analytics snapshot",
+        moduleSpecifier: "#/features/analytics/overview-widget",
+        exportName: "AnalyticsOverviewWidget",
+        dataModuleSpecifier: "#/features/analytics/overview-widget.server",
+        dataLoaderExportName: "loadAnalyticsOverviewData",
+      },
+    ],
     available: true,
   },
   {
@@ -91,6 +118,16 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
       },
     ],
     repoTabs: [],
+    overviewWidgets: [
+      {
+        id: "recently-shipped",
+        label: "Recently shipped",
+        moduleSpecifier: "#/features/timeline/overview-widget",
+        exportName: "TimelineOverviewWidget",
+        dataModuleSpecifier: "#/features/timeline/overview-widget.server",
+        dataLoaderExportName: "loadTimelineOverviewData",
+      },
+    ],
     available: true,
   },
   {
@@ -102,6 +139,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: ["code.index", "code.impact", "code.backfill"],
     nav: [],
     repoTabs: [],
+    overviewWidgets: [],
     available: false,
   },
   {
@@ -112,6 +150,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: [],
     nav: [],
     repoTabs: [{ id: "map", label: "Map", pathSuffix: "/map" }],
+    overviewWidgets: [],
     available: false,
   },
   {
@@ -122,6 +161,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: [],
     nav: [],
     repoTabs: [],
+    overviewWidgets: [],
     available: false,
   },
   {
@@ -132,6 +172,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: [],
     nav: [],
     repoTabs: [{ id: "modularity", label: "Modularity", pathSuffix: "/modularity" }],
+    overviewWidgets: [],
     available: false,
   },
   {
@@ -142,6 +183,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: [],
     nav: [],
     repoTabs: [{ id: "city", label: "City", pathSuffix: "/city" }],
+    overviewWidgets: [],
     available: false,
   },
   {
@@ -153,6 +195,7 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: [],
     nav: [],
     repoTabs: [],
+    overviewWidgets: [],
     available: false,
   },
 ] as const;

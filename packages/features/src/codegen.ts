@@ -5,6 +5,7 @@ import type { FeatureId } from "./manifest";
 import {
   collectJobs,
   collectNav,
+  collectOverviewWidgets,
   collectPackages,
   collectRepoTabs,
   type ResolveResult,
@@ -35,6 +36,12 @@ export function generateFeatureRegistries(
     paths.workerGeneratedDir ?? path.join(paths.rootDir, "apps/worker/src/generated");
 
   files.push(writeFile(path.join(webDir, "features.ts"), renderWebRegistry(resolved)));
+  files.push(
+    writeFile(
+      path.join(webDir, "overview-widgets.server.ts"),
+      renderWebOverviewDataRegistry(resolved),
+    ),
+  );
   files.push(writeFile(path.join(apiDir, "features.ts"), renderApiRegistry(resolved)));
   files.push(writeFile(path.join(workerDir, "features.ts"), renderWorkerRegistry(resolved)));
 
@@ -60,8 +67,31 @@ function renderWebRegistry(resolved: ResolveResult): string {
   const nav = collectNav(enabled);
   const repoTabs = collectRepoTabs(enabled);
   const packages = collectPackages(enabled);
+  const overviewWidgets = collectOverviewWidgets(enabled);
+
+  const widgetImports = overviewWidgets
+    .map(
+      (widget) =>
+        `const ${widget.exportName}Loader = () => import(${JSON.stringify(widget.moduleSpecifier)});`,
+    )
+    .join("\n");
+
+  const widgetEntries = overviewWidgets
+    .map((widget) => {
+      return `  {
+    id: ${JSON.stringify(widget.id)},
+    label: ${JSON.stringify(widget.label)},
+    loadComponent: async () => {
+      const mod = await ${widget.exportName}Loader();
+      return mod.${widget.exportName} as ComponentType<OverviewWidgetProps>;
+    },
+  }`;
+    })
+    .join(",\n");
 
   return `${GENERATED_BANNER}
+import type { ComponentType } from "react";
+
 export const enabledFeatures = ${JSON.stringify(enabled, null, 2)} as const satisfies readonly string[];
 
 export type EnabledFeatureId = (typeof enabledFeatures)[number];
@@ -81,9 +111,26 @@ export type FeatureRepoTab = {
   pathSuffix: string;
 };
 
+export type OverviewWidgetProps = {
+  orgSlug: string;
+  data: unknown;
+};
+
+export type FeatureOverviewWidget = {
+  id: string;
+  label: string;
+  loadComponent: () => Promise<ComponentType<OverviewWidgetProps>>;
+};
+
 export const featureNav: readonly FeatureNavItem[] = ${JSON.stringify(nav, null, 2)};
 
 export const featureRepoTabs: readonly FeatureRepoTab[] = ${JSON.stringify(repoTabs, null, 2)};
+
+${widgetImports}
+
+export const overviewWidgets: readonly FeatureOverviewWidget[] = [
+${widgetEntries}
+];
 
 export function isFeatureEnabled(id: string): boolean {
   return (enabledFeatures as readonly string[]).includes(id);
@@ -91,6 +138,44 @@ export function isFeatureEnabled(id: string): boolean {
 
 export const hasAnalytics = ${enabled.includes("analytics")};
 export const hasTimeline = ${enabled.includes("timeline")};
+`;
+}
+
+function renderWebOverviewDataRegistry(resolved: ResolveResult): string {
+  const overviewWidgets = collectOverviewWidgets(resolved.enabled);
+
+  const loaders = overviewWidgets
+    .map(
+      (widget) =>
+        `const ${widget.dataLoaderExportName}Loader = () => import(${JSON.stringify(widget.dataModuleSpecifier)});`,
+    )
+    .join("\n");
+
+  const entries = overviewWidgets
+    .map(
+      (widget) => `  {
+    id: ${JSON.stringify(widget.id)},
+    label: ${JSON.stringify(widget.label)},
+    loadData: async (orgId: string) => {
+      const mod = await ${widget.dataLoaderExportName}Loader();
+      return (await mod.${widget.dataLoaderExportName}(orgId)) as object;
+    },
+  }`,
+    )
+    .join(",\n");
+
+  return `${GENERATED_BANNER}
+export type OverviewWidgetDataLoader = {
+  id: string;
+  label: string;
+  loadData: (orgId: string) => Promise<object>;
+};
+
+${loaders}
+
+export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
+${entries}
+];
 `;
 }
 

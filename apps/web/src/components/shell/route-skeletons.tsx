@@ -2,7 +2,7 @@ import { FolderInput } from "lucide-react";
 
 const REPO_CARD_KEYS = ["a", "b", "c", "d", "e", "f"] as const;
 const TABLE_ROW_KEYS = ["r1", "r2", "r3", "r4", "r5", "r6"] as const;
-const STAT_KEYS = ["installations", "repositories", "enabled"] as const;
+const STAT_KEYS = ["installations", "repositories", "enabled", "open-prs"] as const;
 
 function Bone({ className = "" }: { className?: string }) {
   return (
@@ -215,7 +215,7 @@ export function OverviewSkeleton() {
         Loading overview
       </p>
       <PageHeaderSkeleton title="Overview" />
-      <ul className="gz-stat-row" aria-hidden="true">
+      <ul className="gz-stat-row gz-stat-row-4" aria-hidden="true">
         {STAT_KEYS.map((key) => (
           <li key={key}>
             <div className="gz-stat settings-panel">
@@ -227,11 +227,8 @@ export function OverviewSkeleton() {
       </ul>
       <section className="settings-panel" aria-hidden="true">
         <Bone className="gz-skeleton-line gz-skeleton-line-sm" />
-        <div className="button-row">
-          <Bone className="gz-skeleton-block gz-skeleton-button" />
-          <Bone className="gz-skeleton-block gz-skeleton-button" />
-          <Bone className="gz-skeleton-block gz-skeleton-button" />
-        </div>
+        <Bone className="gz-skeleton-block gz-skeleton-card" />
+        <Bone className="gz-skeleton-block gz-skeleton-card" />
       </section>
     </div>
   );

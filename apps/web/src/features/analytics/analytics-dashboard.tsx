@@ -111,9 +111,13 @@ function heatmapOption(cells: AnalyticsHeatmapCell[]): LazyChartOption {
 function workloadOption(rows: AnalyticsReviewerWorkload[]): LazyChartOption {
   return {
     tooltip: { trigger: "axis" },
-    legend: { data: ["Reviews", "Open assigned"] },
-    grid: { left: 48, right: 16, top: 32, bottom: 32 },
-    xAxis: { type: "category", data: rows.map((row) => row.login) },
+    legend: { data: ["Reviews", "Open assigned"], bottom: 0 },
+    grid: { left: 48, right: 16, top: 24, bottom: 72 },
+    xAxis: {
+      type: "category",
+      data: rows.map((row) => row.login),
+      axisLabel: { hideOverlap: true },
+    },
     yAxis: { type: "value", minInterval: 1 },
     series: [
       { name: "Reviews", type: "bar", data: rows.map((row) => row.reviews) },
@@ -125,9 +129,13 @@ function workloadOption(rows: AnalyticsReviewerWorkload[]): LazyChartOption {
 function momentumOption(points: AnalyticsMomentumPoint[]): LazyChartOption {
   return {
     tooltip: { trigger: "axis" },
-    legend: { data: ["Merged", "Opened"] },
-    grid: { left: 48, right: 16, top: 32, bottom: 32 },
-    xAxis: { type: "category", data: points.map((point) => point.date) },
+    legend: { data: ["Merged", "Opened"], bottom: 0 },
+    grid: { left: 48, right: 16, top: 24, bottom: 72 },
+    xAxis: {
+      type: "category",
+      data: points.map((point) => point.date),
+      axisLabel: { hideOverlap: true },
+    },
     yAxis: { type: "value", minInterval: 1 },
     series: [
       { name: "Merged", type: "line", data: points.map((point) => point.merged), smooth: true },
