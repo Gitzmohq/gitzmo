@@ -30,15 +30,28 @@ type CityApi = {
 };
 
 function applyCameraPreset(camera: any, controls: any, preset: CityCameraPreset) {
+  // Iso / reset pulled back ~25% with a slightly raised look-at so tall
+  // buildings and front district pads keep breathing room in the viewport.
   if (preset === "top") {
-    camera.position.set(0, 140, 0.01);
+    camera.position.set(0, 240, 0.01);
+    controls.target.set(0, 0, 0);
   } else if (preset === "iso") {
-    camera.position.set(70, 85, 70);
+    camera.position.set(140, 165, 140);
+    controls.target.set(0, 22, 0);
   } else {
-    camera.position.set(55, 60, 75);
+    camera.position.set(110, 118, 148);
+    controls.target.set(0, 18, 0);
   }
-  controls.target.set(0, 0, 0);
   controls.update();
+}
+
+function districtPadColor(path: string): string {
+  let hash = 0;
+  for (let i = 0; i < path.length; i += 1) {
+    hash = (hash * 31 + path.charCodeAt(i)) | 0;
+  }
+  const palette = ["#4a6274", "#3d5566", "#556b7a", "#455d6e", "#5a7384"];
+  return palette[Math.abs(hash) % palette.length] ?? "#4a6274";
 }
 
 export function CityScene(props: CitySceneProps) {
@@ -86,10 +99,10 @@ export function CityScene(props: CitySceneProps) {
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color("#e8eef2");
-      scene.fog = new THREE.Fog("#e8eef2", 120, 260);
+      scene.fog = new THREE.Fog("#e8eef2", 160, 320);
 
-      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-      camera.position.set(55, 60, 75);
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
+      camera.position.set(140, 165, 140);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -100,8 +113,10 @@ export function CityScene(props: CitySceneProps) {
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.maxPolarAngle = Math.PI * 0.48;
-      controls.minDistance = 20;
-      controls.maxDistance = 220;
+      controls.minDistance = 40;
+      controls.maxDistance = 360;
+      controls.target.set(0, 22, 0);
+      controls.update();
 
       const hemi = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.05);
       scene.add(hemi);
@@ -111,18 +126,18 @@ export function CityScene(props: CitySceneProps) {
       scene.add(sun);
 
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(layout.width + 20, layout.depth + 20),
+        new THREE.PlaneGeometry(layout.width + 24, layout.depth + 24),
         new THREE.MeshStandardMaterial({
-          color: "#d7e2ea",
-          roughness: 0.95,
-          metalness: 0.02,
+          color: "#eef3f7",
+          roughness: 0.98,
+          metalness: 0.01,
         }),
       );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
 
-      const grid = new THREE.GridHelper(layout.width + 10, 20, 0xcbd5e1, 0xe2e8f0);
+      const grid = new THREE.GridHelper(layout.width + 14, 24, 0xd0dae3, 0xe8eef3);
       grid.position.y = 0.02;
       scene.add(grid);
 
@@ -130,25 +145,40 @@ export function CityScene(props: CitySceneProps) {
       const buildingMeshes: InstanceType<typeof THREE.Mesh>[] = [];
       const byPath = new Map<string, InstanceType<typeof THREE.Mesh>>();
 
+      const padHeight = 2.6;
       for (const district of layout.districts) {
         const pad = new THREE.Mesh(
-          new THREE.BoxGeometry(district.width, 0.35, district.depth),
+          new THREE.BoxGeometry(district.width * 0.96, padHeight, district.depth * 0.96),
           new THREE.MeshStandardMaterial({
-            color: "#c5d4de",
-            roughness: 1,
-            metalness: 0,
+            color: districtPadColor(district.path),
+            roughness: 0.88,
+            metalness: 0.05,
           }),
         );
-        pad.position.set(district.x, 0.18, district.y);
+        pad.position.set(district.x, padHeight / 2, district.y);
         pad.receiveShadow = true;
+        pad.castShadow = true;
         scene.add(pad);
+
+        const rim = new THREE.Mesh(
+          new THREE.BoxGeometry(district.width * 1.01, 0.28, district.depth * 1.01),
+          new THREE.MeshStandardMaterial({
+            color: "#2f4350",
+            roughness: 0.78,
+            metalness: 0.1,
+          }),
+        );
+        rim.position.set(district.x, padHeight + 0.12, district.y);
+        rim.receiveShadow = true;
+        scene.add(rim);
       }
 
+      const districtLift = padHeight + 0.35;
       for (const building of layout.buildings) {
         const geometry = new THREE.BoxGeometry(
-          building.width * 0.92,
+          building.width * 0.78,
           building.height,
-          building.depth * 0.92,
+          building.depth * 0.78,
         );
         const material = new THREE.MeshStandardMaterial({
           color: colorForCityValue(building.colorValue, maxColor),
@@ -156,7 +186,7 @@ export function CityScene(props: CitySceneProps) {
           metalness: 0.08,
         });
         const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(building.x, building.height / 2, building.y);
+        mesh.position.set(building.x, districtLift + building.height / 2, building.y);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData.path = building.path;
@@ -174,7 +204,7 @@ export function CityScene(props: CitySceneProps) {
               emissiveIntensity: 0.35,
             }),
           );
-          marker.position.set(building.x, building.height + 1.2, building.y);
+          marker.position.set(building.x, districtLift + building.height + 1.2, building.y);
           scene.add(marker);
         }
       }

@@ -51,6 +51,7 @@ export type CityDistrict = {
   y: number;
   width: number;
   depth: number;
+  level: number;
   buildingCount: number;
 };
 

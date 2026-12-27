@@ -134,13 +134,16 @@ export function buildCityLayout(options: {
       return;
     }
 
-    if (node.depth > 0 && node.children?.length) {
+    // Only top-level folder districts (depth === 1) so pads read clearly
+    // beneath buildings instead of stacking into one solid slab.
+    if (node.depth === 1 && node.children?.length) {
       districts.push({
         path: node.data.path || node.data.name,
         x: x0 + width / 2 - worldSize / 2,
         y: y0 + depth / 2 - worldSize / 2,
         width,
         depth,
+        level: node.depth,
         buildingCount: node.leaves().filter((leaf) => leaf.data.file).length,
       });
     }

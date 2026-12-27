@@ -22,20 +22,21 @@ export type ModularityGraphProps = {
   resetToken: number;
 };
 
+const NODE_SIZE_MIN = 6;
+const NODE_SIZE_MAX = 18;
+
 function nodeSize(value: number, max: number): number {
-  const t = max <= 0 ? 0 : value / max;
-  return 4 + Math.sqrt(t) * 14;
+  const t = max <= 0 ? 0 : Math.min(1, Math.max(0, value / max));
+  // Smooth sqrt scale keeps medium nodes readable without giant blobs.
+  return NODE_SIZE_MIN + Math.sqrt(t) * (NODE_SIZE_MAX - NODE_SIZE_MIN);
 }
 
 export function ModularityGraphCanvas(props: ModularityGraphProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const sigmaRef = useRef<{
-    kill: () => void;
-    refresh: () => void;
-    getCamera: () => any;
-    getNodeDisplayData: (id: string) => any;
-    on: Function;
-  } | null>(null);
+  // Sigma's event map is large; keep a loose handle after dynamic import.
+  // biome-ignore lint/suspicious/noExplicitAny: client-only Sigma instance
+  const sigmaRef = useRef<any>(null);
+  // biome-ignore lint/suspicious/noExplicitAny: graphology Graph instance
   const graphRef = useRef<any>(null);
   const onSelectRef = useRef(props.onSelect);
   onSelectRef.current = props.onSelect;
@@ -68,12 +69,17 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
 
       const graph = new Graph({ type: "directed", multi: false });
       const maxSize = Math.max(...model.nodes.map((node) => node.sizeValue), 1);
+      const count = Math.max(model.nodes.length, 1);
 
-      for (const node of model.nodes) {
+      for (let i = 0; i < model.nodes.length; i += 1) {
+        const node = model.nodes[i];
+        if (!node) continue;
+        const angle = (i / count) * Math.PI * 2;
+        const radius = 72 + (i % 4) * 10;
         graph.addNode(node.path, {
           label: node.path.split("/").pop() ?? node.path,
-          x: Math.cos(model.nodes.indexOf(node)) * 12 + (Math.random() - 0.5),
-          y: Math.sin(model.nodes.indexOf(node)) * 12 + (Math.random() - 0.5),
+          x: Math.cos(angle) * radius + (Math.random() - 0.5) * 6,
+          y: Math.sin(angle) * radius + (Math.random() - 0.5) * 6,
           size: nodeSize(node.sizeValue, maxSize),
           color: colorForKey(node.colorKey),
           community: node.community,
@@ -86,30 +92,40 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
         if (!graph.hasNode(edge.source) || !graph.hasNode(edge.target)) continue;
         if (graph.hasDirectedEdge(edge.source, edge.target)) continue;
         graph.addDirectedEdge(edge.source, edge.target, {
-          size: edge.inCycle ? 2.2 : 1,
-          color: edge.inCycle ? "#be123c" : "#94a3b8",
+          size: edge.inCycle ? 1.6 : 0.75,
+          color: edge.inCycle ? "#be123c" : "#64748b",
           inCycle: edge.inCycle,
         });
       }
 
       forceAtlas2.assign(graph, {
-        iterations: 120,
+        iterations: 260,
         settings: {
-          gravity: 1.1,
-          scalingRatio: 18,
-          strongGravityMode: true,
-          slowDown: 2.5,
-          barnesHutOptimize: true,
+          gravity: 0.12,
+          scalingRatio: 180,
+          strongGravityMode: false,
+          slowDown: 5,
+          barnesHutOptimize: false,
+          outboundAttractionDistribution: true,
+          adjustSizes: true,
         },
+      });
+
+      // Extra spatial breathing room between clustered communities.
+      graph.forEachNode((nodeId: string, attrs: { x?: number; y?: number }) => {
+        graph.setNodeAttribute(nodeId, "x", (attrs.x ?? 0) * 1.35);
+        graph.setNodeAttribute(nodeId, "y", (attrs.y ?? 0) * 1.35);
       });
 
       const sigma = new Sigma(graph, containerRef.current, {
         settings: {
           allowInvalidContainer: true,
           renderLabels: true,
-          labelDensity: 0.7,
-          labelGridCellSize: 80,
-          labelRenderedSizeThreshold: 6,
+          labelDensity: 0.55,
+          labelGridCellSize: 100,
+          labelRenderedSizeThreshold: 4,
+          stagePadding: 40,
+          minEdgeThickness: 1.15,
         },
       });
 
@@ -119,6 +135,15 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
       sigma.on("clickStage", () => {
         onSelectRef.current(null);
       });
+
+      // Fit with breathing room so clusters and edges stay readable.
+      void sigma
+        .getCamera()
+        .reset({ duration: 0 })
+        .then(() => {
+          const state = sigma.getCamera().getState();
+          sigma.getCamera().setState({ ...state, ratio: state.ratio * 1.25 });
+        });
 
       sigmaRef.current = sigma;
       graphRef.current = graph;
@@ -149,19 +174,11 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
       if (selected) color = "#0f766e";
       graph.setNodeAttribute(node, "color", dimmed ? "#cbd5e1" : color);
       graph.setNodeAttribute(node, "hidden", dimmed);
-      graph.setNodeAttribute(
-        node,
-        "size",
-        selected
-          ? nodeSize(
-              model.nodes.find((item) => item.path === node)?.sizeValue ?? 1,
-              Math.max(...model.nodes.map((item) => item.sizeValue), 1),
-            ) * 1.35
-          : nodeSize(
-              model.nodes.find((item) => item.path === node)?.sizeValue ?? 1,
-              Math.max(...model.nodes.map((item) => item.sizeValue), 1),
-            ),
+      const base = nodeSize(
+        model.nodes.find((item) => item.path === node)?.sizeValue ?? 1,
+        Math.max(...model.nodes.map((item) => item.sizeValue), 1),
       );
+      graph.setNodeAttribute(node, "size", selected ? Math.min(NODE_SIZE_MAX, base + 2) : base);
     });
 
     graph.forEachEdge(
@@ -170,7 +187,7 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
         const hot = props.highlightCycles && Boolean(attrs.inCycle);
         graph.setEdgeAttribute(edge, "hidden", !visible);
         graph.setEdgeAttribute(edge, "color", hot ? "#be123c" : "#94a3b8");
-        graph.setEdgeAttribute(edge, "size", hot ? 2.4 : 1);
+        graph.setEdgeAttribute(edge, "size", hot ? 1.8 : 0.9);
       },
     );
 
@@ -179,7 +196,7 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
       if (display) {
         void sigma
           .getCamera()
-          .animate({ x: display.x, y: display.y, ratio: 0.35 }, { duration: 280 });
+          .animate({ x: display.x, y: display.y, ratio: 0.55 }, { duration: 280 });
       }
     }
 
@@ -190,14 +207,26 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
   useEffect(() => {
     const sigma = sigmaRef.current;
     if (!sigma) return;
-    void sigma.getCamera().reset({ duration: 280 });
+    void sigma
+      .getCamera()
+      .reset({ duration: 280 })
+      .then(() => {
+        const state = sigma.getCamera().getState();
+        sigma.getCamera().setState({ ...state, ratio: state.ratio * 1.25 });
+      });
   }, [props.fitToken]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: resetToken is an imperative trigger
   useEffect(() => {
     const sigma = sigmaRef.current;
     if (!sigma) return;
-    void sigma.getCamera().animate({ x: 0.5, y: 0.5, ratio: 1 }, { duration: 280 });
+    void sigma
+      .getCamera()
+      .reset({ duration: 280 })
+      .then(() => {
+        const state = sigma.getCamera().getState();
+        sigma.getCamera().setState({ ...state, ratio: state.ratio * 1.25 });
+      });
   }, [props.resetToken]);
 
   return (
