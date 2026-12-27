@@ -10,6 +10,8 @@ export const queueNames = [
   "changelog.release",
   "retention.sweep",
   "deliveries.reconcile",
+  "analytics.backfill",
+  "analytics.rollup",
 ] as const;
 
 export type QueueName = (typeof queueNames)[number];
@@ -44,5 +46,22 @@ export const webhookIngestPayloadSchema = z.object({
 });
 
 export type WebhookIngestPayload = z.infer<typeof webhookIngestPayloadSchema>;
+
+export const analyticsBackfillPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string().optional(),
+  sinceDays: z.number().int().positive().max(730).default(180),
+});
+
+export type AnalyticsBackfillPayload = z.infer<typeof analyticsBackfillPayloadSchema>;
+
+export const analyticsRollupPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string(),
+  pullRequestId: z.string().optional(),
+  sinceDays: z.number().int().positive().max(730).optional(),
+});
+
+export type AnalyticsRollupPayload = z.infer<typeof analyticsRollupPayloadSchema>;
 
 export { claimJobs, completeJob, enqueueJob, failJob } from "./queue";

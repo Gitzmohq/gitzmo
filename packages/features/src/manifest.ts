@@ -1,0 +1,172 @@
+/**
+ * Declarative catalog of optional Gitzmo features.
+ * Future modules (code-index, map, impact, modularity, city, mcp) plug in here.
+ */
+
+export type FeatureId =
+  | "analytics"
+  | "timeline"
+  | "code-index"
+  | "map"
+  | "impact"
+  | "modularity"
+  | "city"
+  | "mcp";
+
+export type FeaturePackageName =
+  | "@gitzmo/analytics"
+  | "@gitzmo/timeline"
+  | "@gitzmo/code-index"
+  | "@gitzmo/mcp";
+
+export type FeatureDefinition = {
+  id: FeatureId;
+  label: string;
+  description: string;
+  /** Features that must also be enabled when this one is selected. */
+  dependsOn: FeatureId[];
+  /** npm workspace package that owns this feature (if any). */
+  packageName?: FeaturePackageName;
+  /** Worker job names registered when enabled. */
+  jobs: string[];
+  /** Web nav entries contributed when enabled. */
+  nav: Array<{
+    id: string;
+    label: string;
+    /** Path suffix under `/$org`, e.g. `/analytics`. */
+    pathSuffix: string;
+    group: "insights" | "home" | "settings";
+  }>;
+  /** Repo detail tabs contributed when enabled. */
+  repoTabs: Array<{
+    id: string;
+    label: string;
+    /** Path suffix under `/$org/repos/$repoId`, e.g. `/analytics`. */
+    pathSuffix: string;
+  }>;
+  /** Whether this feature ships Phase 1 installable code. */
+  available: boolean;
+};
+
+export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
+  {
+    id: "analytics",
+    label: "Workflow Analytics",
+    description:
+      "Review bottlenecks, time-to-review metrics, heatmaps, and repository momentum charts.",
+    dependsOn: [],
+    packageName: "@gitzmo/analytics",
+    jobs: ["analytics.backfill", "analytics.rollup"],
+    nav: [
+      {
+        id: "analytics",
+        label: "Analytics",
+        pathSuffix: "/analytics",
+        group: "insights",
+      },
+    ],
+    repoTabs: [
+      {
+        id: "analytics",
+        label: "Analytics",
+        pathSuffix: "/analytics",
+      },
+    ],
+    available: true,
+  },
+  {
+    id: "timeline",
+    label: "Merged PR Timeline",
+    description:
+      "Cross-repo merged PR explorer grouped by month, week, or day with Markdown and CSV export.",
+    dependsOn: [],
+    packageName: "@gitzmo/timeline",
+    jobs: [],
+    nav: [
+      {
+        id: "timeline",
+        label: "Timeline",
+        pathSuffix: "/timeline",
+        group: "insights",
+      },
+    ],
+    repoTabs: [],
+    available: true,
+  },
+  {
+    id: "code-index",
+    label: "Code Index",
+    description: "Shared source indexer that feeds maps, impact, modularity, and city views.",
+    dependsOn: [],
+    packageName: "@gitzmo/code-index",
+    jobs: ["code.index", "code.impact", "code.backfill"],
+    nav: [],
+    repoTabs: [],
+    available: false,
+  },
+  {
+    id: "map",
+    label: "Dependency Map",
+    description: "Interactive dependency and architecture map for a repository.",
+    dependsOn: ["code-index"],
+    jobs: [],
+    nav: [],
+    repoTabs: [{ id: "map", label: "Map", pathSuffix: "/map" }],
+    available: false,
+  },
+  {
+    id: "impact",
+    label: "PR Blast Radius",
+    description: "Impact panel on pull requests showing reverse dependencies.",
+    dependsOn: ["code-index"],
+    jobs: [],
+    nav: [],
+    repoTabs: [],
+    available: false,
+  },
+  {
+    id: "modularity",
+    label: "Modularity Graph",
+    description: "Clustered dependency graph for refactoring hotspots.",
+    dependsOn: ["code-index"],
+    jobs: [],
+    nav: [],
+    repoTabs: [{ id: "modularity", label: "Modularity", pathSuffix: "/modularity" }],
+    available: false,
+  },
+  {
+    id: "city",
+    label: "Code City",
+    description: "3D code city visualization with historical scrubbing.",
+    dependsOn: ["code-index"],
+    jobs: [],
+    nav: [],
+    repoTabs: [{ id: "city", label: "City", pathSuffix: "/city" }],
+    available: false,
+  },
+  {
+    id: "mcp",
+    label: "MCP Server",
+    description: "Model Context Protocol tools for coding agents.",
+    dependsOn: [],
+    packageName: "@gitzmo/mcp",
+    jobs: [],
+    nav: [],
+    repoTabs: [],
+    available: false,
+  },
+] as const;
+
+export const FEATURE_IDS = FEATURE_MANIFEST.map((feature) => feature.id);
+
+export function getFeature(id: FeatureId): FeatureDefinition {
+  const feature = FEATURE_MANIFEST.find((item) => item.id === id);
+  if (!feature) {
+    throw new Error(`Unknown feature: ${id}`);
+  }
+  return feature;
+}
+
+export function availableFeatures(): FeatureDefinition[] {
+  return FEATURE_MANIFEST.filter((feature) => feature.available);
+}

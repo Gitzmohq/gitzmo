@@ -1,0 +1,42 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { featureRepoTabs } from "#/generated/features";
+
+export function RepoTabs(props: { orgSlug: string; repoId: string; repoName: string }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const base = `/${props.orgSlug}/repos/${props.repoId}`;
+  const overviewActive = pathname === base || pathname === `${base}/`;
+
+  return (
+    <nav className="gz-repo-tabs" aria-label={`${props.repoName} sections`}>
+      <Link
+        to="/$org/repos/$repoId"
+        params={{ org: props.orgSlug, repoId: props.repoId }}
+        className={overviewActive ? "gz-repo-tab active" : "gz-repo-tab"}
+        activeOptions={{ exact: true }}
+      >
+        Overview
+      </Link>
+      {featureRepoTabs.map((tab) => {
+        const href = `${base}${tab.pathSuffix}`;
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        if (tab.id === "analytics") {
+          return (
+            <Link
+              key={tab.id}
+              to="/$org/repos/$repoId/analytics"
+              params={{ org: props.orgSlug, repoId: props.repoId }}
+              className={active ? "gz-repo-tab active" : "gz-repo-tab"}
+            >
+              {tab.label}
+            </Link>
+          );
+        }
+        return (
+          <span key={tab.id} className="gz-repo-tab">
+            {tab.label}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}

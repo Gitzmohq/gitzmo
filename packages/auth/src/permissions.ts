@@ -99,6 +99,51 @@ export function canViewReview(role: string) {
   return authorize(principal, { resource: "review", action: "view" });
 }
 
+export function canViewAnalytics(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "analytics", action: "view" });
+}
+
+export function canExportAnalytics(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "analytics", action: "export" });
+}
+
+export function canBackfillAnalytics(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "analytics", action: "backfill" });
+}
+
+export function canViewTimeline(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "timeline", action: "view" });
+}
+
+export function canExportTimeline(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "timeline", action: "export" });
+}
+
 export function requireOrgPermission(
   principal: Principal,
   action: AuthAction,

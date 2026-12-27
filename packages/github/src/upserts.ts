@@ -135,6 +135,10 @@ export async function upsertPullRequest(
     draft?: boolean;
     authorLogin?: string | null;
     authorAvatarUrl?: string | null;
+    authorIsBot?: boolean;
+    additions?: number | null;
+    deletions?: number | null;
+    labelsJson?: string | null;
     headSha?: string | null;
     baseRef?: string | null;
     headRef?: string | null;
@@ -155,18 +159,22 @@ export async function upsertPullRequest(
   const row = {
     title: values.title,
     state: values.state,
-    draft: values.draft ?? false,
-    authorLogin: values.authorLogin ?? null,
-    authorAvatarUrl: values.authorAvatarUrl ?? null,
-    headSha: values.headSha ?? null,
-    baseRef: values.baseRef ?? null,
-    headRef: values.headRef ?? null,
-    htmlUrl: values.htmlUrl ?? null,
-    checksStatus: values.checksStatus ?? "unknown",
-    githubCreatedAt: values.githubCreatedAt ?? null,
-    githubUpdatedAt: values.githubUpdatedAt ?? null,
-    mergedAt: values.mergedAt ?? null,
-    closedAt: values.closedAt ?? null,
+    draft: values.draft ?? existing[0]?.draft ?? false,
+    authorLogin: values.authorLogin ?? existing[0]?.authorLogin ?? null,
+    authorAvatarUrl: values.authorAvatarUrl ?? existing[0]?.authorAvatarUrl ?? null,
+    authorIsBot: values.authorIsBot ?? existing[0]?.authorIsBot ?? false,
+    additions: values.additions === undefined ? (existing[0]?.additions ?? null) : values.additions,
+    deletions: values.deletions === undefined ? (existing[0]?.deletions ?? null) : values.deletions,
+    labelsJson: values.labelsJson ?? existing[0]?.labelsJson ?? "[]",
+    headSha: values.headSha ?? existing[0]?.headSha ?? null,
+    baseRef: values.baseRef ?? existing[0]?.baseRef ?? null,
+    headRef: values.headRef ?? existing[0]?.headRef ?? null,
+    htmlUrl: values.htmlUrl ?? existing[0]?.htmlUrl ?? null,
+    checksStatus: values.checksStatus ?? existing[0]?.checksStatus ?? "unknown",
+    githubCreatedAt: values.githubCreatedAt ?? existing[0]?.githubCreatedAt ?? null,
+    githubUpdatedAt: values.githubUpdatedAt ?? existing[0]?.githubUpdatedAt ?? null,
+    mergedAt: values.mergedAt ?? existing[0]?.mergedAt ?? null,
+    closedAt: values.closedAt ?? existing[0]?.closedAt ?? null,
     updatedAt: now,
   };
   if (existing[0]) {

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@gitzmo/ai": "workspace:*",
+    "@gitzmo/analytics": "workspace:*",
     "@gitzmo/auth": "workspace:*",
     "@gitzmo/config": "workspace:*",
     "@gitzmo/core": "workspace:*",
@@ -26,6 +27,7 @@
     "@gitzmo/github": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
     "@gitzmo/observability": "workspace:*",
+    "@gitzmo/timeline": "workspace:*",
     "@gitzmo/ui": "workspace:*",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
@@ -37,6 +39,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "catalog:",
+    "echarts": "6.1.0",
     "lucide-react": "^1.89.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

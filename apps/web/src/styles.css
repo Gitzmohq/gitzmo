@@ -2493,3 +2493,86 @@ html[data-theme="dark"] .repo-card:hover {
     background: color-mix(in oklab, var(--ui-border) 70%, transparent);
   }
 }
+
+.timeline-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.timeline-filters-actions {
+  display: flex;
+  align-items: end;
+}
+
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.timeline-item-icon {
+  margin-top: 0.15rem;
+  color: var(--ui-accent-text);
+}
+
+.timeline-item-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.timeline-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.analytics-chart {
+  min-height: 12rem;
+}
+
+@media (max-width: 720px) {
+  .timeline-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gz-repo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: 0.35rem;
+}
+
+.gz-repo-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.4rem;
+  color: var(--ui-text-muted, var(--ui-text));
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+
+.gz-repo-tab:hover {
+  background: color-mix(in oklab, var(--ui-border) 55%, transparent);
+  color: var(--ui-text);
+}
+
+.gz-repo-tab.active {
+  background: color-mix(in oklab, var(--ui-accent, #0d9488) 18%, transparent);
+  color: var(--ui-text);
+  font-weight: 600;
+}
