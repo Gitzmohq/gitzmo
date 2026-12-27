@@ -19,6 +19,8 @@ import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
+import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
@@ -86,6 +88,16 @@ const InviteIdRoute = InviteIdRouteImport.update({
 const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
+  id: '/impact',
+  path: '/impact',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryMapRoute = UiGalleryMapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
@@ -196,6 +208,8 @@ export interface FileRoutesByFullPath {
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -224,6 +238,8 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -255,6 +271,8 @@ export interface FileRoutesById {
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -287,6 +305,8 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/$org'
     | '/invite/$id'
+    | '/ui-gallery/impact'
+    | '/ui-gallery/map'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -315,6 +335,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/invite/$id'
+    | '/ui-gallery/impact'
+    | '/ui-gallery/map'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -345,6 +367,8 @@ export interface FileRouteTypes {
     | '/ui-gallery'
     | '/_app/$org'
     | '/invite/$id'
+    | '/ui-gallery/impact'
+    | '/ui-gallery/map'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -449,6 +473,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/ui-gallery/'
       preLoaderRoute: typeof UiGalleryIndexRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/impact': {
+      id: '/ui-gallery/impact'
+      path: '/impact'
+      fullPath: '/ui-gallery/impact'
+      preLoaderRoute: typeof UiGalleryImpactRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/map': {
+      id: '/ui-gallery/map'
+      path: '/map'
+      fullPath: '/ui-gallery/map'
+      preLoaderRoute: typeof UiGalleryMapRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo': {
@@ -654,6 +692,8 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
+  UiGalleryImpactRoute: typeof UiGalleryImpactRoute
+  UiGalleryMapRoute: typeof UiGalleryMapRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
@@ -662,6 +702,8 @@ interface UiGalleryRouteChildren {
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryImpactRoute: UiGalleryImpactRoute,
+  UiGalleryMapRoute: UiGalleryMapRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,

@@ -1,4 +1,15 @@
 import { Panel } from "@gitzmo/ui";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  CircleDot,
+  FileCode2,
+  FlaskConical,
+  GitPullRequest,
+  UserRound,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 export type PullImpactView = {
   id: string;
@@ -54,6 +65,60 @@ function summaryText(summaryJson: unknown): string {
   return "";
 }
 
+function fileExt(path: string): string {
+  const base = path.split("/").pop() ?? path;
+  const idx = base.lastIndexOf(".");
+  if (idx <= 0) return "file";
+  return base.slice(idx + 1).toLowerCase();
+}
+
+function basename(path: string): string {
+  return path.split("/").pop() ?? path;
+}
+
+function FileRow(props: { path: string; hop: 1 | 2 }) {
+  return (
+    <li className="gz-impact-file-row">
+      <span className={`gz-impact-file-badge hop-${props.hop}`}>{props.hop}-hop</span>
+      <span className="gz-impact-file-ext">{fileExt(props.path)}</span>
+      <div className="gz-impact-file-meta">
+        <span className="gz-impact-file-name" title={props.path}>
+          {basename(props.path)}
+        </span>
+        <span className="muted tiny">{props.path}</span>
+      </div>
+    </li>
+  );
+}
+
+function CollapsibleSection(props: {
+  title: string;
+  count: number;
+  icon: ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(props.defaultOpen ?? true);
+  return (
+    <section className="gz-impact-section">
+      <button
+        type="button"
+        className="gz-impact-section-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="gz-impact-section-title">
+          {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+          {props.icon}
+          {props.title}
+        </span>
+        <span className="gz-map-pill">{props.count}</span>
+      </button>
+      {open ? <div className="gz-impact-section-body">{props.children}</div> : null}
+    </section>
+  );
+}
+
 export function BlastRadiusPanel(props: { impact: PullImpactView }) {
   const impact = props.impact;
   if (!impact) {
@@ -94,73 +159,142 @@ export function BlastRadiusPanel(props: { impact: PullImpactView }) {
   const cycles = asCycles(impact.newCyclesJson);
   const tests = asStringArray(impact.affectedTestsJson);
   const reviewers = asReviewers(impact.suggestedReviewersJson);
+  const risk = (impact.riskLevel ?? "low").toLowerCase();
+  const rings = [
+    { label: "Changed", value: Math.max(1, Math.min(hop1.length, 8)), tone: "core" },
+    { label: "1-hop", value: hop1.length, tone: "hop1" },
+    { label: "2-hop", value: hop2.length, tone: "hop2" },
+  ];
 
   return (
-    <Panel title="Blast radius">
+    <Panel title="Blast radius" className="gz-impact-panel">
       <div className="gz-impact-stack">
-        <div className="gz-impact-summary">
-          <span className={`gitzmo-badge gz-risk-${impact.riskLevel ?? "low"}`}>
-            Risk: {impact.riskLevel ?? "n/a"}
-          </span>
-          <p>{summaryText(impact.summaryJson) || "Impact computed for this head SHA."}</p>
-          {impact.computedAt ? (
-            <p className="muted">Computed {new Date(impact.computedAt).toLocaleString()}</p>
-          ) : null}
+        <div className={`gz-impact-hero risk-${risk}`}>
+          <div className="gz-impact-hero-main">
+            <div className="gz-impact-risk-row">
+              <span className={`gitzmo-badge gz-risk-${risk}`}>
+                <AlertTriangle size={13} aria-hidden />
+                Risk: {impact.riskLevel ?? "n/a"}
+              </span>
+              <span className="muted tiny" title={impact.headSha}>
+                head {impact.headSha.slice(0, 7)}
+              </span>
+            </div>
+            <p className="gz-impact-summary-text">
+              {summaryText(impact.summaryJson) || "Impact computed for this head SHA."}
+            </p>
+            {impact.computedAt ? (
+              <p className="muted tiny">Computed {new Date(impact.computedAt).toLocaleString()}</p>
+            ) : null}
+          </div>
+
+          <div className="gz-impact-rings" aria-hidden>
+            {rings.map((ring) => (
+              <div key={ring.label} className={`gz-impact-ring tone-${ring.tone}`}>
+                <strong>{ring.value}</strong>
+                <span>{ring.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <section>
-          <h3>Affected files (1-hop)</h3>
-          <ul className="gz-impact-list">
+        {cycles.length ? (
+          <div className="gz-impact-cycle-callout" role="alert">
+            <div className="gz-impact-cycle-head">
+              <AlertTriangle size={16} aria-hidden />
+              <strong>New circular dependencies</strong>
+              <span className="gz-map-pill accent">{cycles.length}</span>
+            </div>
+            <ul className="gz-impact-cycle-list">
+              {cycles.slice(0, 6).map((cycle) => (
+                <li key={cycle.join(">")}>
+                  <CircleDot size={12} aria-hidden />
+                  <code>{cycle.join(" → ")}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <CollapsibleSection
+          title="Affected files (1-hop)"
+          count={hop1.length}
+          icon={<FileCode2 size={14} aria-hidden />}
+          defaultOpen
+        >
+          <ul className="gz-impact-file-list">
             {hop1.slice(0, 40).map((path) => (
-              <li key={path}>{path}</li>
+              <FileRow key={path} path={path} hop={1} />
             ))}
             {!hop1.length ? <li className="muted">None</li> : null}
           </ul>
-        </section>
+        </CollapsibleSection>
 
-        <section>
-          <h3>Affected files (2-hop)</h3>
-          <ul className="gz-impact-list">
+        <CollapsibleSection
+          title="Affected files (2-hop)"
+          count={hop2.length}
+          icon={<GitPullRequest size={14} aria-hidden />}
+          defaultOpen={hop2.length > 0 && hop2.length <= 20}
+        >
+          <ul className="gz-impact-file-list">
             {hop2.slice(0, 40).map((path) => (
-              <li key={path}>{path}</li>
+              <FileRow key={path} path={path} hop={2} />
             ))}
             {!hop2.length ? <li className="muted">None</li> : null}
           </ul>
-        </section>
+        </CollapsibleSection>
 
-        {cycles.length ? (
-          <section>
-            <h3>New cycle warnings</h3>
-            <ul className="gz-impact-list">
-              {cycles.slice(0, 10).map((cycle) => (
-                <li key={cycle.join(">")}>{cycle.join(" → ")}</li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        <section>
-          <h3>Affected tests</h3>
-          <ul className="gz-impact-list">
+        <CollapsibleSection
+          title="Affected tests"
+          count={tests.length}
+          icon={<FlaskConical size={14} aria-hidden />}
+          defaultOpen={tests.length > 0}
+        >
+          <ul className="gz-impact-file-list">
             {tests.slice(0, 30).map((path) => (
-              <li key={path}>{path}</li>
+              <li key={path} className="gz-impact-file-row">
+                <span className="gz-impact-file-badge hop-test">test</span>
+                <span className="gz-impact-file-ext">{fileExt(path)}</span>
+                <div className="gz-impact-file-meta">
+                  <span className="gz-impact-file-name" title={path}>
+                    {basename(path)}
+                  </span>
+                  <span className="muted tiny">{path}</span>
+                </div>
+              </li>
             ))}
             {!tests.length ? <li className="muted">None detected</li> : null}
           </ul>
-        </section>
+        </CollapsibleSection>
 
-        <section>
-          <h3>Suggested reviewers</h3>
-          <ul className="gz-impact-list">
+        <CollapsibleSection
+          title="Suggested reviewers"
+          count={reviewers.length}
+          icon={<UserRound size={14} aria-hidden />}
+          defaultOpen
+        >
+          <div className="gz-impact-reviewer-grid">
             {reviewers.slice(0, 8).map((reviewer) => (
-              <li key={reviewer.login}>
-                @{reviewer.login}
-                {reviewer.reason ? <span className="muted"> · {reviewer.reason}</span> : null}
-              </li>
+              <article key={reviewer.login} className="gz-impact-reviewer-card">
+                <div className="gz-impact-reviewer-avatar" aria-hidden>
+                  {reviewer.login.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="gz-impact-reviewer-body">
+                  <strong>@{reviewer.login}</strong>
+                  {typeof reviewer.score === "number" ? (
+                    <span className="muted tiny">score {reviewer.score.toFixed(1)}</span>
+                  ) : null}
+                  {reviewer.reason ? (
+                    <span className="gz-map-pill accent">{reviewer.reason}</span>
+                  ) : (
+                    <span className="gz-map-pill">ownership signal</span>
+                  )}
+                </div>
+              </article>
             ))}
-            {!reviewers.length ? <li className="muted">No ownership signal yet</li> : null}
-          </ul>
-        </section>
+            {!reviewers.length ? <p className="muted">No ownership signal yet</p> : null}
+          </div>
+        </CollapsibleSection>
       </div>
     </Panel>
   );

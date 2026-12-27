@@ -1,4 +1,13 @@
 import { Panel } from "@gitzmo/ui";
+import {
+  ChevronRight,
+  FileCode2,
+  FolderOpen,
+  GitBranch,
+  RefreshCw,
+  Search,
+  Shield,
+} from "lucide-react";
 import { lazy, Suspense, useMemo, useState, useTransition } from "react";
 import type { ColorBy, MapEdge, MapFileMetric } from "./dependency-flow";
 
@@ -32,6 +41,8 @@ export type RepoMapPageProps = {
   canReindex: boolean;
   onReindex: () => void;
   reindexPending: boolean;
+  initialView?: "dependencies" | "architecture";
+  initialSelectedPath?: string | null;
 };
 
 function asAuthors(raw: unknown): string[] {
@@ -54,11 +65,29 @@ function githubPermalink(fullName: string, commitSha: string, path: string) {
   return `https://github.com/${fullName}/blob/${commitSha}/${path}`;
 }
 
+function gradeTone(grade: string | null | undefined): string {
+  const value = (grade ?? "").toUpperCase();
+  if (value.startsWith("A")) return "good";
+  if (value.startsWith("B")) return "ok";
+  if (value.startsWith("C")) return "warn";
+  if (value.startsWith("D") || value.startsWith("F")) return "bad";
+  return "muted";
+}
+
+function pathCrumbs(path: string | null): string[] {
+  if (!path) return [];
+  return path.split("/").filter(Boolean);
+}
+
 export function RepoMapPage(props: RepoMapPageProps) {
-  const [view, setView] = useState<"dependencies" | "architecture">("dependencies");
+  const [view, setView] = useState<"dependencies" | "architecture">(
+    props.initialView ?? "dependencies",
+  );
   const [colorBy, setColorBy] = useState<ColorBy>("folder");
   const [search, setSearch] = useState("");
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedPath, setSelectedPath] = useState<string | null>(
+    props.initialSelectedPath ?? null,
+  );
   const [pending] = useTransition();
 
   const selected = useMemo(
@@ -76,34 +105,55 @@ export function RepoMapPage(props: RepoMapPageProps) {
     return props.edges.filter((edge) => edge.sourcePath === selectedPath).map((e) => e.targetPath);
   }, [props.edges, selectedPath]);
 
+  const crumbs = pathCrumbs(selectedPath);
+  const healthTone = gradeTone(props.snapshot?.healthGrade);
+
   return (
     <div className="page page-stack gz-map-page">
       <div className="gz-map-toolbar">
         <div className="gz-map-view-toggle" role="tablist" aria-label="Map views">
           <button
             type="button"
-            className={view === "dependencies" ? "sdk-button primary" : "sdk-button secondary"}
+            role="tab"
+            aria-selected={view === "dependencies"}
+            className={view === "dependencies" ? "gz-map-tab is-active" : "gz-map-tab"}
             onClick={() => setView("dependencies")}
           >
+            <GitBranch size={14} aria-hidden />
             Dependencies
           </button>
           <button
             type="button"
-            className={view === "architecture" ? "sdk-button primary" : "sdk-button secondary"}
+            role="tab"
+            aria-selected={view === "architecture"}
+            className={view === "architecture" ? "gz-map-tab is-active" : "gz-map-tab"}
             onClick={() => setView("architecture")}
           >
+            <FolderOpen size={14} aria-hidden />
             Architecture
           </button>
         </div>
 
         <div className="gz-map-status">
           {props.snapshot ? (
-            <span className="gitzmo-badge" title={props.snapshot.commitSha}>
-              {props.snapshot.commitSha.slice(0, 7)} · Grade {props.snapshot.healthGrade ?? "n/a"} ·{" "}
-              {props.snapshot.indexedAt
-                ? new Date(props.snapshot.indexedAt).toLocaleString()
-                : "not indexed"}
-            </span>
+            <>
+              <span className={`gz-health-pill tone-${healthTone}`} title="Architectural health">
+                <Shield size={13} aria-hidden />
+                Grade {props.snapshot.healthGrade ?? "n/a"}
+                {typeof props.snapshot.healthScore === "number"
+                  ? ` · ${Math.round(props.snapshot.healthScore)}`
+                  : ""}
+              </span>
+              <span className="gitzmo-badge" title={props.snapshot.commitSha}>
+                {props.snapshot.commitSha.slice(0, 7)} · {props.snapshot.fileCount} files ·{" "}
+                {props.snapshot.cycleCount} cycles
+              </span>
+              <span className="muted tiny">
+                {props.snapshot.indexedAt
+                  ? new Date(props.snapshot.indexedAt).toLocaleString()
+                  : "not indexed"}
+              </span>
+            </>
           ) : (
             <span className="gitzmo-badge">Not indexed yet</span>
           )}
@@ -114,6 +164,7 @@ export function RepoMapPage(props: RepoMapPageProps) {
               disabled={props.reindexPending || pending}
               onClick={props.onReindex}
             >
+              <RefreshCw size={14} aria-hidden />
               {props.reindexPending ? "Queuing…" : "Re-index now"}
             </button>
           ) : null}
@@ -124,20 +175,30 @@ export function RepoMapPage(props: RepoMapPageProps) {
         <div className="gz-map-layout">
           <Panel title="Dependency map" className="gz-map-main">
             <div className="gz-map-controls">
-              <label className="gz-map-control">
-                <span>Color by</span>
-                <select
-                  value={colorBy}
-                  onChange={(event) => setColorBy(event.target.value as ColorBy)}
-                >
-                  <option value="folder">Folder</option>
-                  <option value="churn">Churn</option>
-                  <option value="complexity">Complexity</option>
-                  <option value="ownership">Ownership</option>
-                </select>
-              </label>
+              <fieldset className="gz-map-color-by">
+                <legend className="gz-map-control-label">Color</legend>
+                {(
+                  [
+                    ["folder", "Folder"],
+                    ["churn", "Churn"],
+                    ["complexity", "Complexity"],
+                    ["ownership", "Ownership"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={colorBy === value ? "gz-map-chip is-active" : "gz-map-chip"}
+                    onClick={() => setColorBy(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </fieldset>
               <label className="gz-map-control gz-map-search">
-                <span>Search</span>
+                <span className="gz-map-control-label">
+                  <Search size={12} aria-hidden /> Search
+                </span>
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -145,6 +206,35 @@ export function RepoMapPage(props: RepoMapPageProps) {
                 />
               </label>
             </div>
+
+            {crumbs.length ? (
+              <nav className="gz-map-crumbs" aria-label="Selection path">
+                <button
+                  type="button"
+                  className="gz-map-crumb"
+                  onClick={() => setSelectedPath(null)}
+                >
+                  repo
+                </button>
+                {crumbs.map((part, index) => {
+                  const path = crumbs.slice(0, index + 1).join("/");
+                  const isLast = index === crumbs.length - 1;
+                  return (
+                    <span key={path} className="gz-map-crumb-row">
+                      <ChevronRight size={12} aria-hidden />
+                      <button
+                        type="button"
+                        className={isLast ? "gz-map-crumb is-current" : "gz-map-crumb"}
+                        onClick={() => setSelectedPath(path)}
+                      >
+                        {part}
+                      </button>
+                    </span>
+                  );
+                })}
+              </nav>
+            ) : null}
+
             <Suspense fallback={<p className="muted">Loading dependency graph…</p>}>
               <DependencyFlow
                 files={props.files}
@@ -158,11 +248,42 @@ export function RepoMapPage(props: RepoMapPageProps) {
           </Panel>
 
           <aside className="gz-map-drawer" aria-label="Selection details">
-            <Panel title={selected ? selected.path : "Details"}>
+            <Panel title={selected ? "Inspector" : "Details"}>
               {!selected ? (
-                <p className="muted">Select a folder or file to inspect metrics and edges.</p>
+                <div className="gz-map-empty-inspector">
+                  <FileCode2 size={22} aria-hidden />
+                  <p>Select a folder or file to inspect metrics, contributors, and edges.</p>
+                  {props.snapshot ? (
+                    <dl className="gz-map-metrics">
+                      <div>
+                        <dt>Files</dt>
+                        <dd>{props.snapshot.fileCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Edges</dt>
+                        <dd>{props.snapshot.dependencyCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Cycles</dt>
+                        <dd>{props.snapshot.cycleCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Health</dt>
+                        <dd>{props.snapshot.healthGrade ?? "n/a"}</dd>
+                      </div>
+                    </dl>
+                  ) : null}
+                </div>
               ) : (
                 <div className="gz-map-detail-stack">
+                  <div className="gz-map-inspector-head">
+                    <p className="gz-map-inspector-path" title={selected.path}>
+                      {selected.path}
+                    </p>
+                    <span className="gz-map-pill">
+                      {selected.language ?? "file"} · fan {selected.fanIn}/{selected.fanOut}
+                    </span>
+                  </div>
                   <dl className="gz-map-metrics">
                     <div>
                       <dt>LOC</dt>
@@ -171,12 +292,6 @@ export function RepoMapPage(props: RepoMapPageProps) {
                     <div>
                       <dt>Complexity</dt>
                       <dd>{selected.cyclomaticComplexity ?? "n/a"}</dd>
-                    </div>
-                    <div>
-                      <dt>Fan-in / out</dt>
-                      <dd>
-                        {selected.fanIn} / {selected.fanOut}
-                      </dd>
                     </div>
                     <div>
                       <dt>90d commits</dt>
@@ -189,12 +304,21 @@ export function RepoMapPage(props: RepoMapPageProps) {
                   </dl>
                   <div>
                     <h4>Top contributors</h4>
-                    <p className="muted">
-                      {asAuthors(selected.topAuthorsJson).slice(0, 5).join(", ") || "n/a"}
-                    </p>
+                    <div className="gz-map-author-row">
+                      {asAuthors(selected.topAuthorsJson)
+                        .slice(0, 5)
+                        .map((author) => (
+                          <span key={author} className="gz-map-pill">
+                            @{author}
+                          </span>
+                        ))}
+                      {!asAuthors(selected.topAuthorsJson).length ? (
+                        <span className="muted">n/a</span>
+                      ) : null}
+                    </div>
                   </div>
                   <div>
-                    <h4>Inbound</h4>
+                    <h4>Inbound ({inbound.length})</h4>
                     <ul className="gz-map-edge-list">
                       {inbound.slice(0, 12).map((path) => (
                         <li key={path}>
@@ -207,7 +331,7 @@ export function RepoMapPage(props: RepoMapPageProps) {
                     </ul>
                   </div>
                   <div>
-                    <h4>Outbound</h4>
+                    <h4>Outbound ({outbound.length})</h4>
                     <ul className="gz-map-edge-list">
                       {outbound.slice(0, 12).map((path) => (
                         <li key={path}>
@@ -240,11 +364,26 @@ export function RepoMapPage(props: RepoMapPageProps) {
         </div>
       ) : (
         <Panel title="Architecture">
-          <p className="muted">
-            Deterministic Mermaid flowchart aggregated from verified module edges.
+          <p className="muted gz-map-arch-blurb">
+            Deterministic Mermaid flowchart aggregated from verified module edges. Pan the canvas,
+            zoom with Ctrl/Cmd + scroll, and click a node to inspect it.
           </p>
           <Suspense fallback={<p className="muted">Loading architecture diagram…</p>}>
-            <ArchitectureView mermaidSource={props.architectureMermaid} />
+            <ArchitectureView
+              mermaidSource={props.architectureMermaid}
+              onNodeClick={(label) => {
+                const match = props.files.find(
+                  (file) =>
+                    file.path === label ||
+                    file.path.startsWith(`${label}/`) ||
+                    file.directory === label,
+                );
+                if (match) {
+                  setSelectedPath(match.path);
+                  setView("dependencies");
+                }
+              }}
+            />
           </Suspense>
         </Panel>
       )}
