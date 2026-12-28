@@ -15,6 +15,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import {
+  buildAiVerdicts,
+  buildAuthorActivity,
+  buildCiTrendSeries,
+  buildFindingsSeverity,
+  buildPrActivitySeries,
+  buildTopRepos,
+} from "#/features/org/overview-chart-data";
+import {
   buildOverviewCatalog,
   type OverviewWidgetPreference,
   parseWidgetsJson,
@@ -178,24 +186,83 @@ export const getOrgOverview = createServerFn({ method: "GET" })
           age: pr.githubCreatedAt ?? pr.githubUpdatedAt,
         }));
 
-      const recentAiReviews = await tx
-        .select({
-          id: aiReviewRun.id,
-          repoId: aiReviewRun.repoId,
-          pullNumber: aiReviewRun.pullNumber,
-          status: aiReviewRun.status,
-          outcome: aiReviewRun.outcome,
-          findingCount: aiReviewRun.findingCount,
-          createdAt: aiReviewRun.createdAt,
-          completedAt: aiReviewRun.completedAt,
-        })
-        .from(aiReviewRun)
-        .where(forOrg(aiReviewRun, data.orgId))
-        .orderBy(desc(aiReviewRun.createdAt))
-        .limit(8);
-
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-      const [recentChecks, recentWorkflows] = await Promise.all([
+      const [
+        recentAiReviews,
+        chartAiReviews,
+        recentPrWindow,
+        recentHumanReviews,
+        recentChecks,
+        recentWorkflows,
+      ] = await Promise.all([
+        tx
+          .select({
+            id: aiReviewRun.id,
+            repoId: aiReviewRun.repoId,
+            pullNumber: aiReviewRun.pullNumber,
+            status: aiReviewRun.status,
+            outcome: aiReviewRun.outcome,
+            findingCount: aiReviewRun.findingCount,
+            createdAt: aiReviewRun.createdAt,
+            completedAt: aiReviewRun.completedAt,
+          })
+          .from(aiReviewRun)
+          .where(forOrg(aiReviewRun, data.orgId))
+          .orderBy(desc(aiReviewRun.createdAt))
+          .limit(8),
+        tx
+          .select({
+            repoId: aiReviewRun.repoId,
+            status: aiReviewRun.status,
+            outcome: aiReviewRun.outcome,
+            findingCount: aiReviewRun.findingCount,
+            findingsJson: aiReviewRun.findingsJson,
+            createdAt: aiReviewRun.createdAt,
+          })
+          .from(aiReviewRun)
+          .where(and(forOrg(aiReviewRun, data.orgId), gte(aiReviewRun.createdAt, since)))
+          .orderBy(desc(aiReviewRun.createdAt))
+          .limit(400),
+        enabledRepoIds.length === 0
+          ? Promise.resolve(
+              [] as Array<{
+                id: string;
+                repoId: string;
+                authorLogin: string | null;
+                githubCreatedAt: Date | null;
+                mergedAt: Date | null;
+              }>,
+            )
+          : tx
+              .select({
+                id: pullRequest.id,
+                repoId: pullRequest.repoId,
+                authorLogin: pullRequest.authorLogin,
+                githubCreatedAt: pullRequest.githubCreatedAt,
+                mergedAt: pullRequest.mergedAt,
+              })
+              .from(pullRequest)
+              .where(
+                and(
+                  forOrg(pullRequest, data.orgId),
+                  inArray(pullRequest.repoId, enabledRepoIds),
+                  gte(pullRequest.githubUpdatedAt, since),
+                ),
+              )
+              .orderBy(desc(pullRequest.githubUpdatedAt))
+              .limit(400),
+        tx
+          .select({
+            authorLogin: pullRequestReview.authorLogin,
+            repoId: pullRequestReview.repoId,
+            submittedAt: pullRequestReview.submittedAt,
+          })
+          .from(pullRequestReview)
+          .where(
+            and(forOrg(pullRequestReview, data.orgId), gte(pullRequestReview.updatedAt, since)),
+          )
+          .orderBy(desc(pullRequestReview.updatedAt))
+          .limit(400),
         tx
           .select({
             id: checkRun.id,
@@ -205,11 +272,12 @@ export const getOrgOverview = createServerFn({ method: "GET" })
             conclusion: checkRun.conclusion,
             htmlUrl: checkRun.htmlUrl,
             completedAt: checkRun.completedAt,
+            updatedAt: checkRun.updatedAt,
           })
           .from(checkRun)
           .where(and(forOrg(checkRun, data.orgId), gte(checkRun.updatedAt, since)))
           .orderBy(desc(checkRun.updatedAt))
-          .limit(200),
+          .limit(400),
         tx
           .select({
             id: workflowRun.id,
@@ -219,11 +287,12 @@ export const getOrgOverview = createServerFn({ method: "GET" })
             conclusion: workflowRun.conclusion,
             htmlUrl: workflowRun.htmlUrl,
             githubUpdatedAt: workflowRun.githubUpdatedAt,
+            updatedAt: workflowRun.updatedAt,
           })
           .from(workflowRun)
           .where(and(forOrg(workflowRun, data.orgId), gte(workflowRun.updatedAt, since)))
           .orderBy(desc(workflowRun.updatedAt))
-          .limit(200),
+          .limit(400),
       ]);
 
       const completedOutcomes = [
@@ -288,6 +357,48 @@ export const getOrgOverview = createServerFn({ method: "GET" })
         catalog,
       );
 
+      const charts = {
+        prActivity: buildPrActivitySeries({
+          days: 14,
+          openedAt: recentPrWindow.map((row) => row.githubCreatedAt),
+          mergedAt: recentPrWindow.map((row) => row.mergedAt),
+          aiReviewAt: chartAiReviews.map((row) => row.createdAt),
+        }),
+        aiVerdicts: buildAiVerdicts(
+          chartAiReviews.filter((row) => row.status === "completed").map((row) => row.outcome),
+        ),
+        ciTrend: buildCiTrendSeries({
+          days: 14,
+          events: [
+            ...recentChecks.map((row) => ({
+              at: row.completedAt ?? row.updatedAt,
+              status: row.status,
+              conclusion: row.conclusion,
+            })),
+            ...recentWorkflows.map((row) => ({
+              at: row.githubUpdatedAt ?? row.updatedAt,
+              status: row.status,
+              conclusion: row.conclusion,
+            })),
+          ],
+          isFailing: isFailingCheck,
+        }),
+        topRepos: buildTopRepos({
+          repoNameById,
+          prRepoIds: recentPrWindow.map((row) => row.repoId),
+          reviewRepoIds: chartAiReviews.map((row) => row.repoId),
+          findingRepoCounts: chartAiReviews.map((row) => ({
+            repoId: row.repoId,
+            findings: row.findingCount ?? 0,
+          })),
+        }),
+        findingsSeverity: buildFindingsSeverity(chartAiReviews.map((row) => row.findingsJson)),
+        authorActivity: buildAuthorActivity({
+          prAuthors: recentPrWindow.map((row) => row.authorLogin),
+          reviewAuthors: recentHumanReviews.map((row) => row.authorLogin),
+        }),
+      };
+
       return {
         installationCount: installations.length,
         repoCount: repos.length,
@@ -316,6 +427,7 @@ export const getOrgOverview = createServerFn({ method: "GET" })
           failingRepos,
           failingPrs,
         },
+        charts,
         layout,
         catalog,
       };

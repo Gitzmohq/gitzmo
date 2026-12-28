@@ -16,7 +16,7 @@ async function loadEcharts() {
   if (!echartsLoader) {
     echartsLoader = (async () => {
       const echarts = await import("echarts/core");
-      const { BarChart, HeatmapChart, LineChart } = await import("echarts/charts");
+      const { BarChart, HeatmapChart, LineChart, PieChart } = await import("echarts/charts");
       const { GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } = await import(
         "echarts/components"
       );
@@ -25,6 +25,7 @@ async function loadEcharts() {
         BarChart,
         HeatmapChart,
         LineChart,
+        PieChart,
         GridComponent,
         LegendComponent,
         TooltipComponent,

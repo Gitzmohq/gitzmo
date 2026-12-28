@@ -34,7 +34,9 @@ export function AppSidebar(props: {
 
   const isGallery = pathname.startsWith("/ui-gallery");
   const overviewActive =
-    pathname === `/${props.activeSlug}` || pathname === `/${props.activeSlug}/`;
+    pathname === `/${props.activeSlug}` ||
+    pathname === `/${props.activeSlug}/` ||
+    pathname.startsWith("/ui-gallery/overview");
   const reposActive =
     pathname.startsWith(`/${props.activeSlug}/repos`) ||
     pathname.startsWith("/ui-gallery/repos") ||
@@ -68,8 +70,8 @@ export function AppSidebar(props: {
               renderLink={({ className, children, ...rest }) =>
                 isGallery ? (
                   <Link
-                    to="/ui-gallery/repos"
-                    search={{ collapsed: false }}
+                    to="/ui-gallery/overview"
+                    search={{ collapsed: false, customize: false }}
                     className={className}
                     onClick={() => setMobileOpen(false)}
                     {...rest}

@@ -1555,9 +1555,153 @@ html[data-theme="dark"] .text-button.danger {
   gap: 1rem;
 }
 
-.overview-widget-stack {
+.overview-widget-stack,
+.overview-widget-grid {
   display: grid;
   gap: 1rem;
+}
+
+.overview-widget-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.overview-widget-cell {
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+  grid-column: span 1;
+}
+
+.overview-widget-cell[data-span="2"] {
+  grid-column: span 2;
+}
+
+.overview-widget-cell[data-span="3"] {
+  grid-column: span 3;
+}
+
+.overview-widget-cell.is-dragging {
+  opacity: 0.55;
+}
+
+.overview-widget-grid.is-editing .overview-widget-cell {
+  outline: 1px dashed color-mix(in oklab, var(--ui-accent) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 10px;
+  padding: 0.35rem;
+}
+
+.overview-widget-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+}
+
+.overview-drag-handle {
+  appearance: none;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-panel) 88%, transparent);
+  border-radius: 6px;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.35rem;
+  cursor: grab;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ui-text-secondary);
+  user-select: none;
+}
+
+.overview-drag-handle:active {
+  cursor: grabbing;
+}
+
+.overview-span-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.overview-widget-toolbar-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-span-controls,
+.overview-move-controls {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.overview-span-button {
+  appearance: none;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-panel) 88%, transparent);
+  color: var(--ui-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.overview-span-button.is-active,
+.overview-span-button[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
+  color: var(--ui-accent-text);
+}
+
+.overview-widget-body {
+  min-width: 0;
+}
+
+.overview-widget-body .overview-widget,
+.overview-widget-body .gz-overview-panel {
+  height: 100%;
+}
+
+.overview-customize-main {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 1100px) {
+  .overview-widget-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-widget-cell[data-span="3"] {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .overview-widget-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .overview-widget-cell,
+  .overview-widget-cell[data-span="1"],
+  .overview-widget-cell[data-span="2"],
+  .overview-widget-cell[data-span="3"] {
+    grid-column: span 1;
+  }
 }
 
 .overview-widget h2 {
@@ -1671,7 +1815,7 @@ html[data-theme="dark"] .text-button.danger {
   top: 0;
   right: 0;
   height: 100%;
-  width: min(24rem, calc(100vw - 1rem));
+  width: min(28rem, calc(100vw - 1rem));
   background: var(--ui-panel-elevated);
   border-left: 1px solid var(--ui-border);
   box-shadow: -12px 0 40px color-mix(in oklab, black 16%, transparent);
@@ -1693,7 +1837,7 @@ html[data-theme="dark"] .text-button.danger {
 
 .overview-customize-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.65rem 0.75rem;

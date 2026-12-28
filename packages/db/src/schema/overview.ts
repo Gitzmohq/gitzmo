@@ -3,7 +3,7 @@ import { organization, user } from "./auth";
 
 /**
  * Per-user Overview widget layout for an organization.
- * widgets_json stores ordered [{ id, visible }] entries.
+ * widgets_json stores ordered [{ id, visible, colSpan }] entries.
  * Disabled optional feature widget ids are ignored at read time.
  */
 export const orgOverviewPreference = pgTable(
