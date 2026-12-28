@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { Badge } from "#/components/ui/badge";
 import { DataTable } from "#/components/ui/data-table";
+import { RelativeTime } from "#/components/ui/relative-time";
 import type { BugView } from "#/lib/bugs.functions";
 
 export type BugsPageStats = {
@@ -29,12 +30,25 @@ function severityVariant(severity: string): "danger" | "warning" | "secondary" |
   return "outline";
 }
 
+export function LastBugScanLabel(props: { value: string | null | undefined; prefix?: string }) {
+  const prefix = props.prefix ?? "Last bug scan";
+  if (!props.value) {
+    return <span className="muted tiny">{prefix}: Never scanned</span>;
+  }
+  return (
+    <span className="muted tiny">
+      {prefix} <RelativeTime value={props.value} />
+    </span>
+  );
+}
+
 export function BugsPage(props: {
   orgSlug: string;
   repoId: string;
   repoFullName: string | null;
   stats: BugsPageStats;
   bugs: BugView[];
+  lastScanAt?: string | null;
   scanPending?: boolean;
   onScan: () => void;
   onStatus: (id: string, status: "confirmed" | "fixed" | "false_positive") => void;
@@ -155,14 +169,17 @@ export function BugsPage(props: {
               .
             </p>
           </div>
-          <button
-            type="button"
-            className="sdk-button"
-            disabled={props.scanPending}
-            onClick={props.onScan}
-          >
-            {props.scanPending ? "Queuing scan…" : "Run bug scan"}
-          </button>
+          <div className="flex flex-col items-end gap-2">
+            <LastBugScanLabel value={props.lastScanAt} />
+            <button
+              type="button"
+              className="sdk-button"
+              disabled={props.scanPending}
+              onClick={props.onScan}
+            >
+              {props.scanPending ? "Queuing scan…" : "Run bug scan"}
+            </button>
+          </div>
         </div>
 
         <div className="mb-4 flex flex-wrap gap-2">

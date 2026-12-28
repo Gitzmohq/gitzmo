@@ -33,9 +33,9 @@ function HomePage() {
             <p className="brand-mark">Gitzmo</p>
             <h1 id="home-heading">Visualize your GitHub teams</h1>
             <p className="muted landing-hero-lead">
-              Open-source GitHub App for BYOK AI PR reviews, a customizable Overview dashboard,
-              modular repo insights, Code City, blast-radius analysis, and an authenticated MCP
-              server for coding agents.
+              Open-source GitHub App for BYOK AI PR reviews, evidence-gated Bug Detection with
+              /llms.txt agent docs, a customizable Overview dashboard, modular repo insights, Code
+              City, blast-radius analysis, and an authenticated MCP server for coding agents.
             </p>
             {status.betaNotice ? <BetaNoticeBanner /> : null}
             {!status.configured ? (
@@ -123,20 +123,25 @@ function HomePage() {
             <span className="muted">BYOK AI explanations</span>
           </li>
           <li>
+            <strong>bug-detection</strong>
+            <span className="muted">Evidence-gated Bugs + /llms.txt</span>
+          </li>
+          <li>
             <strong>mcp</strong>
             <span className="muted">Authenticated MCP tools</span>
           </li>
         </ul>
         <pre className="landing-cli">
           <code>{`pnpm gitzmo setup
-pnpm features --features map,impact,city,explain,mcp -y`}</code>
+pnpm features --features map,impact,city,explain,bug-detection,mcp -y`}</code>
         </pre>
       </section>
 
       <section className="landing-footer-cta" aria-labelledby="landing-footer-heading">
         <h2 id="landing-footer-heading">Bring your own AI key</h2>
         <p className="muted">
-          Reviews, Explain, and impact-aware prompts use the org key you configure. Self-host first.
+          Reviews, Explain, Bug Detection scans, and impact-aware prompts use the org key you
+          configure. Self-host first.
         </p>
         <SignInActions
           configured={status.configured}

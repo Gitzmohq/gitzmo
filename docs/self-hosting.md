@@ -88,16 +88,16 @@ MCP: when the `mcp` feature is enabled, Streamable HTTP tools are served at `htt
 
 ### `worker`
 
-| Variable                                                             | Required                           | Notes                                                          |
-| -------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
-| `DATABASE_URL`                                                       | yes                                |                                                                |
-| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest           |                                                                |
-| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | installation tokens + BYOK AI keys |                                                                |
-| `GITZMO_WORKER_POLL_MS`                                              | no                                 | Default `2000`                                                 |
-| `GITZMO_FEATURES`                                                    | no                                 | Enables optional jobs (analytics, code.index, impact, explain) |
-| `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT`                                   | no                                 | Daily BYOK token budget for Explain (default `200000`)         |
-| `GITZMO_RETENTION_DAYS`                                              | no                                 | Retention window for `retention.sweep`                         |
-| `GITZMO_RETENTION_KEEP_SNAPSHOTS`                                    | no                                 | Keep at least N latest code-index snapshots                    |
+| Variable                                                             | Required                           | Notes                                                                        |
+| -------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                       | yes                                |                                                                              |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest           |                                                                              |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | installation tokens + BYOK AI keys |                                                                              |
+| `GITZMO_WORKER_POLL_MS`                                              | no                                 | Default `2000`                                                               |
+| `GITZMO_FEATURES`                                                    | no                                 | Enables optional jobs (analytics, code.index, impact, explain, code.bugscan) |
+| `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT`                                   | no                                 | Daily BYOK token budget for Explain (default `200000`)                       |
+| `GITZMO_RETENTION_DAYS`                                              | no                                 | Retention window for `retention.sweep`                                       |
+| `GITZMO_RETENTION_KEEP_SNAPSHOTS`                                    | no                                 | Keep at least N latest code-index snapshots                                  |
 
 ### `migrate`
 

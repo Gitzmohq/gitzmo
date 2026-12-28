@@ -46,6 +46,7 @@ const DEFAULT_SPANS: Record<string, OverviewColSpan> = {
   "analytics-snapshot": 2,
   "recently-shipped": 1,
   "code-health-snapshot": 1,
+  "bugs-snapshot": 2,
 };
 
 export function defaultColSpan(id: string): OverviewColSpan {

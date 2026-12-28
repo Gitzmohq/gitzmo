@@ -136,7 +136,7 @@ export const getRepoBugsDashboard = createServerFn({ method: "GET" })
       }),
       withOrgRls(db, data.orgId, async (tx) =>
         tx
-          .select({ fullName: repo.fullName })
+          .select({ fullName: repo.fullName, lastBugScanAt: repo.lastBugScanAt })
           .from(repo)
           .where(and(forOrg(repo, data.orgId), eq(repo.id, data.repoId)))
           .limit(1),
@@ -145,6 +145,7 @@ export const getRepoBugsDashboard = createServerFn({ method: "GET" })
 
     return {
       repoFullName: repos[0]?.fullName ?? null,
+      lastScanAt: repos[0]?.lastBugScanAt?.toISOString() ?? null,
       stats: computeBugStats(allRows),
       bugs: filteredRows.map(toBugView),
     };

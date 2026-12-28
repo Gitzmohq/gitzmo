@@ -210,12 +210,34 @@ export const previewOverviewFeatureData = {
       },
     ],
   },
+  "bugs-snapshot": {
+    openCritical: 2,
+    openHigh: 1,
+    confirmed: 1,
+    fixed: 1,
+    open: 3,
+    total: 5,
+    topLanguages: [
+      { name: "typescript", count: 2 },
+      { name: "python", count: 1 },
+      { name: "go", count: 1 },
+      { name: "sql", count: 1 },
+    ],
+    topVerifiers: [
+      { name: "tla-ts", count: 1 },
+      { name: "ruff", count: 1 },
+      { name: "golangci-lint", count: 1 },
+      { name: "gitzmo-graph-ai", count: 1 },
+    ],
+    lastScanAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
+  },
 };
 
 const previewFeatureWidgets = [
   { id: "analytics-snapshot", label: "Analytics snapshot" },
   { id: "recently-shipped", label: "Recently shipped" },
   { id: "code-health-snapshot", label: "Code health snapshot" },
+  { id: "bugs-snapshot", label: "Bugs" },
 ];
 
 export function previewOverviewLayout(): OverviewWidgetPreference[] {

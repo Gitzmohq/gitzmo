@@ -48,10 +48,18 @@ const FEATURES = [
     alt: "Gitzmo AI Explain drawer with rendered Mermaid diagram and plain-English architecture summary",
   },
   {
+    id: "bugs",
+    title: "Bug Detection",
+    summary:
+      "Evidence-gated Bugs tab and Overview widget with on-demand scans, triage, and coding-agent workflows via /llms.txt and SKILL.md for TypeScript/tla-ts/oxlint, Python/ruff, Go, Rust/Kani, SQL/RLS, and Semgrep.",
+    image: "/screenshots/bugs-tab.png",
+    alt: "Gitzmo Bugs tab with evidence-gated findings, last bug scan time, and Run bug scan action",
+  },
+  {
     id: "mcp",
     title: "MCP Server",
     summary:
-      "Org-scoped API keys and Streamable HTTP MCP tools so coding agents can read architecture, impact, and analytics safely.",
+      "Org-scoped API keys and Streamable HTTP MCP tools so coding agents can read architecture, impact, analytics, and bugs safely.",
     image: "/screenshots/mcp-settings.png",
     alt: "Gitzmo MCP settings page with API keys and client setup snippets for Cursor, Claude Code, and Codex",
   },
@@ -63,8 +71,8 @@ export function FeatureShowcase() {
       <div className="landing-section-intro">
         <h2 id="landing-features-heading">See the repo, not just the diff</h2>
         <p className="muted">
-          Install only the modules you need. Visualizations, analytics, AI explain, and MCP share
-          the same org RLS and BYOK posture as reviews.
+          Install only the modules you need. Visualizations, analytics, Bug Detection, AI explain,
+          and MCP share the same org RLS and BYOK posture as reviews.
         </p>
       </div>
       <div className="landing-feature-list">

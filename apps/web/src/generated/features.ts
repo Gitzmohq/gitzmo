@@ -103,6 +103,7 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = [
 const AnalyticsOverviewWidgetLoader = () => import("#/features/analytics/overview-widget");
 const TimelineOverviewWidgetLoader = () => import("#/features/timeline/overview-widget");
 const CodeHealthOverviewWidgetLoader = () => import("#/features/code-index/overview-widget");
+const BugsOverviewWidgetLoader = () => import("#/features/bug-detection/overview-widget");
 
 export const overviewWidgets: readonly FeatureOverviewWidget[] = [
   {
@@ -127,6 +128,14 @@ export const overviewWidgets: readonly FeatureOverviewWidget[] = [
     loadComponent: async () => {
       const mod = await CodeHealthOverviewWidgetLoader();
       return mod.CodeHealthOverviewWidget as ComponentType<OverviewWidgetProps>;
+    },
+  },
+  {
+    id: "bugs-snapshot",
+    label: "Bugs",
+    loadComponent: async () => {
+      const mod = await BugsOverviewWidgetLoader();
+      return mod.BugsOverviewWidget as ComponentType<OverviewWidgetProps>;
     },
   },
 ];

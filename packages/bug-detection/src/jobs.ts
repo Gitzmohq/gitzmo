@@ -304,6 +304,14 @@ export async function runCodeBugscanJob(options: BugScanJobContext) {
     })),
   });
 
+  const scannedAt = new Date();
+  await withOrgRls(options.db, payload.orgId, async (tx) => {
+    await tx
+      .update(repo)
+      .set({ lastBugScanAt: scannedAt, updatedAt: scannedAt })
+      .where(and(forOrg(repo, payload.orgId), eq(repo.id, payload.repoId)));
+  });
+
   return {
     inserted: inserted.length,
     rejected: gated.rejected.length + detection.rejected.length,
@@ -311,6 +319,7 @@ export async function runCodeBugscanJob(options: BugScanJobContext) {
     inputTokens: detection.inputTokens,
     outputTokens: detection.outputTokens,
     bugIds: inserted.map((row) => row.id),
+    lastBugScanAt: scannedAt.toISOString(),
   };
 }
 

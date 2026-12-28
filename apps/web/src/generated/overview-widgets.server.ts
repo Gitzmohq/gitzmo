@@ -12,6 +12,7 @@ export type OverviewWidgetDataLoader = {
 const loadAnalyticsOverviewDataLoader = () => import("#/features/analytics/overview-widget.server");
 const loadTimelineOverviewDataLoader = () => import("#/features/timeline/overview-widget.server");
 const loadCodeHealthOverviewDataLoader = () => import("#/features/code-index/overview-widget.server");
+const loadBugsOverviewDataLoader = () => import("#/features/bug-detection/overview-widget.server");
 
 export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
   {
@@ -36,6 +37,14 @@ export const overviewWidgetDataLoaders: readonly OverviewWidgetDataLoader[] = [
     loadData: async (orgId: string) => {
       const mod = await loadCodeHealthOverviewDataLoader();
       return (await mod.loadCodeHealthOverviewData(orgId)) as object;
+    },
+  },
+  {
+    id: "bugs-snapshot",
+    label: "Bugs",
+    loadData: async (orgId: string) => {
+      const mod = await loadBugsOverviewDataLoader();
+      return (await mod.loadBugsOverviewData(orgId)) as object;
     },
   },
 ];

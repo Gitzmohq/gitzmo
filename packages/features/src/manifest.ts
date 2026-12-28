@@ -229,7 +229,16 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     jobs: ["code.bugscan"],
     nav: [],
     repoTabs: [{ id: "bugs", label: "Bugs", pathSuffix: "/bugs" }],
-    overviewWidgets: [],
+    overviewWidgets: [
+      {
+        id: "bugs-snapshot",
+        label: "Bugs",
+        moduleSpecifier: "#/features/bug-detection/overview-widget",
+        exportName: "BugsOverviewWidget",
+        dataModuleSpecifier: "#/features/bug-detection/overview-widget.server",
+        dataLoaderExportName: "loadBugsOverviewData",
+      },
+    ],
     available: true,
   },
   {

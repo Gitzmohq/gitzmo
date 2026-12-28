@@ -164,5 +164,30 @@ export const previewBugStats: BugsPageStats = {
   },
 };
 
+/** Realistic last manual `code.bugscan` completion for gallery previews. */
+export const previewLastBugScanAt = new Date(now - 1000 * 60 * 47).toISOString();
+
+export const previewBugsOverviewData = {
+  openCritical: previewBugStats.openCritical,
+  openHigh: previewBugStats.openHigh,
+  confirmed: previewBugStats.confirmed,
+  fixed: previewBugStats.fixed,
+  open: previewBugStats.open,
+  total: previewBugStats.total,
+  topLanguages: [
+    { name: "typescript", count: 2 },
+    { name: "python", count: 1 },
+    { name: "go", count: 1 },
+    { name: "sql", count: 1 },
+  ],
+  topVerifiers: [
+    { name: "tla-ts", count: 1 },
+    { name: "ruff", count: 1 },
+    { name: "golangci-lint", count: 1 },
+    { name: "gitzmo-graph-ai", count: 1 },
+  ],
+  lastScanAt: previewLastBugScanAt,
+};
+
 export const previewCriticalBug =
   previewBugs.find((bug) => bug.id === "bug_preview_race") ?? previewBugs[0] ?? null;

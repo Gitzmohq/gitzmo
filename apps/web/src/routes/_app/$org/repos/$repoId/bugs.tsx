@@ -54,6 +54,7 @@ function RepoBugsPage() {
       repoFullName={local.repoFullName}
       stats={local.stats}
       bugs={local.bugs}
+      lastScanAt={local.lastScanAt}
       selected={selected}
       onSelect={setSelected}
       scanPending={scanPending}

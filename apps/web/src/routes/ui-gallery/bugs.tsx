@@ -6,6 +6,7 @@ import {
   previewBugStats,
   previewBugs,
   previewCriticalBug,
+  previewLastBugScanAt,
 } from "#/features/bug-detection/preview-seed";
 import type { BugView } from "#/lib/bugs.functions";
 
@@ -90,6 +91,7 @@ function UiGalleryBugsPage() {
         repoFullName="acme/platform"
         stats={stats}
         bugs={bugs}
+        lastScanAt={previewLastBugScanAt}
         selected={selected}
         onSelect={setSelected}
         scanPending={scanPending}
