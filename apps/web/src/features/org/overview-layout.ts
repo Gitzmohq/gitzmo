@@ -1,8 +1,17 @@
+/** Column span for the Overview 3-column grid. */
+export type OverviewColSpan = 1 | 2 | 3;
+
 /** Core Overview widgets always available, even with `--none`. */
 export const CORE_OVERVIEW_WIDGETS = [
+  { id: "pr-activity", label: "PR and review activity" },
+  { id: "ai-verdicts", label: "AI review verdicts" },
   { id: "needs-attention", label: "Needs attention" },
   { id: "recent-ai-reviews", label: "Recent AI reviews" },
+  { id: "ci-trend", label: "CI check health trend" },
   { id: "ci-health", label: "CI health" },
+  { id: "top-repos", label: "Top active repositories" },
+  { id: "findings-severity", label: "Findings by severity" },
+  { id: "author-activity", label: "Contributor activity" },
   { id: "quick-links", label: "Quick links" },
 ] as const;
 
@@ -13,6 +22,7 @@ export type OverviewWidgetId = CoreOverviewWidgetId | string;
 export type OverviewWidgetPreference = {
   id: OverviewWidgetId;
   visible: boolean;
+  colSpan: OverviewColSpan;
 };
 
 export type OverviewWidgetCatalogItem = {
@@ -22,16 +32,44 @@ export type OverviewWidgetCatalogItem = {
   source: "core" | "feature";
 };
 
+const DEFAULT_SPANS: Record<string, OverviewColSpan> = {
+  "pr-activity": 2,
+  "ai-verdicts": 1,
+  "needs-attention": 2,
+  "recent-ai-reviews": 1,
+  "ci-trend": 2,
+  "ci-health": 1,
+  "top-repos": 2,
+  "findings-severity": 1,
+  "author-activity": 2,
+  "quick-links": 3,
+  "analytics-snapshot": 2,
+  "recently-shipped": 1,
+  "code-health-snapshot": 1,
+};
+
+export function defaultColSpan(id: string): OverviewColSpan {
+  return DEFAULT_SPANS[id] ?? 1;
+}
+
+export function normalizeColSpan(value: unknown): OverviewColSpan {
+  if (value === 2 || value === "2") return 2;
+  if (value === 3 || value === "3") return 3;
+  return 1;
+}
+
 export function defaultOverviewLayout(
   featureWidgets: ReadonlyArray<{ id: string; label: string }>,
 ): OverviewWidgetPreference[] {
   const core = CORE_OVERVIEW_WIDGETS.map((widget) => ({
     id: widget.id,
     visible: true,
+    colSpan: defaultColSpan(widget.id),
   }));
   const features = featureWidgets.map((widget) => ({
     id: widget.id,
     visible: true,
+    colSpan: defaultColSpan(widget.id),
   }));
   // Keep Quick links last; insert feature widgets before it.
   const withoutQuick = core.filter((widget) => widget.id !== "quick-links");
@@ -53,14 +91,18 @@ export function resolveOverviewLayout(
       catalog
         .filter((item) => item.source === "feature")
         .map((item) => ({ id: item.id, label: item.label })),
-    ).map((item) => [item.id, item.visible]),
+    ).map((item) => [item.id, item]),
   );
 
   if (!saved || saved.length === 0) {
-    return catalog.map((item) => ({
-      id: item.id,
-      visible: defaults.get(item.id) ?? true,
-    }));
+    return catalog.map((item) => {
+      const fallback = defaults.get(item.id);
+      return {
+        id: item.id,
+        visible: fallback?.visible ?? true,
+        colSpan: fallback?.colSpan ?? defaultColSpan(item.id),
+      };
+    });
   }
 
   const seen = new Set<string>();
@@ -69,12 +111,21 @@ export function resolveOverviewLayout(
   for (const entry of saved) {
     if (!catalogIds.has(entry.id) || seen.has(entry.id)) continue;
     seen.add(entry.id);
-    ordered.push({ id: entry.id, visible: entry.visible !== false });
+    ordered.push({
+      id: entry.id,
+      visible: entry.visible !== false,
+      colSpan: normalizeColSpan(entry.colSpan ?? defaults.get(entry.id)?.colSpan),
+    });
   }
 
   for (const item of catalog) {
     if (seen.has(item.id)) continue;
-    ordered.push({ id: item.id, visible: defaults.get(item.id) ?? true });
+    const fallback = defaults.get(item.id);
+    ordered.push({
+      id: item.id,
+      visible: fallback?.visible ?? true,
+      colSpan: fallback?.colSpan ?? defaultColSpan(item.id),
+    });
   }
 
   return ordered;
@@ -92,7 +143,11 @@ export function parseWidgetsJson(
       if (!entry || typeof entry !== "object") continue;
       const record = entry as Record<string, unknown>;
       if (typeof record.id !== "string" || !record.id) continue;
-      items.push({ id: record.id, visible: record.visible !== false });
+      items.push({
+        id: record.id,
+        visible: record.visible !== false,
+        colSpan: normalizeColSpan(record.colSpan),
+      });
     }
     return items;
   } catch {
@@ -115,4 +170,42 @@ export function buildOverviewCatalog(
       source: "feature" as const,
     })),
   ];
+}
+
+export function reorderOverviewLayout(
+  layout: OverviewWidgetPreference[],
+  fromId: string,
+  toId: string,
+): OverviewWidgetPreference[] {
+  if (fromId === toId) return layout;
+  const fromIndex = layout.findIndex((item) => item.id === fromId);
+  const toIndex = layout.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) return layout;
+  const next = [...layout];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+export function moveOverviewWidget(
+  layout: OverviewWidgetPreference[],
+  id: string,
+  delta: number,
+): OverviewWidgetPreference[] {
+  const index = layout.findIndex((item) => item.id === id);
+  if (index < 0) return layout;
+  const nextIndex = index + delta;
+  if (nextIndex < 0 || nextIndex >= layout.length) return layout;
+  const next = [...layout];
+  const [moved] = next.splice(index, 1);
+  next.splice(nextIndex, 0, moved);
+  return next;
+}
+
+export function setOverviewWidgetSpan(
+  layout: OverviewWidgetPreference[],
+  id: string,
+  colSpan: OverviewColSpan,
+): OverviewWidgetPreference[] {
+  return layout.map((item) => (item.id === id ? { ...item, colSpan } : item));
 }

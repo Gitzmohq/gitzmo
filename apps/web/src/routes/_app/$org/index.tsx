@@ -1,9 +1,18 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { OverviewSkeleton } from "#/components/shell/route-skeletons";
+import {
+  AiVerdictsWidget,
+  AuthorActivityWidget,
+  CiTrendWidget,
+  FindingsSeverityWidget,
+  PrActivityWidget,
+  TopReposWidget,
+} from "#/features/org/overview-chart-widgets";
 import { OverviewCustomizePanel } from "#/features/org/overview-customize";
+import { OverviewDashboardGrid } from "#/features/org/overview-dashboard";
 import type { OverviewWidgetPreference } from "#/features/org/overview-layout";
 import {
   CiHealthWidget,
@@ -39,7 +48,25 @@ function OverviewPage() {
   const loaded = Route.useLoaderData();
   const [overview, setOverview] = useState(loaded.overview);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [draftLayout, setDraftLayout] = useState<OverviewWidgetPreference[]>(
+    loaded.overview?.layout ?? [],
+  );
   const [saving, startSave] = useTransition();
+
+  useEffect(() => {
+    setOverview(loaded.overview);
+    if (loaded.overview) setDraftLayout(loaded.overview.layout);
+  }, [loaded.overview]);
+
+  const openCustomize = () => {
+    if (overview) setDraftLayout(overview.layout);
+    setCustomizeOpen(true);
+  };
+
+  const closeCustomize = () => {
+    if (overview) setDraftLayout(overview.layout);
+    setCustomizeOpen(false);
+  };
 
   const onSaveLayout = (widgets: OverviewWidgetPreference[]) => {
     startSave(async () => {
@@ -54,9 +81,13 @@ function OverviewPage() {
             }
           : current,
       );
+      setDraftLayout(result.layout);
       setCustomizeOpen(false);
     });
   };
+
+  const activeLayout = customizeOpen ? draftLayout : (overview?.layout ?? []);
+  const labelFor = (id: string) => overview?.catalog.find((item) => item.id === id)?.label ?? id;
 
   return (
     <div className="page page-stack overview-page">
@@ -69,11 +100,7 @@ function OverviewPage() {
         ]}
         actions={
           overview ? (
-            <button
-              type="button"
-              className="sdk-button secondary"
-              onClick={() => setCustomizeOpen(true)}
-            >
+            <button type="button" className="sdk-button secondary" onClick={openCustomize}>
               Customize
             </button>
           ) : null
@@ -117,56 +144,64 @@ function OverviewPage() {
 
           <SetupChecklist orgSlug={organization.slug} setup={overview.setup} />
 
-          <div className="overview-widget-stack">
-            {overview.layout
-              .filter((item) => item.visible)
-              .map((item) => {
-                switch (item.id) {
-                  case "needs-attention":
-                    return (
-                      <NeedsAttentionWidget
-                        key={item.id}
-                        orgSlug={organization.slug}
-                        items={overview.needsAttention}
-                      />
-                    );
-                  case "recent-ai-reviews":
-                    return (
-                      <RecentAiReviewsWidget
-                        key={item.id}
-                        orgSlug={organization.slug}
-                        items={overview.recentAiReviews}
-                      />
-                    );
-                  case "ci-health":
-                    return (
-                      <CiHealthWidget
-                        key={item.id}
-                        orgSlug={organization.slug}
-                        ciHealth={overview.ciHealth}
-                      />
-                    );
-                  case "quick-links":
-                    return <QuickLinksWidget key={item.id} orgSlug={organization.slug} />;
-                  default:
-                    return (
-                      <FeatureOverviewSlot
-                        key={item.id}
-                        widgetId={item.id}
-                        orgSlug={organization.slug}
-                        data={overview.featureData[item.id]}
-                      />
-                    );
-                }
-              })}
-          </div>
+          <OverviewDashboardGrid
+            layout={activeLayout}
+            editing={customizeOpen}
+            labelFor={labelFor}
+            onLayoutChange={setDraftLayout}
+            renderWidget={(item) => {
+              switch (item.id) {
+                case "pr-activity":
+                  return <PrActivityWidget points={overview.charts.prActivity} />;
+                case "ai-verdicts":
+                  return <AiVerdictsWidget rows={overview.charts.aiVerdicts} />;
+                case "needs-attention":
+                  return (
+                    <NeedsAttentionWidget
+                      orgSlug={organization.slug}
+                      items={overview.needsAttention}
+                    />
+                  );
+                case "recent-ai-reviews":
+                  return (
+                    <RecentAiReviewsWidget
+                      orgSlug={organization.slug}
+                      items={overview.recentAiReviews}
+                    />
+                  );
+                case "ci-trend":
+                  return <CiTrendWidget points={overview.charts.ciTrend} />;
+                case "ci-health":
+                  return (
+                    <CiHealthWidget orgSlug={organization.slug} ciHealth={overview.ciHealth} />
+                  );
+                case "top-repos":
+                  return <TopReposWidget rows={overview.charts.topRepos} />;
+                case "findings-severity":
+                  return <FindingsSeverityWidget rows={overview.charts.findingsSeverity} />;
+                case "author-activity":
+                  return <AuthorActivityWidget rows={overview.charts.authorActivity} />;
+                case "quick-links":
+                  return <QuickLinksWidget orgSlug={organization.slug} />;
+                default:
+                  return (
+                    <FeatureOverviewSlot
+                      widgetId={item.id}
+                      orgSlug={organization.slug}
+                      data={overview.featureData[item.id]}
+                    />
+                  );
+              }
+            }}
+          />
 
           <OverviewCustomizePanel
             open={customizeOpen}
             catalog={overview.catalog}
-            layout={overview.layout}
+            layout={draftLayout}
             saving={saving}
-            onClose={() => setCustomizeOpen(false)}
+            onClose={closeCustomize}
+            onChange={setDraftLayout}
             onSave={onSaveLayout}
           />
         </>
