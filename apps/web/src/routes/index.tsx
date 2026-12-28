@@ -68,8 +68,8 @@ function HomePage() {
 
           <figure className="landing-hero-shot">
             <img
-              src="/screenshots/org-overview.png"
-              alt="Gitzmo organization Overview dashboard with customizable widgets and CI health"
+              src="/screenshots/code-city-3d.png"
+              alt="Gitzmo Code City 3D visualization of a repository as buildings and districts"
               width={1440}
               height={900}
               decoding="async"
