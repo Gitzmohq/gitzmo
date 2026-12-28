@@ -99,7 +99,7 @@ function OverviewPage() {
           { label: "Overview" },
         ]}
         actions={
-          overview ? (
+          overview && !customizeOpen ? (
             <button type="button" className="sdk-button secondary" onClick={openCustomize}>
               Customize
             </button>
@@ -143,6 +143,16 @@ function OverviewPage() {
           </ul>
 
           <SetupChecklist orgSlug={organization.slug} setup={overview.setup} />
+
+          <OverviewCustomizePanel
+            open={customizeOpen}
+            catalog={overview.catalog}
+            layout={draftLayout}
+            saving={saving}
+            onClose={closeCustomize}
+            onChange={setDraftLayout}
+            onSave={onSaveLayout}
+          />
 
           <OverviewDashboardGrid
             layout={activeLayout}
@@ -193,16 +203,6 @@ function OverviewPage() {
                   );
               }
             }}
-          />
-
-          <OverviewCustomizePanel
-            open={customizeOpen}
-            catalog={overview.catalog}
-            layout={draftLayout}
-            saving={saving}
-            onClose={closeCustomize}
-            onChange={setDraftLayout}
-            onSave={onSaveLayout}
           />
         </>
       ) : null}

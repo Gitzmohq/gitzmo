@@ -33,8 +33,16 @@ import {
 
 export const Route = createFileRoute("/ui-gallery/overview")({
   validateSearch: (search: Record<string, unknown>) => ({
-    collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
-    customize: search.customize === true || search.customize === "1" || search.customize === "true",
+    collapsed:
+      search.collapsed === true ||
+      search.collapsed === 1 ||
+      search.collapsed === "1" ||
+      search.collapsed === "true",
+    customize:
+      search.customize === true ||
+      search.customize === 1 ||
+      search.customize === "1" ||
+      search.customize === "true",
   }),
   component: UiGalleryOverviewPage,
 });
@@ -54,13 +62,15 @@ function UiGalleryOverviewPage() {
         description="Daily command center for My Organization."
         breadcrumbs={[{ label: "My Organization" }, { label: "Overview" }]}
         actions={
-          <button
-            type="button"
-            className="sdk-button secondary"
-            onClick={() => setCustomizeOpen(true)}
-          >
-            Customize
-          </button>
+          customizeOpen ? null : (
+            <button
+              type="button"
+              className="sdk-button secondary"
+              onClick={() => setCustomizeOpen(true)}
+            >
+              Customize
+            </button>
+          )
         }
       />
 
@@ -94,6 +104,18 @@ function UiGalleryOverviewPage() {
       <SetupChecklist
         orgSlug="acme"
         setup={{ hasInstallation: true, hasEnabledRepo: true, hasAiKey: true }}
+      />
+
+      <OverviewCustomizePanel
+        open={customizeOpen}
+        catalog={previewOverviewCatalog}
+        layout={layout}
+        onClose={() => setCustomizeOpen(false)}
+        onChange={setLayout}
+        onSave={(next) => {
+          setLayout(next);
+          setCustomizeOpen(false);
+        }}
       />
 
       <OverviewDashboardGrid
@@ -134,18 +156,6 @@ function UiGalleryOverviewPage() {
                 />
               );
           }
-        }}
-      />
-
-      <OverviewCustomizePanel
-        open={customizeOpen}
-        catalog={previewOverviewCatalog}
-        layout={layout}
-        onClose={() => setCustomizeOpen(false)}
-        onChange={setLayout}
-        onSave={(next) => {
-          setLayout(next);
-          setCustomizeOpen(false);
         }}
       />
     </div>

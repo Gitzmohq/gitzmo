@@ -1570,6 +1570,7 @@ html[data-theme="dark"] .text-button.danger {
 }
 
 .overview-widget-cell {
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
@@ -1587,14 +1588,41 @@ html[data-theme="dark"] .text-button.danger {
 }
 
 .overview-widget-cell.is-dragging {
-  opacity: 0.55;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--ui-accent) 8%, transparent);
+  outline: 2px dashed color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.overview-widget-cell.is-dragging > * {
+  visibility: hidden;
+}
+
+.overview-widget-cell.is-drag-overlay {
+  opacity: 1;
+  box-shadow: 0 18px 40px color-mix(in oklab, black 22%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ui-panel-elevated) 96%, transparent);
+  cursor: grabbing;
+  z-index: 50;
+}
+
+.overview-widget-cell.is-resizing {
+  outline-color: color-mix(in oklab, var(--ui-accent) 70%, transparent);
+}
+
+.overview-drag-overlay-grid {
+  width: min(28rem, 70vw);
+  pointer-events: none;
 }
 
 .overview-widget-grid.is-editing .overview-widget-cell {
   outline: 1px dashed color-mix(in oklab, var(--ui-accent) 45%, transparent);
   outline-offset: 2px;
   border-radius: 10px;
-  padding: 0.35rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.35rem;
 }
 
 .overview-widget-toolbar {
@@ -1618,6 +1646,7 @@ html[data-theme="dark"] .text-button.danger {
   letter-spacing: 0.08em;
   color: var(--ui-text-secondary);
   user-select: none;
+  touch-action: none;
 }
 
 .overview-drag-handle:active {
@@ -1629,6 +1658,9 @@ html[data-theme="dark"] .text-button.danger {
   padding: 0;
   border: 0;
   min-inline-size: 0;
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
 }
 
 .overview-widget-toolbar-label {
@@ -1639,11 +1671,26 @@ html[data-theme="dark"] .text-button.danger {
   white-space: nowrap;
 }
 
-.overview-span-controls,
-.overview-move-controls {
+.overview-span-badge {
   display: inline-flex;
-  gap: 0.25rem;
   align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-panel) 88%, transparent);
+  color: var(--ui-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.overview-span-badge.is-live {
+  border-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
+  color: var(--ui-accent-text);
 }
 
 .overview-span-button {
@@ -1665,6 +1712,80 @@ html[data-theme="dark"] .text-button.danger {
   border-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
   background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
   color: var(--ui-accent-text);
+}
+
+.overview-resize-handle {
+  appearance: none;
+  position: absolute;
+  top: 0.35rem;
+  right: 0;
+  bottom: 0.35rem;
+  width: 0.85rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.overview-resize-handle:hover,
+.overview-resize-handle.is-resizing,
+.overview-resize-handle:focus-visible {
+  background: color-mix(in oklab, var(--ui-accent) 14%, transparent);
+}
+
+.overview-resize-grip {
+  width: 0.2rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ui-text-secondary) 55%, transparent);
+  box-shadow:
+    -3px 0 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent),
+    3px 0 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent);
+}
+
+.overview-customize-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ui-panel-elevated) 94%, transparent);
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+}
+
+.overview-customize-bar-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.overview-customize-bar-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.overview-customize-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.overview-customize-bar-actions .sdk-button.is-active,
+.overview-customize-bar-actions .sdk-button[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  background: color-mix(in oklab, var(--ui-accent) 14%, transparent);
 }
 
 .overview-widget-body {
@@ -1815,7 +1936,15 @@ html[data-theme="dark"] .text-button.danger {
 }
 
 .overview-customize-backdrop {
-  display: none;
+  pointer-events: auto;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, black 28%, transparent);
+  cursor: pointer;
 }
 
 .overview-customize-panel {
@@ -1830,13 +1959,9 @@ html[data-theme="dark"] .text-button.danger {
   box-shadow: -12px 0 40px color-mix(in oklab, black 16%, transparent);
   padding: 1.25rem;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: 1rem;
   overflow: auto;
-}
-
-.overview-page:has(.overview-widget-grid.is-editing) {
-  padding-right: min(28rem, calc(100vw - 1rem));
 }
 
 .overview-customize-list {
@@ -1851,11 +1976,14 @@ html[data-theme="dark"] .text-button.danger {
 .overview-customize-item {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--ui-border);
   background: color-mix(in oklab, var(--ui-panel) 92%, transparent);
+}
+
+.overview-customize-item.is-dragging {
+  opacity: 0.55;
 }
 
 .overview-customize-toggle {
@@ -1867,18 +1995,15 @@ html[data-theme="dark"] .text-button.danger {
   font-weight: 600;
 }
 
-.overview-customize-actions {
-  display: inline-flex;
-  gap: 0.35rem;
+.overview-customize-visibility {
+  margin-left: auto;
+  white-space: nowrap;
+  padding-top: 0.2rem;
 }
 
 .overview-icon-button {
   min-width: 2.5rem;
   padding-inline: 0.55rem;
-}
-
-.overview-customize-footer {
-  justify-content: flex-end;
 }
 
 .settings-panel {
