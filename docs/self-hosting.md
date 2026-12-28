@@ -69,6 +69,7 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 | `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.        |
 | `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access. |
 | `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI             |
+| `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)    |
 
 ### `api`
 
@@ -80,21 +81,29 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 | `GITZMO_KEK` / `GITZMO_KEK_ID`             | required          | 32-byte base64 KEK (tokens + BYOK AI keys)    |
 | `PORT`                                     | no                | Default `8787`                                |
 | `GITZMO_WEBHOOK_INLINE`                    | no                | `1` = process webhooks in-process (no worker) |
+| `GITZMO_FEATURES`                          | no                | Must include `mcp` for `/mcp` (else 501)      |
+| `API_URL`                                  | no                | Public API origin used in MCP client snippets |
+
+MCP: when the `mcp` feature is enabled, Streamable HTTP tools are served at `https://<api-host>/mcp`. Org admins create `gz_` API keys under **Settings → API Keys & MCP**.
 
 ### `worker`
 
-| Variable                                                             | Required                           | Notes          |
-| -------------------------------------------------------------------- | ---------------------------------- | -------------- |
-| `DATABASE_URL`                                                       | yes                                |                |
-| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest           |                |
-| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | installation tokens + BYOK AI keys |                |
-| `GITZMO_WORKER_POLL_MS`                                              | no                                 | Default `2000` |
+| Variable                                                             | Required                           | Notes                                                          |
+| -------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| `DATABASE_URL`                                                       | yes                                |                                                                |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_WEBHOOK_SECRET` | for `sync.repo` / ingest           |                                                                |
+| `GITZMO_KEK` / `GITZMO_KEK_ID`                                       | installation tokens + BYOK AI keys |                                                                |
+| `GITZMO_WORKER_POLL_MS`                                              | no                                 | Default `2000`                                                 |
+| `GITZMO_FEATURES`                                                    | no                                 | Enables optional jobs (analytics, code.index, impact, explain) |
+| `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT`                                   | no                                 | Daily BYOK token budget for Explain (default `200000`)         |
+| `GITZMO_RETENTION_DAYS`                                              | no                                 | Retention window for `retention.sweep`                         |
+| `GITZMO_RETENTION_KEEP_SNAPSHOTS`                                    | no                                 | Keep at least N latest code-index snapshots                    |
 
 ### `migrate`
 
-| Variable       | Required | Notes                                            |
-| -------------- | -------- | ------------------------------------------------ |
-| `DATABASE_URL` | yes      | **Direct/owner** URL — run before web/api/worker |
+| Variable       | Required | Notes                                           |
+| -------------- | -------- | ----------------------------------------------- |
+| `DATABASE_URL` | yes      | **Direct/owner** URL: run before web/api/worker |
 
 ### VPS / Caddy (`docker-compose.prod.yml`)
 
@@ -113,7 +122,7 @@ Configure the GitHub App (or your fork’s app) with:
 | Setup URL                          | `https://<web-host>/setup`                    |
 | Callback URL (Better Auth / OAuth) | `https://<web-host>/api/auth/callback/github` |
 
-Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically — omit them from the manifest.)
+Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically: omit them from the manifest.)
 
 **Repository permissions (AI reviews):** `checks` → **Read and write**, `issues` → **Read and write**, `pull_requests` → **Read and write**. Existing apps created before Milestone 3 must bump `checks` and `issues` to write in the GitHub App settings (see [docs/README.md](./README.md) Milestone 3).
 
@@ -146,7 +155,7 @@ BETA_NOTICE_ENABLED=1
 
 - Terminate TLS at the proxy; forward to `web:3000` and `api:8787` on the Docker network.
 - Preserve `Host` and set `X-Forwarded-Proto` / `X-Forwarded-For` (Caddy does this by default).
-- Do **not** point the GitHub webhook at the web service — it must hit the API.
+- Do **not** point the GitHub webhook at the web service - it must hit the API.
 - Keep `BETTER_AUTH_URL` / `APP_URL` equal to the public web origin (scheme + host, no path).
 
 Production Caddy example: [deploy-vps.md](./deploy-vps.md).

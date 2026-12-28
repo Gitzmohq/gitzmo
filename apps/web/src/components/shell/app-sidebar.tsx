@@ -40,8 +40,15 @@ export function AppSidebar(props: {
   const reposActive =
     pathname.startsWith(`/${props.activeSlug}/repos`) ||
     pathname.startsWith("/ui-gallery/repos") ||
-    pathname.startsWith("/ui-gallery/repo");
-  const settingsActive = pathname.startsWith(`/${props.activeSlug}/settings`);
+    pathname.startsWith("/ui-gallery/repo") ||
+    pathname.startsWith("/ui-gallery/map") ||
+    pathname.startsWith("/ui-gallery/modularity") ||
+    pathname.startsWith("/ui-gallery/city") ||
+    pathname.startsWith("/ui-gallery/impact") ||
+    pathname.startsWith("/ui-gallery/explain");
+  const settingsActive =
+    pathname.startsWith(`/${props.activeSlug}/settings`) ||
+    pathname.startsWith("/ui-gallery/mcp-settings");
   const insights = featureNav.filter((item) => item.group === "insights");
 
   return (
@@ -185,7 +192,7 @@ export function AppSidebar(props: {
               renderLink={({ className, children, ...rest }) =>
                 isGallery ? (
                   <Link
-                    to="/ui-gallery/repo"
+                    to="/ui-gallery/mcp-settings"
                     search={{ collapsed: false }}
                     className={className}
                     onClick={() => setMobileOpen(false)}

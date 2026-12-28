@@ -25,7 +25,8 @@ export const Route = createRootRoute({
       },
       {
         name: "description",
-        content: "AI reviews for your GitHub teams",
+        content:
+          "Open-source GitHub App for BYOK AI PR reviews, repo maps, Code City, blast radius, and MCP",
       },
     ],
     links: [

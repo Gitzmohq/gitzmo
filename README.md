@@ -4,17 +4,35 @@
 
 # Gitzmo
 
-Open-source GitHub App that visualizes repos, PRs, commits, comments, changesets, Actions and tests - and runs AI PR reviews with **your own AI key**.
+Open-source GitHub App that visualizes repos, PRs, commits, comments, changesets, Actions and tests, and runs AI PR reviews with **your own AI key**.
 
-Gitzmo posts review comments, builds an AI changelog from merged PRs and commits, and uses Better Auth’s organization plugin for invites, roles and permissions. An MCP server lets coding agents read data and take actions with the same role checks as the app.
+Gitzmo posts review comments, builds modular insights (maps, Code City, blast radius), explains code with BYOK AI, and exposes an authenticated MCP server so coding agents can read org data with the same role checks as the app. Better Auth’s organization plugin covers invites, roles, and permissions.
 
 > Self-host first. Hosted extras (SSO, billing, …) live under `proprietary/` when they land.
+
+## Highlights
+
+| Area                      | What shipped                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Modular features CLI      | Interactive `pnpm gitzmo setup` / `pnpm features` with analytics, timeline, maps, city, explain, MCP |
+| Org Overview              | Resizable 3-column dashboard with persisted chart widgets and Customize drawer                       |
+| Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                 |
+| Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                        |
+| AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                 |
+
+![Organization Overview](apps/web/public/screenshots/org-overview.png)
+
+![Repo Map](apps/web/public/screenshots/repo-map.png)
+
+![Code City](apps/web/public/screenshots/code-city-3d.png)
+
+More screenshots and setup detail: [docs/features.md](./docs/features.md).
 
 ## Stack
 
 - **Web:** TanStack Start + Router, TanStack Store (UI state), Vercel UI SDK, Tailwind v4
 - **API:** Hono (webhooks, MCP, REST)
-- **Worker:** DB-backed job consumers (webhook ingest + repo sync)
+- **Worker:** DB-backed job consumers (webhook ingest, repo sync, indexing, reviews)
 - **Data:** Postgres + Drizzle (+ FORCE RLS / `gitzmo_app`)
 - **Auth:** Better Auth + organization plugin + `createAccessControl`
 - **AI:** Vercel AI SDK (BYOK; multi-provider)
@@ -23,10 +41,10 @@ Gitzmo posts review comments, builds an AI changelog from merged PRs and commits
 
 ```text
 apps/web          TanStack Start app
-apps/api          Hono ingress (GitHub webhooks)
+apps/api          Hono ingress (GitHub webhooks + /mcp)
 apps/worker       Background jobs
 packages/*        Shared @gitzmo/* libraries
-docs/             Setup notes (webhooks, GitHub App)
+docs/             Setup notes (webhooks, GitHub App, features)
 proprietary/      Paid/hosted features (LICENSE_PROPRIETARY)
 docker/           Multi-mode image + compose
 scripts/install.sh  One-command self-host stub
@@ -39,30 +57,28 @@ cp .env.example .env
 # Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), GITHUB_CLIENT_SECRET,
 # GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, and GITZMO_KEK
 pnpm install
-pnpm features --features analytics,timeline -y   # or: pnpm gitzmo setup
+pnpm features --all -y   # or: pnpm gitzmo setup
 pnpm db:migrate
 pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) - sign in with GitHub, create an org, then **Connections → Connect GitHub**.
+Open [http://localhost:3000](http://localhost:3000), sign in with GitHub, create an org, then **Connections → Connect GitHub**.
 
 ```bash
-pnpm dev:api      # webhooks on :8787  → POST /webhooks/github
-pnpm dev:worker   # processes webhook.ingest + sync.repo (+ analytics jobs when enabled)
+pnpm dev:api      # webhooks on :8787  → POST /webhooks/github ; MCP → /mcp
+pnpm dev:worker   # processes webhook.ingest, sync.repo, reviews, index, impact, explain
 ```
 
 ### Optional features
 
-Gitzmo ships optional modules (Workflow Analytics, Merged PR Timeline, and future code maps) as installable workspace packages.
-
 ```bash
 pnpm gitzmo setup                 # interactive: arrows, Space to toggle, Enter to confirm
-pnpm features --features analytics,timeline
+pnpm features --features analytics,timeline,map,impact,city,explain,mcp
 pnpm features --all
 pnpm features --none              # core app only (CI / Docker)
 ```
 
-Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override the file in CI or Docker (`all`, `none`, or a comma-separated list). The CLI regenerates typed registries under `apps/web|api|worker/src/generated/` so disabled features are not registered in nav, repo tabs, or worker handlers.
+Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override the file in CI or Docker (`all`, `none`, or a comma-separated list). Full catalog: [docs/features.md](./docs/features.md).
 
 Webhook tunneling and the exact GitHub App event list: [docs/README.md](./docs/README.md).
 
@@ -90,7 +106,7 @@ Contributors sign the [CLA](./CLA.md). See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Status
 
-Milestone 1-2 (auth, GitHub App, sync) and Milestone 3 (BYOK AI PR reviews) are on `main` / PRs. Phase 1 optional modules (Workflow Analytics and Merged PR Timeline) install via `pnpm features`. Changelog and MCP tools come next.
+Milestones 1-3 (auth, GitHub App, sync, BYOK AI reviews) plus modular features through Phase 4 (maps, modularity, Code City, Explain, MCP) are on `main`. Enable modules with `pnpm features`.
 
 The hosted instance may enable an optional private-beta allowlist (`BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`) and notice (`BETA_NOTICE_ENABLED`). Self-hosters leave these unset for open access - see [docs/self-hosting.md](./docs/self-hosting.md).
 

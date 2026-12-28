@@ -175,6 +175,22 @@ function DependencyFlowInner(props: {
   });
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [colorMode, setColorMode] = useState<"light" | "dark">(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.theme === "light"
+      ? "light"
+      : "dark",
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      setColorMode(root.dataset.theme === "light" ? "light" : "dark");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
 
   const fileByPath = useMemo(() => {
     const map = new Map<string, MapFileMetric>();
@@ -290,6 +306,7 @@ function DependencyFlowInner(props: {
         nodeTypes={mapNodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        colorMode={colorMode}
         fitView
         fitViewOptions={{ padding: 0.18 }}
         onNodeClick={(_, node) => {
@@ -309,8 +326,13 @@ function DependencyFlowInner(props: {
         <MiniMap
           pannable
           zoomable
+          className="gz-map-minimap"
+          bgColor={colorMode === "dark" ? "#171a21" : "#f4f5f7"}
           nodeColor={(node) => String((node.data as MapNodeData | undefined)?.accent ?? "#94a3b8")}
-          maskColor="color-mix(in oklab, var(--ui-bg) 70%, transparent)"
+          maskColor={colorMode === "dark" ? "rgba(8, 10, 14, 0.58)" : "rgba(240, 240, 240, 0.55)"}
+          maskStrokeColor={
+            colorMode === "dark" ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.2)"
+          }
         />
         <Panel position="top-left" className="gz-map-overlay-tools">
           <FitButton />
