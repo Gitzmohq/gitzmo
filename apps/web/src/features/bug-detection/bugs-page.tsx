@@ -208,9 +208,7 @@ export function BugsPage(props: {
             .
           </p>
         </div>
-        <pre className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm whitespace-pre-wrap">
-          {AGENT_SNIPPET}
-        </pre>
+        <pre className="gz-bug-code-block">{AGENT_SNIPPET}</pre>
         <button type="button" className="sdk-button secondary mt-3" onClick={copySnippet}>
           {copied ? "Copied" : "Copy agent prompt"}
         </button>
@@ -236,29 +234,25 @@ function BugDetailDrawer(props: {
   const bug = props.bug;
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex justify-end bg-black/40"
-      role="dialog"
-      aria-modal="true"
-    >
+    <div className="gz-bug-drawer-root" role="dialog" aria-modal="true">
       <button
         type="button"
-        className="flex-1 cursor-default"
+        className="gz-bug-drawer-backdrop"
         aria-label="Close"
         onClick={props.onClose}
       />
-      <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
+      <aside className="gz-bug-drawer-panel">
+        <div className="gz-bug-drawer-header">
           <div>
             <p className="muted tiny">{bug.slug}</p>
-            <h2 className="text-xl font-semibold">{bug.title}</h2>
+            <h2 className="gz-bug-drawer-title">{bug.title}</h2>
           </div>
           <button type="button" className="sdk-button secondary" onClick={props.onClose}>
             Close
           </button>
         </div>
-        <p className="mb-3">{bug.summary}</p>
-        <p className="muted tiny mb-4">
+        <p className="gz-bug-drawer-summary">{bug.summary}</p>
+        <p className="muted tiny gz-bug-drawer-meta">
           {bug.filePath}:{bug.startLine}-{bug.endLine} · {bug.language} · {bug.category} ·{" "}
           {bug.verifier} · confidence {bug.confidence}%
         </p>
@@ -267,18 +261,18 @@ function BugDetailDrawer(props: {
           <p>{bug.ruleSource}</p>
         </Section>
         <Section title="Trigger trace">
-          <pre className="whitespace-pre-wrap text-sm">{bug.triggerTrace}</pre>
+          <pre className="gz-bug-code-block">{bug.triggerTrace}</pre>
         </Section>
         <Section title="Reproduction">
-          <pre className="whitespace-pre-wrap text-sm">{bug.reproduction}</pre>
+          <pre className="gz-bug-code-block">{bug.reproduction}</pre>
         </Section>
         {bug.suggestedPatch ? (
           <Section title="Suggested patch">
-            <pre className="whitespace-pre-wrap text-sm">{bug.suggestedPatch}</pre>
+            <pre className="gz-bug-code-block">{bug.suggestedPatch}</pre>
           </Section>
         ) : null}
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="gz-bug-drawer-actions">
           <button
             type="button"
             className="sdk-button"
@@ -323,8 +317,8 @@ function BugDetailDrawer(props: {
 
 function Section(props: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-4">
-      <h3 className="mb-1 text-sm font-semibold tracking-wide uppercase">{props.title}</h3>
+    <section className="gz-bug-drawer-section">
+      <h3 className="gz-bug-drawer-section-title">{props.title}</h3>
       <div>{props.children}</div>
     </section>
   );
