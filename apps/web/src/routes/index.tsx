@@ -33,8 +33,9 @@ function HomePage() {
             <p className="brand-mark">Gitzmo</p>
             <h1 id="home-heading">Visualize your GitHub teams</h1>
             <p className="muted landing-hero-lead">
-              Open-source GitHub App for BYOK AI PR reviews, modular repo insights, Code City,
-              blast-radius analysis, and an authenticated MCP server for coding agents.
+              Open-source GitHub App for BYOK AI PR reviews, a customizable Overview dashboard,
+              modular repo insights, Code City, blast-radius analysis, and an authenticated MCP
+              server for coding agents.
             </p>
             {status.betaNotice ? <BetaNoticeBanner /> : null}
             {!status.configured ? (

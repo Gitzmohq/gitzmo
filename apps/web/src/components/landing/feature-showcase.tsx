@@ -3,9 +3,9 @@ const FEATURES = [
     id: "overview",
     title: "Organization Overview",
     summary:
-      "A resizable 3-column command center with drag-and-drop widgets, persisted layout, and ECharts for PR activity, AI verdicts, CI trends, and more.",
+      "Enter Customize mode to drag widgets on the 3-column grid, pull any right edge to span 1, 2, or 3 columns, manage visibility in the Manage widgets drawer, reset to default, and keep your layout persisted.",
     image: "/screenshots/org-overview.png",
-    alt: "Gitzmo organization Overview with a 3-column resizable dashboard of chart widgets and attention queues",
+    alt: "Gitzmo organization Overview with a customizable 3-column dashboard of chart widgets and attention queues",
   },
   {
     id: "map",
