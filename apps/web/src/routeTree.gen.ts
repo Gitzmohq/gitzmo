@@ -23,6 +23,7 @@ import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
@@ -121,6 +122,11 @@ const InviteIdRoute = InviteIdRouteImport.update({
 const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryBugsRoute = UiGalleryBugsRouteImport.update({
+  id: '/bugs',
+  path: '/bugs',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/$org': typeof AppOrgRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -380,6 +388,7 @@ export interface FileRoutesById {
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/$org'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/_app/$org'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -662,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/ui-gallery/'
       preLoaderRoute: typeof UiGalleryIndexRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/bugs': {
+      id: '/ui-gallery/bugs'
+      path: '/bugs'
+      fullPath: '/ui-gallery/bugs'
+      preLoaderRoute: typeof UiGalleryBugsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/city': {
@@ -952,6 +971,7 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
+  UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
@@ -967,6 +987,7 @@ interface UiGalleryRouteChildren {
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
