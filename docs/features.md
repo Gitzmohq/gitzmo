@@ -32,13 +32,14 @@ Selecting map, impact, modularity, city, or explain also enables `code-index`.
 
 ## Organization Overview
 
-The org Overview is a resizable 3-column daily command center:
+The org Overview is a customizable 3-column daily command center:
 
 - Core widgets always available (including `--none`): stats, setup checklist, needs attention, recent AI reviews, CI health, quick links
 - Chart widgets (ECharts): PR and review activity, AI review verdicts, CI check health trend, top active repositories, findings by severity, contributor activity
 - Feature widgets appear when modules are enabled (analytics, timeline, code-index)
-- Widgets span 1, 2, or 3 columns; layout persists per user per org (`org_overview_preference` under FORCE RLS)
-- Reorder with drag-and-drop or Up/Down controls in the Customize drawer (includes Reset to default)
+- Enter **Customize** to edit the layout in place: drag and drop widgets on the grid to reorder them, and drag any widget's right edge to resize across 1, 2, or 3 columns
+- Open **Manage widgets** from the Customize edit bar to toggle visibility or reorder the full list; use **Reset to default** when you want the stock layout back
+- Layout (`order`, `visible`, `colSpan`) persists per user per org (`org_overview_preference` under FORCE RLS)
 
 ## Code Index, Map, and Impact
 
@@ -83,9 +84,9 @@ The settings page includes Cursor, Claude Code, and Codex client snippets.
 
 ## Screenshots
 
-![Organization Overview 3-column dashboard with resizable chart widgets](./screenshots/features/org-overview.png)
+![Organization Overview 3-column dashboard with chart widgets](./screenshots/features/org-overview.png)
 
-![Overview Customize drawer with drag-and-drop, Up/Down reorder, and Reset to default](./screenshots/features/org-overview-customize.png)
+![Overview Customize mode with edit bar, drag handles, and right-edge resize grips](./screenshots/features/org-overview-customize.png)
 
 ![Repository dependency map with inspector drawer](./screenshots/features/repo-map.png)
 

@@ -12,15 +12,17 @@ Gitzmo posts review comments, builds modular insights (maps, Code City, blast ra
 
 ## Highlights
 
-| Area                      | What shipped                                                                                         |
-| ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Modular features CLI      | Interactive `pnpm gitzmo setup` / `pnpm features` with analytics, timeline, maps, city, explain, MCP |
-| Org Overview              | Resizable 3-column dashboard with persisted chart widgets and Customize drawer                       |
-| Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                 |
-| Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                        |
-| AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                 |
+| Area                      | What shipped                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Modular features CLI      | Interactive `pnpm gitzmo setup` / `pnpm features` with analytics, timeline, maps, city, explain, MCP       |
+| Org Overview              | Customizable 3-column dashboard: drag-and-drop reorder, edge-drag resize, Manage widgets, persisted layout |
+| Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                       |
+| Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                              |
+| AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                       |
 
 ![Organization Overview](apps/web/public/screenshots/org-overview.png)
+
+![Overview Customize mode](apps/web/public/screenshots/org-overview-customize.png)
 
 ![Repo Map](apps/web/public/screenshots/repo-map.png)
 

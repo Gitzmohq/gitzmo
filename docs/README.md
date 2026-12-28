@@ -2,7 +2,7 @@
 
 - [Self-hosting (Compose, env, GitHub App, reverse proxy)](./self-hosting.md)
 - [VPS deploy (Docker Compose + Caddy + Neon)](./deploy-vps.md)
-- [Optional features (CLI, maps, Code City, Explain, MCP)](./features.md)
+- [Optional features (CLI, Overview customization, maps, Code City, Explain, MCP)](./features.md)
 
 ## Milestone 2: connecting repos
 
