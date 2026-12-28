@@ -16,7 +16,7 @@ async function loadEcharts() {
   if (!echartsLoader) {
     echartsLoader = (async () => {
       const echarts = await import("echarts/core");
-      const { BarChart, HeatmapChart, LineChart } = await import("echarts/charts");
+      const { BarChart, HeatmapChart, LineChart, PieChart } = await import("echarts/charts");
       const { GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } = await import(
         "echarts/components"
       );
@@ -25,6 +25,7 @@ async function loadEcharts() {
         BarChart,
         HeatmapChart,
         LineChart,
+        PieChart,
         GridComponent,
         LegendComponent,
         TooltipComponent,
@@ -65,9 +66,13 @@ export function LazyChart(props: {
         chartRef.current = chart;
         chart.setOption(optionRef.current, { notMerge: true });
         observer = new ResizeObserver(() => {
-          chart.resize();
+          window.requestAnimationFrame(() => {
+            chart.resize();
+          });
         });
-        observer.observe(hostRef.current);
+        observer.observe(host);
+        // Also watch the parent so CSS grid span changes still trigger a redraw.
+        if (host.parentElement) observer.observe(host.parentElement);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -83,6 +88,10 @@ export function LazyChart(props: {
 
   useEffect(() => {
     chartRef.current?.setOption(props.option, { notMerge: true });
+    // Options can change after a layout shift; resize so canvases refill the host.
+    window.requestAnimationFrame(() => {
+      chartRef.current?.resize();
+    });
   }, [props.option]);
 
   if (failed) {

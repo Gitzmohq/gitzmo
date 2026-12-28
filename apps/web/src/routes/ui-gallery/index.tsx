@@ -7,7 +7,7 @@ export const Route = createFileRoute("/ui-gallery/")({
   beforeLoad: ({ search }) => {
     throw redirect({
       to: "/ui-gallery/overview",
-      search: { collapsed: Boolean(search.collapsed), customize: undefined },
+      search: { collapsed: Boolean(search.collapsed), customize: false },
     });
   },
 });

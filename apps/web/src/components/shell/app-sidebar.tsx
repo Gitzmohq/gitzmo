@@ -78,7 +78,7 @@ export function AppSidebar(props: {
                 isGallery ? (
                   <Link
                     to="/ui-gallery/overview"
-                    search={{ collapsed: false, customize: undefined }}
+                    search={{ collapsed: false, customize: false }}
                     className={className}
                     onClick={() => setMobileOpen(false)}
                     {...rest}
