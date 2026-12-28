@@ -6,7 +6,11 @@ import { ShellHeader } from "#/components/shell/shell-header";
 
 export const Route = createFileRoute("/ui-gallery")({
   validateSearch: (search: Record<string, unknown>) => ({
-    collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
+    collapsed:
+      search.collapsed === true ||
+      search.collapsed === 1 ||
+      search.collapsed === "1" ||
+      search.collapsed === "true",
   }),
   beforeLoad: () => {
     const enabled = process.env.GITZMO_UI_PREVIEW === "1" || process.env.NODE_ENV !== "production";
