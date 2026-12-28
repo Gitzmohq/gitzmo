@@ -4462,12 +4462,19 @@ html[data-theme="dark"] .repo-card:hover {
     align-items: center;
   }
 
+  .landing-feature-copy,
+  .landing-feature-media {
+    min-width: 0;
+  }
+
   .landing-feature-copy {
     grid-column: 1;
+    grid-row: 1;
   }
 
   .landing-feature-media {
     grid-column: 2;
+    grid-row: 1;
   }
 
   .landing-feature:nth-child(even) {
@@ -4476,10 +4483,12 @@ html[data-theme="dark"] .repo-card:hover {
 
   .landing-feature:nth-child(even) .landing-feature-media {
     grid-column: 1;
+    grid-row: 1;
   }
 
   .landing-feature:nth-child(even) .landing-feature-copy {
     grid-column: 2;
+    grid-row: 1;
   }
 }
 

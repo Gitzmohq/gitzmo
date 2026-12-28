@@ -3,9 +3,9 @@ const FEATURES = [
     id: "overview",
     title: "Organization Overview",
     summary:
-      "A daily command center with CI health, attention queues, AI review history, and customizable feature widgets.",
+      "A resizable 3-column command center with drag-and-drop widgets, persisted layout, and ECharts for PR activity, AI verdicts, CI trends, and more.",
     image: "/screenshots/org-overview.png",
-    alt: "Gitzmo organization Overview dashboard with stats, needs-attention queue, CI health, and feature widgets",
+    alt: "Gitzmo organization Overview with a 3-column resizable dashboard of chart widgets and attention queues",
   },
   {
     id: "map",

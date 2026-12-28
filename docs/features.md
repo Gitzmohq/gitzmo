@@ -32,11 +32,13 @@ Selecting map, impact, modularity, city, or explain also enables `code-index`.
 
 ## Organization Overview
 
-The org Overview is a daily command center:
+The org Overview is a resizable 3-column daily command center:
 
 - Core widgets always available (including `--none`): stats, setup checklist, needs attention, recent AI reviews, CI health, quick links
+- Chart widgets (ECharts): PR and review activity, AI review verdicts, CI check health trend, top active repositories, findings by severity, contributor activity
 - Feature widgets appear when modules are enabled (analytics, timeline, code-index)
-- Customize show/hide and order per user per org (`org_overview_preference` under FORCE RLS)
+- Widgets span 1, 2, or 3 columns; layout persists per user per org (`org_overview_preference` under FORCE RLS)
+- Reorder with drag-and-drop or Up/Down controls in the Customize drawer (includes Reset to default)
 
 ## Code Index, Map, and Impact
 
@@ -81,9 +83,9 @@ The settings page includes Cursor, Claude Code, and Codex client snippets.
 
 ## Screenshots
 
-![Organization Overview dashboard with stats, attention queue, and AI reviews](./screenshots/features/org-overview.png)
+![Organization Overview 3-column dashboard with resizable chart widgets](./screenshots/features/org-overview.png)
 
-![Overview customize panel for showing, hiding, and reordering widgets](./screenshots/features/org-overview-customize.png)
+![Overview Customize drawer with drag-and-drop, Up/Down reorder, and Reset to default](./screenshots/features/org-overview-customize.png)
 
 ![Repository dependency map with inspector drawer](./screenshots/features/repo-map.png)
 

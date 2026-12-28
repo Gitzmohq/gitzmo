@@ -15,7 +15,7 @@ Gitzmo posts review comments, builds modular insights (maps, Code City, blast ra
 | Area                      | What shipped                                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Modular features CLI      | Interactive `pnpm gitzmo setup` / `pnpm features` with analytics, timeline, maps, city, explain, MCP |
-| Org Overview              | Daily command center with customizable widgets                                                       |
+| Org Overview              | Resizable 3-column dashboard with persisted chart widgets and Customize drawer                       |
 | Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                 |
 | Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                        |
 | AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                 |
