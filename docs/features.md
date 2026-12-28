@@ -1,0 +1,98 @@
+# Optional features
+
+Gitzmo ships optional modules as installable workspace packages. Enable only what you need; disabled features are omitted from nav, repo tabs, overview widgets, and worker handlers.
+
+## Feature CLI
+
+```bash
+pnpm gitzmo setup                 # interactive: arrows, Space to toggle, Enter to confirm
+pnpm features --features analytics,timeline
+pnpm features --all
+pnpm features --none              # core app only (CI / Docker)
+pnpm features --features map,city,explain,mcp -y
+```
+
+Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override the file in CI or Docker (`all`, `none`, or a comma-separated list). The CLI regenerates typed registries under `apps/web|api|worker/src/generated/`.
+
+## Catalog
+
+| ID           | Depends on   | What you get                                                      |
+| ------------ | ------------ | ----------------------------------------------------------------- |
+| `analytics`  | -            | Workflow Analytics dashboards and Overview snapshot               |
+| `timeline`   | -            | Cross-repo Merged PR Timeline and Recently shipped widget         |
+| `code-index` | -            | Shared source indexer, health grades, Overview code-health widget |
+| `map`        | `code-index` | Repo Map (dependencies + architecture) tab                        |
+| `impact`     | `code-index` | PR blast-radius panel and `code.impact` job                       |
+| `modularity` | `code-index` | 2D Louvain modularity graph tab                                   |
+| `city`       | `code-index` | 3D Code City tab with historical scrubbing                        |
+| `explain`    | `code-index` | AI Explain drawer + impact-aware review context                   |
+| `mcp`        | -            | Streamable HTTP `/mcp` tools and Settings → MCP                   |
+
+Selecting map, impact, modularity, city, or explain also enables `code-index`.
+
+## Organization Overview
+
+The org Overview is a daily command center:
+
+- Core widgets always available (including `--none`): stats, setup checklist, needs attention, recent AI reviews, CI health, quick links
+- Feature widgets appear when modules are enabled (analytics, timeline, code-index)
+- Customize show/hide and order per user per org (`org_overview_preference` under FORCE RLS)
+
+## Code Index, Map, and Impact
+
+- **Code Index** clones and parses the repo into a dependency graph with metrics and a health grade.
+- **Map** (`/$org/repos/$repoId/map`) shows an interactive dependency graph and a Mermaid architecture view.
+- **Impact** adds a blast-radius panel on pull requests (hop-1 / hop-2 dependents, cycles, affected tests, risk). When ready, AI reviews receive a structured `impactSummary`.
+
+After enabling, re-index from the Map tab. Apply migration `0009_code_index`.
+
+## Modularity and Code City
+
+- **Modularity** (`/$org/repos/$repoId/modularity`): clustered 2D graph with color/size axes, circular-dependency highlights, search, and inspector.
+- **Code City** (`/$org/repos/$repoId/city`): 3D treemap city with height/footprint/color metrics, camera presets, and historical snapshot scrubbing.
+
+Worker job `retention.sweep` prunes old code-index snapshots (never the latest) plus stale analytics and impact rows. Tune with `GITZMO_RETENTION_DAYS` and `GITZMO_RETENTION_KEEP_SNAPSHOTS`.
+
+## AI Explain
+
+Enable `explain` (requires `code-index` and a configured org AI key):
+
+- Explain drawer on Map, Modularity, and Code City (generate on explicit action)
+- Scopes: repo, folder, file, architecture
+- Cached on `code_explanation` (migration `0010_code_explanation`) with secret redaction and ignored-path filtering
+- Daily token budget: `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT` (default `200000`)
+
+## MCP server
+
+Enable `mcp`:
+
+- Streamable HTTP endpoint: `{API_URL}/mcp` (returns 501 when disabled)
+- Org-scoped Better Auth API keys (`gz_` prefix), managed at `/$org/settings/mcp`
+- Auth: `Authorization: Bearer <key>` or `x-api-key`
+- Read-only org-RLS tools:
+  1. `list_repos`
+  2. `get_repo_architecture`
+  3. `get_file_dependencies`
+  4. `get_blast_radius`
+  5. `get_code_hotspots`
+  6. `get_review_analytics`
+
+The settings page includes Cursor, Claude Code, and Codex client snippets.
+
+## Screenshots
+
+![Organization Overview dashboard with stats, attention queue, and AI reviews](./screenshots/features/org-overview.png)
+
+![Overview customize panel for showing, hiding, and reordering widgets](./screenshots/features/org-overview-customize.png)
+
+![Repository dependency map with inspector drawer](./screenshots/features/repo-map.png)
+
+![PR blast-radius impact panel with risk summary and affected files](./screenshots/features/pr-impact.png)
+
+![Modularity 2D community graph with circular dependency highlights](./screenshots/features/modularity-2d.png)
+
+![Code City 3D visualization with metric controls and snapshot scrubber](./screenshots/features/code-city-3d.png)
+
+![AI Explain drawer with rendered architecture diagram](./screenshots/features/ai-explain.png)
+
+![MCP settings page with API keys and client snippets](./screenshots/features/mcp-settings.png)

@@ -2,8 +2,9 @@
 
 - [Self-hosting (Compose, env, GitHub App, reverse proxy)](./self-hosting.md)
 - [VPS deploy (Docker Compose + Caddy + Neon)](./deploy-vps.md)
+- [Optional features (CLI, maps, Code City, Explain, MCP)](./features.md)
 
-## Milestone 2 — connecting repos
+## Milestone 2: connecting repos
 
 ### GitHub App
 
@@ -29,7 +30,7 @@ Subscribe the app to these events:
 - `check_suite`
 - `workflow_run`
 
-GitHub delivers `installation` and `installation_repositories` to every app automatically — do not list them in the manifest `default_events` (GitHub rejects the manifest if you do).
+GitHub delivers `installation` and `installation_repositories` to every app automatically: do not list them in the manifest `default_events` (GitHub rejects the manifest if you do).
 
 Setup URL / redirect after install: `http://localhost:3000/setup` (or your `APP_URL/setup`).
 
@@ -91,14 +92,14 @@ Migrations run as the DB owner. Request paths use `withOrgRls()` which `SET LOCA
 4. Gitzmo verifies the state, checks the installation is administrable via the user’s GitHub OAuth token, and links installation ↔ org (multiple installations per org allowed).
 5. Repos are imported and queued for backfill; webhooks keep PRs/commits/checks in sync.
 
-## Milestone 3 — BYOK AI PR reviews
+## Milestone 3: BYOK AI PR reviews
 
 ### What it does
 
 - Org admins configure a provider + model + API key under **Settings → AI**. Keys are envelope-encrypted with `GITZMO_KEK` and are never returned to the browser or logged.
 - On `pull_request` `opened` / `synchronize` / `reopened` / `ready_for_review`, the worker runs `review.run` (skipped for drafts unless the repo setting allows it).
 - The job fetches the PR diff, applies ignore-path globs, chunks large diffs, calls the Vercel AI SDK with the org key, then posts a summary comment, optional inline review comments, and a **Gitzmo AI review** check run.
-- Re-run by commenting `@<GITHUB_APP_SLUG> review` on the PR (e.g. `@gitzmo-bot review` or `@gitzmo-review review`). The slug is taken from `GITHUB_APP_SLUG` / the app config — not hardcoded.
+- Re-run by commenting `@<GITHUB_APP_SLUG> review` on the PR (e.g. `@gitzmo-bot review` or `@gitzmo-review review`). The slug is taken from `GITHUB_APP_SLUG` / the app config - not hardcoded.
 - Per-repo settings (enable, ignore globs, strictness, draft reviews) live on the repository page. Review history is on `/$org/repos/$repoId/pulls/$pullNumber`.
 
 ### GitHub App permission upgrades (existing apps)
