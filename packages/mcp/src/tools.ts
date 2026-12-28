@@ -1,4 +1,13 @@
 import { summarizeLatency } from "@gitzmo/analytics";
+import {
+  exportBugsJson,
+  gateBugFindings,
+  getBugDetection,
+  insertBugFinding,
+  listBugDetections,
+  reportBugInputSchema,
+  updateBugStatus,
+} from "@gitzmo/bug-detection";
 import { type Database, forOrg, withOrgRls } from "@gitzmo/db";
 import {
   analyticsDaily,
@@ -14,6 +23,7 @@ import {
   repo,
 } from "@gitzmo/db/schema";
 import { computeBlastRadius } from "@gitzmo/impact";
+import { enqueueJobDeduped } from "@gitzmo/jobs";
 import { buildArchitectureMermaid } from "@gitzmo/map";
 import { and, desc, eq, sql } from "drizzle-orm";
 
@@ -24,6 +34,11 @@ export const readTools = [
   "get_blast_radius",
   "get_code_hotspots",
   "get_review_analytics",
+  "detect_bugs",
+  "list_bugs",
+  "get_bug",
+  "report_bug",
+  "update_bug_status",
 ] as const;
 
 export type ReadToolName = (typeof readTools)[number];
@@ -537,4 +552,166 @@ export async function getReviewAnalytics(
         .slice(0, 20),
     });
   });
+}
+
+export async function detectBugs(
+  ctx: McpToolContext,
+  input: {
+    repoId: string;
+    scope?: "pr" | "paths" | "snapshot";
+    pullNumber?: number;
+    paths?: string[];
+    commitSha?: string;
+  },
+) {
+  const scope =
+    input.scope ?? (input.pullNumber ? "pr" : input.paths?.length ? "paths" : "snapshot");
+  await enqueueJobDeduped(ctx.db, {
+    orgId: ctx.orgId,
+    name: "code.bugscan",
+    payload: {
+      orgId: ctx.orgId,
+      repoId: input.repoId,
+      scope,
+      pullNumber: input.pullNumber,
+      paths: input.paths,
+      commitSha: input.commitSha,
+      force: false,
+    },
+    dedupeField: "repoId",
+  });
+  return jsonResult({
+    status: "queued",
+    job: "code.bugscan",
+    repoId: input.repoId,
+    scope,
+  });
+}
+
+export async function listBugs(
+  ctx: McpToolContext,
+  input: {
+    repoId?: string;
+    language?: string;
+    severity?: string;
+    category?: string;
+    status?: string;
+    verifier?: string;
+    limit?: number;
+  },
+) {
+  const rows = await listBugDetections(ctx.db, {
+    orgId: ctx.orgId,
+    repoId: input.repoId,
+    language: input.language,
+    severity: input.severity,
+    category: input.category,
+    status: input.status,
+    verifier: input.verifier,
+    limit: input.limit,
+  });
+  return jsonResult({
+    bugs: rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      summary: row.summary,
+      category: row.category,
+      language: row.language,
+      severity: row.severity,
+      confidence: row.confidence,
+      filePath: row.filePath,
+      startLine: row.startLine,
+      endLine: row.endLine,
+      status: row.status,
+      verifier: row.verifier,
+      repoId: row.repoId,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  });
+}
+
+export async function getBug(
+  ctx: McpToolContext,
+  input: { id?: string; slug?: string; repoId?: string },
+) {
+  if (!input.id && !input.slug) {
+    return jsonResult({ error: "id or slug is required" });
+  }
+  const row = await getBugDetection(ctx.db, {
+    orgId: ctx.orgId,
+    id: input.id,
+    slug: input.slug,
+    repoId: input.repoId,
+  });
+  if (!row) return jsonResult({ error: "Bug not found" });
+  return jsonResult({ bug: row });
+}
+
+export async function reportBug(
+  ctx: McpToolContext,
+  input: {
+    repoId: string;
+    finding: unknown;
+  },
+) {
+  const parsed = reportBugInputSchema.safeParse(input.finding);
+  if (!parsed.success) {
+    return jsonResult({ error: "Invalid finding", issues: parsed.error.issues });
+  }
+  const gated = gateBugFindings([parsed.data]);
+  if (gated.accepted.length === 0) {
+    return jsonResult({
+      error: "Finding failed evidence gate",
+      reasons: gated.rejected[0]?.reasons ?? [],
+    });
+  }
+  const accepted = gated.accepted[0];
+  if (!accepted) {
+    return jsonResult({ error: "Finding failed evidence gate" });
+  }
+  const row = await insertBugFinding(ctx.db, {
+    orgId: ctx.orgId,
+    repoId: input.repoId,
+    finding: { ...accepted, status: parsed.data.status ?? "open" },
+  });
+  return jsonResult({ bug: row });
+}
+
+export async function updateBugStatusTool(
+  ctx: McpToolContext,
+  input: {
+    id: string;
+    status: "open" | "confirmed" | "fixed" | "false_positive" | "withdrawn";
+  },
+) {
+  const row = await updateBugStatus(ctx.db, {
+    orgId: ctx.orgId,
+    id: input.id,
+    status: input.status,
+  });
+  if (!row) return jsonResult({ error: "Bug not found" });
+  return jsonResult({ bug: row });
+}
+
+export async function exportBugs(ctx: McpToolContext, input: { repoId?: string; status?: string }) {
+  let repoFullName: string | undefined;
+  const exportRepoId = input.repoId;
+  if (exportRepoId) {
+    const rows = await withOrgRls(ctx.db, ctx.orgId, async (tx) =>
+      tx
+        .select({ fullName: repo.fullName })
+        .from(repo)
+        .where(and(forOrg(repo, ctx.orgId), eq(repo.id, exportRepoId)))
+        .limit(1),
+    );
+    repoFullName = rows[0]?.fullName;
+  }
+  const payload = await exportBugsJson(ctx.db, {
+    orgId: ctx.orgId,
+    repoId: input.repoId,
+    repoFullName,
+    status: input.status,
+  });
+  return jsonResult(payload);
 }

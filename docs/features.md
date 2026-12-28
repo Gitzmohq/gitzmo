@@ -16,19 +16,20 @@ Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override 
 
 ## Catalog
 
-| ID           | Depends on   | What you get                                                      |
-| ------------ | ------------ | ----------------------------------------------------------------- |
-| `analytics`  | -            | Workflow Analytics dashboards and Overview snapshot               |
-| `timeline`   | -            | Cross-repo Merged PR Timeline and Recently shipped widget         |
-| `code-index` | -            | Shared source indexer, health grades, Overview code-health widget |
-| `map`        | `code-index` | Repo Map (dependencies + architecture) tab                        |
-| `impact`     | `code-index` | PR blast-radius panel and `code.impact` job                       |
-| `modularity` | `code-index` | 2D Louvain modularity graph tab                                   |
-| `city`       | `code-index` | 3D Code City tab with historical scrubbing                        |
-| `explain`    | `code-index` | AI Explain drawer + impact-aware review context                   |
-| `mcp`        | -            | Streamable HTTP `/mcp` tools and Settings → MCP                   |
+| ID              | Depends on   | What you get                                                      |
+| --------------- | ------------ | ----------------------------------------------------------------- |
+| `analytics`     | -            | Workflow Analytics dashboards and Overview snapshot               |
+| `timeline`      | -            | Cross-repo Merged PR Timeline and Recently shipped widget         |
+| `code-index`    | -            | Shared source indexer, health grades, Overview code-health widget |
+| `map`           | `code-index` | Repo Map (dependencies + architecture) tab                        |
+| `impact`        | `code-index` | PR blast-radius panel and `code.impact` job                       |
+| `modularity`    | `code-index` | 2D Louvain modularity graph tab                                   |
+| `city`          | `code-index` | 3D Code City tab with historical scrubbing                        |
+| `explain`       | `code-index` | AI Explain drawer + impact-aware review context                   |
+| `bug-detection` | `code-index` | Evidence-gated Bugs tab, `code.bugscan` job, MCP/API ingest       |
+| `mcp`           | -            | Streamable HTTP `/mcp` tools and Settings → MCP                   |
 
-Selecting map, impact, modularity, city, or explain also enables `code-index`.
+Selecting map, impact, modularity, city, explain, or bug-detection also enables `code-index`.
 
 ## Organization Overview
 
@@ -65,6 +66,16 @@ Enable `explain` (requires `code-index` and a configured org AI key):
 - Cached on `code_explanation` (migration `0010_code_explanation`) with secret redaction and ignored-path filtering
 - Daily token budget: `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT` (default `200000`)
 
+## Bug detection
+
+Enable `bug-detection` (requires `code-index` and an org AI key for scans):
+
+- Repo tab `/$org/repos/$repoId/bugs` with stats, filters, detail drawer, and triage
+- Worker job `code.bugscan` (PR, paths, or snapshot scope) with an evidence gate
+- Authenticated API: `/v1/bugs`, `/v1/bugs.json`, `/v1/bugs/scan`
+- Agent docs: `/llms.txt`, `/SKILL.md`, `/docs/*.md`, skill at `skills/gitzmo-bugs/SKILL.md`
+- Apply migration `0011_bug_detection`
+
 ## MCP server
 
 Enable `mcp`:
@@ -72,13 +83,14 @@ Enable `mcp`:
 - Streamable HTTP endpoint: `{API_URL}/mcp` (returns 501 when disabled)
 - Org-scoped Better Auth API keys (`gz_` prefix), managed at `/$org/settings/mcp`
 - Auth: `Authorization: Bearer <key>` or `x-api-key`
-- Read-only org-RLS tools:
+- Org-RLS tools:
   1. `list_repos`
   2. `get_repo_architecture`
   3. `get_file_dependencies`
   4. `get_blast_radius`
   5. `get_code_hotspots`
   6. `get_review_analytics`
+  7. `detect_bugs`, `list_bugs`, `get_bug`, `report_bug`, `update_bug_status` (when bug-detection is enabled)
 
 The settings page includes Cursor, Claude Code, and Codex client snippets.
 

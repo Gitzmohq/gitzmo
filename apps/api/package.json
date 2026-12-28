@@ -12,6 +12,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@gitzmo/bug-detection": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/github": "workspace:*",

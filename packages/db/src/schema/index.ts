@@ -1,6 +1,7 @@
 export * from "./ai";
 export * from "./analytics";
 export * from "./auth";
+export * from "./bug-detection";
 export * from "./code-index";
 export * from "./explain";
 export * from "./github";

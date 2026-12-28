@@ -16,15 +16,21 @@ export {
 export { type CreateMcpServerOptions, createGitzmoMcpServer } from "./server";
 export { mcpSetupSnippets } from "./snippets";
 export {
+  detectBugs,
+  exportBugs,
   getBlastRadius,
+  getBug,
   getCodeHotspots,
   getFileDependencies,
   getRepoArchitecture,
   getReviewAnalytics,
+  listBugs,
   listRepos,
   type McpToolContext,
   type ReadToolName,
   readTools,
+  reportBug,
+  updateBugStatusTool,
 } from "./tools";
 
 /** @deprecated Prefer authorize checks in tool handlers; kept for /v1/meta compatibility. */

@@ -3,7 +3,8 @@ import { createDb } from "@gitzmo/db";
 import { handleMcpRequest, readTools } from "@gitzmo/mcp";
 import { createConsoleLogger } from "@gitzmo/observability";
 import { Hono } from "hono";
-import { hasMcp } from "./generated/features";
+import { mountBugRoutes } from "./bugs";
+import { hasBugDetection, hasMcp } from "./generated/features";
 import { createGithubWebhookHandler } from "./webhooks/github";
 
 const log = createConsoleLogger("api");
@@ -68,6 +69,10 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
     }
     return handleMcpRequest({ db, request: c.req.raw });
   });
+
+  if (db && hasBugDetection) {
+    mountBugRoutes(app, db);
+  }
 
   return { app, db };
 }

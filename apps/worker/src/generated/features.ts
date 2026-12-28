@@ -12,6 +12,7 @@ export const enabledFeatures = [
   "modularity",
   "city",
   "explain",
+  "bug-detection",
   "mcp"
 ] as const;
 
@@ -20,7 +21,8 @@ export const enabledFeatureJobs = [
   "analytics.rollup",
   "code.index",
   "code.impact",
-  "code.explain"
+  "code.explain",
+  "code.bugscan"
 ] as const;
 
 export function isFeatureEnabled(id: string): boolean {
@@ -35,6 +37,7 @@ export const hasAnalytics = true;
 export const hasCodeIndex = true;
 export const hasImpact = true;
 export const hasExplain = true;
+export const hasBugDetection = true;
 
 export async function loadAnalyticsHandlers(): Promise<
   typeof import("@gitzmo/analytics/jobs") | null
@@ -58,4 +61,10 @@ export async function loadExplainHandlers(): Promise<
   typeof import("@gitzmo/explain/jobs") | null
 > {
   return import("@gitzmo/explain/jobs");
+}
+
+export async function loadBugDetectionHandlers(): Promise<
+  typeof import("@gitzmo/bug-detection/jobs") | null
+> {
+  return import("@gitzmo/bug-detection/jobs");
 }

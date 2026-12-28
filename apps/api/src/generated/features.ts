@@ -12,6 +12,7 @@ export const enabledFeatures = [
   "modularity",
   "city",
   "explain",
+  "bug-detection",
   "mcp"
 ] as const;
 
@@ -27,4 +28,5 @@ export const hasImpact = true;
 export const hasModularity = true;
 export const hasCity = true;
 export const hasExplain = true;
+export const hasBugDetection = true;
 export const hasMcp = true;
