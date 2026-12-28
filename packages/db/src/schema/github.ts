@@ -45,6 +45,8 @@ export const repo = pgTable(
     enabled: boolean("enabled").notNull().default(true),
     syncStatus: text("sync_status").notNull().default("idle"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /** Set when a `code.bugscan` job finishes successfully (manual / on-demand only). */
+    lastBugScanAt: timestamp("last_bug_scan_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

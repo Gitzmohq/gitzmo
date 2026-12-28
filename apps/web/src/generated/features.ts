@@ -14,6 +14,7 @@ export const enabledFeatures = [
   "modularity",
   "city",
   "explain",
+  "bug-detection",
   "mcp"
 ] as const satisfies readonly string[];
 
@@ -28,6 +29,7 @@ export const enabledFeaturePackages = [
   "@gitzmo/modularity",
   "@gitzmo/city",
   "@gitzmo/explain",
+  "@gitzmo/bug-detection",
   "@gitzmo/mcp"
 ] as const satisfies readonly string[];
 
@@ -90,12 +92,18 @@ export const featureRepoTabs: readonly FeatureRepoTab[] = [
     "id": "city",
     "label": "Code City",
     "pathSuffix": "/city"
+  },
+  {
+    "id": "bugs",
+    "label": "Bugs",
+    "pathSuffix": "/bugs"
   }
 ];
 
 const AnalyticsOverviewWidgetLoader = () => import("#/features/analytics/overview-widget");
 const TimelineOverviewWidgetLoader = () => import("#/features/timeline/overview-widget");
 const CodeHealthOverviewWidgetLoader = () => import("#/features/code-index/overview-widget");
+const BugsOverviewWidgetLoader = () => import("#/features/bug-detection/overview-widget");
 
 export const overviewWidgets: readonly FeatureOverviewWidget[] = [
   {
@@ -122,6 +130,14 @@ export const overviewWidgets: readonly FeatureOverviewWidget[] = [
       return mod.CodeHealthOverviewWidget as ComponentType<OverviewWidgetProps>;
     },
   },
+  {
+    id: "bugs-snapshot",
+    label: "Bugs",
+    loadComponent: async () => {
+      const mod = await BugsOverviewWidgetLoader();
+      return mod.BugsOverviewWidget as ComponentType<OverviewWidgetProps>;
+    },
+  },
 ];
 
 export function isFeatureEnabled(id: string): boolean {
@@ -136,4 +152,5 @@ export const hasImpact = true;
 export const hasModularity = true;
 export const hasCity = true;
 export const hasExplain = true;
+export const hasBugDetection = true;
 export const hasMcp = true;

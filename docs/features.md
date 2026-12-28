@@ -16,19 +16,20 @@ Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override 
 
 ## Catalog
 
-| ID           | Depends on   | What you get                                                      |
-| ------------ | ------------ | ----------------------------------------------------------------- |
-| `analytics`  | -            | Workflow Analytics dashboards and Overview snapshot               |
-| `timeline`   | -            | Cross-repo Merged PR Timeline and Recently shipped widget         |
-| `code-index` | -            | Shared source indexer, health grades, Overview code-health widget |
-| `map`        | `code-index` | Repo Map (dependencies + architecture) tab                        |
-| `impact`     | `code-index` | PR blast-radius panel and `code.impact` job                       |
-| `modularity` | `code-index` | 2D Louvain modularity graph tab                                   |
-| `city`       | `code-index` | 3D Code City tab with historical scrubbing                        |
-| `explain`    | `code-index` | AI Explain drawer + impact-aware review context                   |
-| `mcp`        | -            | Streamable HTTP `/mcp` tools and Settings → MCP                   |
+| ID              | Depends on   | What you get                                                           |
+| --------------- | ------------ | ---------------------------------------------------------------------- |
+| `analytics`     | -            | Workflow Analytics dashboards and Overview snapshot                    |
+| `timeline`      | -            | Cross-repo Merged PR Timeline and Recently shipped widget              |
+| `code-index`    | -            | Shared source indexer, health grades, Overview code-health widget      |
+| `map`           | `code-index` | Repo Map (dependencies + architecture) tab                             |
+| `impact`        | `code-index` | PR blast-radius panel and `code.impact` job                            |
+| `modularity`    | `code-index` | 2D Louvain modularity graph tab                                        |
+| `city`          | `code-index` | 3D Code City tab with historical scrubbing                             |
+| `explain`       | `code-index` | AI Explain drawer + impact-aware review context                        |
+| `bug-detection` | `code-index` | Evidence-gated Bugs tab + Overview widget, `code.bugscan`, `/llms.txt` |
+| `mcp`           | -            | Streamable HTTP `/mcp` tools and Settings → MCP                        |
 
-Selecting map, impact, modularity, city, or explain also enables `code-index`.
+Selecting map, impact, modularity, city, explain, or bug-detection also enables `code-index`.
 
 ## Organization Overview
 
@@ -36,7 +37,7 @@ The org Overview is a customizable 3-column daily command center:
 
 - Core widgets always available (including `--none`): stats, setup checklist, needs attention, recent AI reviews, CI health, quick links
 - Chart widgets (ECharts): PR and review activity, AI review verdicts, CI check health trend, top active repositories, findings by severity, contributor activity
-- Feature widgets appear when modules are enabled (analytics, timeline, code-index)
+- Feature widgets appear when modules are enabled (analytics, timeline, code-index, bug-detection)
 - Enter **Customize** to edit the layout in place: drag and drop widgets on the grid to reorder them, and drag any widget's right edge to resize across 1, 2, or 3 columns
 - Open **Manage widgets** from the Customize edit bar to toggle visibility or reorder the full list; use **Reset to default** when you want the stock layout back
 - Layout (`order`, `visible`, `colSpan`) persists per user per org (`org_overview_preference` under FORCE RLS)
@@ -65,6 +66,19 @@ Enable `explain` (requires `code-index` and a configured org AI key):
 - Cached on `code_explanation` (migration `0010_code_explanation`) with secret redaction and ignored-path filtering
 - Daily token budget: `GITZMO_EXPLAIN_DAILY_TOKEN_LIMIT` (default `200000`)
 
+## Bug detection
+
+Enable `bug-detection` (requires `code-index` and an org AI key for scans):
+
+- Repo tab `/$org/repos/$repoId/bugs` with stats, filters, detail drawer, triage, and last bug scan time
+- Organization Overview **Bugs** widget (`bugs-snapshot`) with org-wide critical/high, confirmed/fixed, top languages/verifiers, and last org bug scan time
+- Scans stay manual / on-demand (`Run bug scan`, `POST /v1/bugs/scan`, MCP `detect_bugs`). Incoming PRs do not auto-enqueue `code.bugscan`
+- Worker job `code.bugscan` (PR, paths, or snapshot scope) with an evidence gate; successful runs stamp `repo.last_bug_scan_at`
+- Authenticated API: `/v1/bugs`, `/v1/bugs.json`, `/v1/bugs/scan`
+- Agent docs: `/llms.txt`, `/SKILL.md`, `/docs/*.md`, skill at `skills/gitzmo-bugs/SKILL.md`
+- Language playbooks: TypeScript (`tla-ts`, `oxlint`), Python (`ruff`), Go (`golangci-lint`), Rust (`Kani`), SQL/RLS, and Semgrep
+- Apply migrations `0011_bug_detection` and `0012_repo_last_bug_scan`
+
 ## MCP server
 
 Enable `mcp`:
@@ -72,13 +86,14 @@ Enable `mcp`:
 - Streamable HTTP endpoint: `{API_URL}/mcp` (returns 501 when disabled)
 - Org-scoped Better Auth API keys (`gz_` prefix), managed at `/$org/settings/mcp`
 - Auth: `Authorization: Bearer <key>` or `x-api-key`
-- Read-only org-RLS tools:
+- Org-RLS tools:
   1. `list_repos`
   2. `get_repo_architecture`
   3. `get_file_dependencies`
   4. `get_blast_radius`
   5. `get_code_hotspots`
   6. `get_review_analytics`
+  7. `detect_bugs`, `list_bugs`, `get_bug`, `report_bug`, `update_bug_status` (when bug-detection is enabled)
 
 The settings page includes Cursor, Claude Code, and Codex client snippets.
 
@@ -97,5 +112,9 @@ The settings page includes Cursor, Claude Code, and Codex client snippets.
 ![Code City 3D visualization with metric controls and snapshot scrubber](./screenshots/features/code-city-3d.png)
 
 ![AI Explain drawer with rendered architecture diagram](./screenshots/features/ai-explain.png)
+
+![Bugs tab with evidence-gated findings and last bug scan time](./screenshots/features/bugs-tab.png)
+
+![Bug detail drawer with opaque panel and padded code blocks](./screenshots/features/bugs-drawer.png)
 
 ![MCP settings page with API keys and client snippets](./screenshots/features/mcp-settings.png)

@@ -17,9 +17,11 @@
   "dependencies": {
     "@gitzmo/analytics": "workspace:*",
     "@gitzmo/auth": "workspace:*",
+    "@gitzmo/bug-detection": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/impact": "workspace:*",
+    "@gitzmo/jobs": "workspace:*",
     "@gitzmo/map": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.3",
     "drizzle-orm": "catalog:",

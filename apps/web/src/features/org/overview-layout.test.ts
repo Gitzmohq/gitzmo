@@ -76,6 +76,11 @@ describe("overview layout", () => {
     expect(resolved.find((item) => item.id === "quick-links")?.visible).toBe(false);
   });
 
+  it("defaults Bugs overview widget to a 2-column span", () => {
+    const layout = defaultOverviewLayout([{ id: "bugs-snapshot", label: "Bugs" }]);
+    expect(layout.find((item) => item.id === "bugs-snapshot")?.colSpan).toBe(2);
+  });
+
   it("parses widgets json with optional colSpan safely", () => {
     expect(parseWidgetsJson('[{"id":"ci-health","visible":false}]')).toEqual([
       { id: "ci-health", visible: false, colSpan: 1 },

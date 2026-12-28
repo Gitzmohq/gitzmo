@@ -24,6 +24,7 @@ import { createConsoleLogger } from "@gitzmo/observability";
 import {
   isFeatureJob,
   loadAnalyticsHandlers,
+  loadBugDetectionHandlers,
   loadCodeIndexHandlers,
   loadExplainHandlers,
   loadImpactHandlers,
@@ -109,6 +110,21 @@ async function dispatchFeatureJob(
       return;
     }
     await handlers.handleCodeExplainJob(job.name, {
+      db: ctx.db,
+      payload: JSON.parse(job.payload),
+      config: ctx.githubConfig,
+      kek: ctx.kek,
+    });
+    return;
+  }
+
+  if (job.name === "code.bugscan") {
+    const handlers = await loadBugDetectionHandlers();
+    if (!handlers) {
+      log.warn("feature job skipped; bug-detection disabled", { name: job.name, id: job.id });
+      return;
+    }
+    await handlers.handleCodeBugscanJob(job.name, {
       db: ctx.db,
       payload: JSON.parse(job.payload),
       config: ctx.githubConfig,

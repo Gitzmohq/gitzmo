@@ -10,15 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SKILLDotmdRouteImport } from './routes/SKILL[.]md'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as BugsDotjsonRouteImport } from './routes/bugs[.]json'
 import { Route as HealthzRouteImport } from './routes/healthz'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
 import { Route as AppOrgRouteImport } from './routes/_app/$org'
+import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
@@ -44,6 +49,7 @@ import { Route as AppOrgSettingsMcpRouteImport } from './routes/_app/$org/settin
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
 import { Route as AppOrgReposRepoIdIndexRouteImport } from './routes/_app/$org/repos/$repoId/index'
 import { Route as AppOrgReposRepoIdAnalyticsRouteImport } from './routes/_app/$org/repos/$repoId/analytics'
+import { Route as AppOrgReposRepoIdBugsRouteImport } from './routes/_app/$org/repos/$repoId/bugs'
 import { Route as AppOrgReposRepoIdCityRouteImport } from './routes/_app/$org/repos/$repoId/city'
 import { Route as AppOrgReposRepoIdMapRouteImport } from './routes/_app/$org/repos/$repoId/map'
 import { Route as AppOrgReposRepoIdModularityRouteImport } from './routes/_app/$org/repos/$repoId/modularity'
@@ -54,13 +60,28 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SKILLDotmdRoute = SKILLDotmdRouteImport.update({
+  id: '/SKILL.md',
+  path: '/SKILL.md',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BugsDotjsonRoute = BugsDotjsonRouteImport.update({
+  id: '/bugs.json',
+  path: '/bugs.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -88,6 +109,11 @@ const AppOrgRoute = AppOrgRouteImport.update({
   path: '/$org',
   getParentRoute: () => AppRoute,
 } as any)
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/docs/$',
+  path: '/docs/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteIdRoute = InviteIdRouteImport.update({
   id: '/invite/$id',
   path: '/invite/$id',
@@ -96,6 +122,11 @@ const InviteIdRoute = InviteIdRouteImport.update({
 const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryBugsRoute = UiGalleryBugsRouteImport.update({
+  id: '/bugs',
+  path: '/bugs',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
@@ -225,6 +256,11 @@ const AppOrgReposRepoIdAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AppOrgReposRepoIdRoute,
   } as any)
+const AppOrgReposRepoIdBugsRoute = AppOrgReposRepoIdBugsRouteImport.update({
+  id: '/bugs',
+  path: '/bugs',
+  getParentRoute: () => AppOrgReposRepoIdRoute,
+} as any)
 const AppOrgReposRepoIdCityRoute = AppOrgReposRepoIdCityRouteImport.update({
   id: '/city',
   path: '/city',
@@ -250,13 +286,18 @@ const AppOrgReposRepoIdPullsPullNumberRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/SKILL.md': typeof SKILLDotmdRoute
+  '/bugs.json': typeof BugsDotjsonRoute
   '/healthz': typeof HealthzRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/$org': typeof AppOrgRouteWithChildren
+  '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -282,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
   '/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
   '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
@@ -290,11 +332,16 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/SKILL.md': typeof SKILLDotmdRoute
+  '/bugs.json': typeof BugsDotjsonRoute
   '/healthz': typeof HealthzRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -319,6 +366,7 @@ export interface FileRoutesByTo {
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
   '/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
   '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
@@ -328,14 +376,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/SKILL.md': typeof SKILLDotmdRoute
   '/_app': typeof AppRouteWithChildren
+  '/bugs.json': typeof BugsDotjsonRoute
   '/healthz': typeof HealthzRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/ui-gallery': typeof UiGalleryRouteWithChildren
   '/_app/$org': typeof AppOrgRouteWithChildren
+  '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -361,6 +414,7 @@ export interface FileRoutesById {
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
   '/_app/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
+  '/_app/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
   '/_app/$org/repos/$repoId/city': typeof AppOrgReposRepoIdCityRoute
   '/_app/$org/repos/$repoId/map': typeof AppOrgReposRepoIdMapRoute
   '/_app/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
@@ -371,13 +425,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/SKILL.md'
+    | '/bugs.json'
     | '/healthz'
+    | '/llms.txt'
     | '/onboarding'
     | '/setup'
     | '/sign-in'
     | '/ui-gallery'
     | '/$org'
+    | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -403,6 +462,7 @@ export interface FileRouteTypes {
     | '/$org/settings/members'
     | '/$org/repos/'
     | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId/bugs'
     | '/$org/repos/$repoId/city'
     | '/$org/repos/$repoId/map'
     | '/$org/repos/$repoId/modularity'
@@ -411,11 +471,16 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/SKILL.md'
+    | '/bugs.json'
     | '/healthz'
+    | '/llms.txt'
     | '/onboarding'
     | '/setup'
     | '/sign-in'
+    | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -440,6 +505,7 @@ export interface FileRouteTypes {
     | '/$org/settings/members'
     | '/$org/repos'
     | '/$org/repos/$repoId/analytics'
+    | '/$org/repos/$repoId/bugs'
     | '/$org/repos/$repoId/city'
     | '/$org/repos/$repoId/map'
     | '/$org/repos/$repoId/modularity'
@@ -448,14 +514,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/SKILL.md'
     | '/_app'
+    | '/bugs.json'
     | '/healthz'
+    | '/llms.txt'
     | '/onboarding'
     | '/setup'
     | '/sign-in'
     | '/ui-gallery'
     | '/_app/$org'
+    | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
@@ -481,6 +552,7 @@ export interface FileRouteTypes {
     | '/_app/$org/settings/members'
     | '/_app/$org/repos/'
     | '/_app/$org/repos/$repoId/analytics'
+    | '/_app/$org/repos/$repoId/bugs'
     | '/_app/$org/repos/$repoId/city'
     | '/_app/$org/repos/$repoId/map'
     | '/_app/$org/repos/$repoId/modularity'
@@ -490,12 +562,16 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SKILLDotmdRoute: typeof SKILLDotmdRoute
   AppRoute: typeof AppRouteWithChildren
+  BugsDotjsonRoute: typeof BugsDotjsonRoute
   HealthzRoute: typeof HealthzRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
   UiGalleryRoute: typeof UiGalleryRouteWithChildren
+  DocsSplatRoute: typeof DocsSplatRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -509,6 +585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/SKILL.md': {
+      id: '/SKILL.md'
+      path: '/SKILL.md'
+      fullPath: '/SKILL.md'
+      preLoaderRoute: typeof SKILLDotmdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -516,11 +599,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bugs.json': {
+      id: '/bugs.json'
+      path: '/bugs.json'
+      fullPath: '/bugs.json'
+      preLoaderRoute: typeof BugsDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/healthz': {
       id: '/healthz'
       path: '/healthz'
       fullPath: '/healthz'
       preLoaderRoute: typeof HealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -558,6 +655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgRouteImport
       parentRoute: typeof AppRoute
     }
+    '/docs/$': {
+      id: '/docs/$'
+      path: '/docs/$'
+      fullPath: '/docs/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$id': {
       id: '/invite/$id'
       path: '/invite/$id'
@@ -570,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/ui-gallery/'
       preLoaderRoute: typeof UiGalleryIndexRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/bugs': {
+      id: '/ui-gallery/bugs'
+      path: '/bugs'
+      fullPath: '/ui-gallery/bugs'
+      preLoaderRoute: typeof UiGalleryBugsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/city': {
@@ -747,6 +858,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgReposRepoIdAnalyticsRouteImport
       parentRoute: typeof AppOrgReposRepoIdRoute
     }
+    '/_app/$org/repos/$repoId/bugs': {
+      id: '/_app/$org/repos/$repoId/bugs'
+      path: '/bugs'
+      fullPath: '/$org/repos/$repoId/bugs'
+      preLoaderRoute: typeof AppOrgReposRepoIdBugsRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
     '/_app/$org/repos/$repoId/city': {
       id: '/_app/$org/repos/$repoId/city'
       path: '/city'
@@ -800,6 +918,7 @@ const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
 
 interface AppOrgReposRepoIdRouteChildren {
   AppOrgReposRepoIdAnalyticsRoute: typeof AppOrgReposRepoIdAnalyticsRoute
+  AppOrgReposRepoIdBugsRoute: typeof AppOrgReposRepoIdBugsRoute
   AppOrgReposRepoIdCityRoute: typeof AppOrgReposRepoIdCityRoute
   AppOrgReposRepoIdMapRoute: typeof AppOrgReposRepoIdMapRoute
   AppOrgReposRepoIdModularityRoute: typeof AppOrgReposRepoIdModularityRoute
@@ -809,6 +928,7 @@ interface AppOrgReposRepoIdRouteChildren {
 
 const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
   AppOrgReposRepoIdAnalyticsRoute: AppOrgReposRepoIdAnalyticsRoute,
+  AppOrgReposRepoIdBugsRoute: AppOrgReposRepoIdBugsRoute,
   AppOrgReposRepoIdCityRoute: AppOrgReposRepoIdCityRoute,
   AppOrgReposRepoIdMapRoute: AppOrgReposRepoIdMapRoute,
   AppOrgReposRepoIdModularityRoute: AppOrgReposRepoIdModularityRoute,
@@ -851,6 +971,7 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
+  UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
@@ -866,6 +987,7 @@ interface UiGalleryRouteChildren {
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
@@ -886,12 +1008,16 @@ const UiGalleryRouteWithChildren = UiGalleryRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SKILLDotmdRoute: SKILLDotmdRoute,
   AppRoute: AppRouteWithChildren,
+  BugsDotjsonRoute: BugsDotjsonRoute,
   HealthzRoute: HealthzRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
   UiGalleryRoute: UiGalleryRouteWithChildren,
+  DocsSplatRoute: DocsSplatRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

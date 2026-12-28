@@ -35,6 +35,7 @@ describe("parseFeatureList", () => {
       "modularity",
       "city",
       "explain",
+      "bug-detection",
       "mcp",
     ]);
   });

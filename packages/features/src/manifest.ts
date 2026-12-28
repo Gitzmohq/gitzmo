@@ -1,6 +1,6 @@
 /**
  * Declarative catalog of optional Gitzmo features.
- * Modules (code-index, map, impact, modularity, city, explain, mcp) plug in here.
+ * Modules (code-index, map, impact, modularity, city, explain, bug-detection, mcp) plug in here.
  */
 
 export type FeatureId =
@@ -12,6 +12,7 @@ export type FeatureId =
   | "modularity"
   | "city"
   | "explain"
+  | "bug-detection"
   | "mcp";
 
 export type FeaturePackageName =
@@ -23,6 +24,7 @@ export type FeaturePackageName =
   | "@gitzmo/modularity"
   | "@gitzmo/city"
   | "@gitzmo/explain"
+  | "@gitzmo/bug-detection"
   | "@gitzmo/mcp";
 
 export type FeatureDefinition = {
@@ -215,6 +217,28 @@ export const FEATURE_MANIFEST: readonly FeatureDefinition[] = [
     nav: [],
     repoTabs: [],
     overviewWidgets: [],
+    available: true,
+  },
+  {
+    id: "bug-detection",
+    label: "Bug Detection",
+    description:
+      "Graph-backed, evidence-gated bug findings with BYOK AI, external verifier ingest, and agent docs.",
+    dependsOn: ["code-index"],
+    packageName: "@gitzmo/bug-detection",
+    jobs: ["code.bugscan"],
+    nav: [],
+    repoTabs: [{ id: "bugs", label: "Bugs", pathSuffix: "/bugs" }],
+    overviewWidgets: [
+      {
+        id: "bugs-snapshot",
+        label: "Bugs",
+        moduleSpecifier: "#/features/bug-detection/overview-widget",
+        exportName: "BugsOverviewWidget",
+        dataModuleSpecifier: "#/features/bug-detection/overview-widget.server",
+        dataLoaderExportName: "loadBugsOverviewData",
+      },
+    ],
     available: true,
   },
   {

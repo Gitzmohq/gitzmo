@@ -22,6 +22,7 @@
     "@gitzmo/ai": "workspace:*",
     "@gitzmo/analytics": "workspace:*",
     "@gitzmo/auth": "workspace:*",
+    "@gitzmo/bug-detection": "workspace:*",
     "@gitzmo/city": "workspace:*",
     "@gitzmo/code-index": "workspace:*",
     "@gitzmo/config": "workspace:*",

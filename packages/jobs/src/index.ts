@@ -15,6 +15,7 @@ export const queueNames = [
   "code.index",
   "code.impact",
   "code.explain",
+  "code.bugscan",
 ] as const;
 
 export type QueueName = (typeof queueNames)[number];
@@ -100,8 +101,26 @@ export const codeExplainPayloadSchema = z.object({
 
 export type CodeExplainPayload = z.infer<typeof codeExplainPayloadSchema>;
 
+export const codeBugscanPayloadSchema = z.object({
+  orgId: z.string(),
+  repoId: z.string(),
+  /** pr | paths | snapshot */
+  scope: z.enum(["pr", "paths", "snapshot"]).default("snapshot"),
+  pullNumber: z.number().int().positive().optional(),
+  paths: z.array(z.string().min(1)).max(40).optional(),
+  commitSha: z.string().min(7).optional(),
+  force: z.boolean().default(false),
+});
+
+export type CodeBugscanPayload = z.infer<typeof codeBugscanPayloadSchema>;
+
 /** Job names that should not starve webhook or review processing. */
-export const HEAVY_JOB_NAMES = ["code.index", "code.impact", "code.explain"] as const;
+export const HEAVY_JOB_NAMES = [
+  "code.index",
+  "code.impact",
+  "code.explain",
+  "code.bugscan",
+] as const;
 
 export function isHeavyJobName(name: string): boolean {
   return (HEAVY_JOB_NAMES as readonly string[]).includes(name);

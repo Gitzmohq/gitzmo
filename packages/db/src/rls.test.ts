@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, withOrgRls } from "./client";
-import { githubInstallation, organization, repo } from "./schema";
+import { bugDetection, githubInstallation, organization, repo } from "./schema";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -75,5 +75,106 @@ describe.runIf(Boolean(databaseUrl))("org RLS isolation", () => {
         });
       }),
     ).rejects.toThrow();
+  });
+
+  it("isolates bug_detection rows across orgs", async () => {
+    const repoA = id("repo");
+    const repoB = id("repo");
+    const now = new Date();
+
+    await db.insert(repo).values([
+      {
+        id: repoA,
+        orgId: orgA,
+        githubId: `gh-${repoA.slice(-6)}`,
+        fullName: `org-a/${repoA.slice(-4)}`,
+        defaultBranch: "main",
+        enabled: true,
+        private: false,
+        syncStatus: "idle",
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: repoB,
+        orgId: orgB,
+        githubId: `gh-${repoB.slice(-6)}`,
+        fullName: `org-b/${repoB.slice(-4)}`,
+        defaultBranch: "main",
+        enabled: true,
+        private: false,
+        syncStatus: "idle",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    const bugA = id("bug");
+    const bugB = id("bug");
+    const finding = {
+      title: "Test finding",
+      summary: "RLS isolation fixture",
+      category: "logic_error",
+      language: "typescript",
+      severity: "medium",
+      confidence: 80,
+      filePath: "src/a.ts",
+      startLine: 1,
+      endLine: 2,
+      ruleSource: "tests",
+      triggerTrace: "1) Call entry. 2) Observe bad state.",
+      reproduction: "pnpm test",
+      suggestedPatch: null,
+      status: "open",
+      verifier: "gitzmo-graph-ai",
+      commitSha: null,
+      branch: null,
+      pullRequestId: null,
+      resolvedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await withOrgRls(db, orgA, async (tx) => {
+      await tx.insert(bugDetection).values({
+        id: bugA,
+        orgId: orgA,
+        repoId: repoA,
+        slug: "org-a-bug",
+        ...finding,
+      });
+    });
+    await withOrgRls(db, orgB, async (tx) => {
+      await tx.insert(bugDetection).values({
+        id: bugB,
+        orgId: orgB,
+        repoId: repoB,
+        slug: "org-b-bug",
+        ...finding,
+      });
+    });
+
+    const aRows = await withOrgRls(db, orgA, async (tx) => tx.select().from(bugDetection));
+    const bRows = await withOrgRls(db, orgB, async (tx) => tx.select().from(bugDetection));
+
+    expect(aRows.every((row) => row.orgId === orgA)).toBe(true);
+    expect(bRows.every((row) => row.orgId === orgB)).toBe(true);
+    expect(aRows.some((row) => row.id === bugB)).toBe(false);
+    expect(bRows.some((row) => row.id === bugA)).toBe(false);
+
+    await expect(
+      withOrgRls(db, orgA, async (tx) => {
+        await tx.insert(bugDetection).values({
+          id: id("bug"),
+          orgId: orgB,
+          repoId: repoB,
+          slug: "cross-tenant",
+          ...finding,
+        });
+      }),
+    ).rejects.toThrow();
+
+    await db.execute(sql`delete from bug_detection where id in (${bugA}, ${bugB})`);
+    await db.execute(sql`delete from repo where id in (${repoA}, ${repoB})`);
   });
 });

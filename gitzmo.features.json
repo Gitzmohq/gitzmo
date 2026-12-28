@@ -9,6 +9,7 @@
     "modularity",
     "city",
     "explain",
+    "bug-detection",
     "mcp"
   ],
   "enabled": [
@@ -20,7 +21,8 @@
     "modularity",
     "city",
     "explain",
+    "bug-detection",
     "mcp"
   ],
-  "updatedAt": "2026-12-27T16:50:03.453Z"
+  "updatedAt": "2026-12-28T10:46:39.237Z"
 }
