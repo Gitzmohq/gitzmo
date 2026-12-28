@@ -58,16 +58,10 @@ export function OverviewCustomizePanel(props: {
 
   return (
     <div className="overview-customize-root" role="presentation">
-      <button
-        type="button"
-        className="overview-customize-backdrop"
-        aria-label="Close customize panel"
-        onClick={props.onClose}
-      />
       <aside
         className="overview-customize-panel"
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-labelledby={titleId}
       >
         <div className="panel-heading">

@@ -1571,6 +1571,8 @@ html[data-theme="dark"] .text-button.danger {
 
 .overview-widget-cell {
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   display: grid;
   gap: 0.5rem;
   grid-column: span 1;
@@ -1667,11 +1669,22 @@ html[data-theme="dark"] .text-button.danger {
 
 .overview-widget-body {
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .overview-widget-body .overview-widget,
 .overview-widget-body .gz-overview-panel {
   height: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.overview-widget-body .analytics-chart,
+.overview-widget-span-host {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .overview-customize-main {
@@ -1798,19 +1811,15 @@ html[data-theme="dark"] .text-button.danger {
   position: fixed;
   inset: 0;
   z-index: 40;
+  pointer-events: none;
 }
 
 .overview-customize-backdrop {
-  appearance: none;
-  border: 0;
-  padding: 0;
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, black 35%, transparent);
-  cursor: pointer;
+  display: none;
 }
 
 .overview-customize-panel {
+  pointer-events: auto;
   position: absolute;
   top: 0;
   right: 0;
@@ -1824,6 +1833,10 @@ html[data-theme="dark"] .text-button.danger {
   grid-template-rows: auto 1fr auto;
   gap: 1rem;
   overflow: auto;
+}
+
+.overview-page:has(.overview-widget-grid.is-editing) {
+  padding-right: min(28rem, calc(100vw - 1rem));
 }
 
 .overview-customize-list {

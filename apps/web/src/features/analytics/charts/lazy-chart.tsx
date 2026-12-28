@@ -66,9 +66,13 @@ export function LazyChart(props: {
         chartRef.current = chart;
         chart.setOption(optionRef.current, { notMerge: true });
         observer = new ResizeObserver(() => {
-          chart.resize();
+          window.requestAnimationFrame(() => {
+            chart.resize();
+          });
         });
-        observer.observe(hostRef.current);
+        observer.observe(host);
+        // Also watch the parent so CSS grid span changes still trigger a redraw.
+        if (host.parentElement) observer.observe(host.parentElement);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -84,6 +88,10 @@ export function LazyChart(props: {
 
   useEffect(() => {
     chartRef.current?.setOption(props.option, { notMerge: true });
+    // Options can change after a layout shift; resize so canvases refill the host.
+    window.requestAnimationFrame(() => {
+      chartRef.current?.resize();
+    });
   }, [props.option]);
 
   if (failed) {

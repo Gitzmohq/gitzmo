@@ -77,7 +77,7 @@ export function OverviewWidgetChrome(props: {
             <button
               type="button"
               className="sdk-button secondary overview-icon-button"
-              aria-label={`Move ${props.label} earlier`}
+              aria-label={`Move ${props.label} up`}
               disabled={!props.canMoveUp}
               onClick={() => props.onMove(-1)}
             >
@@ -86,7 +86,7 @@ export function OverviewWidgetChrome(props: {
             <button
               type="button"
               className="sdk-button secondary overview-icon-button"
-              aria-label={`Move ${props.label} later`}
+              aria-label={`Move ${props.label} down`}
               disabled={!props.canMoveDown}
               onClick={() => props.onMove(1)}
             >
@@ -95,7 +95,12 @@ export function OverviewWidgetChrome(props: {
           </div>
         </div>
       ) : null}
-      <div className="overview-widget-body">{props.children}</div>
+      <div className="overview-widget-body" data-col-span={props.colSpan}>
+        {/* Remount chart hosts when span changes so canvases pick up the new width. */}
+        <div key={`span-${props.colSpan}`} className="overview-widget-span-host">
+          {props.children}
+        </div>
+      </div>
     </li>
   );
 }
