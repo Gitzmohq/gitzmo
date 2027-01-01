@@ -8,10 +8,23 @@ import {
   useSidebar,
 } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, BookMarked, GitMerge, Home, Settings, X } from "lucide-react";
+import {
+  Activity,
+  BookMarked,
+  Bug,
+  GitMerge,
+  GitPullRequest,
+  HeartPulse,
+  Home,
+  Inbox,
+  Settings,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect } from "react";
 import { OrgSwitcher } from "#/features/org/org-switcher";
-import { featureNav } from "#/generated/features";
+import { featureNav, hasBugDetection } from "#/generated/features";
 import { UserMenu } from "./user-menu";
 
 type Org = { id: string; name: string; slug: string };
@@ -37,6 +50,24 @@ export function AppSidebar(props: {
     pathname === `/${props.activeSlug}` ||
     pathname === `/${props.activeSlug}/` ||
     pathname.startsWith("/ui-gallery/overview");
+  const pullsActive =
+    pathname.startsWith(`/${props.activeSlug}/pulls`) ||
+    pathname.startsWith("/ui-gallery/workspace-pulls");
+  const inboxActive =
+    pathname.startsWith(`/${props.activeSlug}/inbox`) ||
+    pathname.startsWith("/ui-gallery/workspace-inbox");
+  const bugsActive =
+    pathname.startsWith(`/${props.activeSlug}/bugs`) ||
+    pathname.startsWith("/ui-gallery/workspace-bugs");
+  const healthActive =
+    pathname.startsWith(`/${props.activeSlug}/health`) ||
+    pathname.startsWith("/ui-gallery/workspace-health");
+  const peopleActive =
+    pathname.startsWith(`/${props.activeSlug}/people`) ||
+    pathname.startsWith("/ui-gallery/workspace-people");
+  const reviewsActive =
+    pathname.startsWith(`/${props.activeSlug}/reviews`) ||
+    pathname.startsWith("/ui-gallery/workspace-reviews");
   const reposActive =
     pathname.startsWith(`/${props.activeSlug}/repos`) ||
     pathname.startsWith("/ui-gallery/repos") ||
@@ -50,6 +81,8 @@ export function AppSidebar(props: {
     pathname.startsWith(`/${props.activeSlug}/settings`) ||
     pathname.startsWith("/ui-gallery/mcp-settings");
   const insights = featureNav.filter((item) => item.group === "insights");
+  const analyticsEnabled = insights.some((item) => item.id === "analytics");
+  const timelineEnabled = insights.some((item) => item.id === "timeline");
 
   return (
     <Sidebar id="app-sidebar" aria-label="Workspace" variant="inset" collapsible="icon">
@@ -68,8 +101,8 @@ export function AppSidebar(props: {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup label="Home">
-          <nav aria-label="Organization">
+        <SidebarGroup label="Overview">
+          <nav aria-label="Overview">
             <SidebarItem
               label="Overview"
               icon={<Home size={16} aria-hidden="true" />}
@@ -99,6 +132,219 @@ export function AppSidebar(props: {
                 )
               }
             />
+          </nav>
+        </SidebarGroup>
+
+        <SidebarGroup label="Work">
+          <nav aria-label="Work">
+            <SidebarItem
+              label="Pull requests"
+              icon={<GitPullRequest size={16} aria-hidden="true" />}
+              active={pullsActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/workspace-pulls"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/pulls"
+                    params={{ org: props.activeSlug }}
+                    search={{}}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
+            <SidebarItem
+              label="Inbox"
+              icon={<Inbox size={16} aria-hidden="true" />}
+              active={inboxActive}
+              renderLink={({ className, children, ...rest }) => (
+                <a
+                  href={`/${props.activeSlug}/inbox`}
+                  className={className}
+                  onClick={() => setMobileOpen(false)}
+                  {...rest}
+                >
+                  {children}
+                </a>
+              )}
+            />
+            {hasBugDetection ? (
+              <SidebarItem
+                label="Bugs"
+                icon={<Bug size={16} aria-hidden="true" />}
+                active={bugsActive}
+                renderLink={({ className, children, ...rest }) =>
+                  isGallery ? (
+                    <Link
+                      to="/ui-gallery/workspace-bugs"
+                      search={{ collapsed: false }}
+                      className={className}
+                      onClick={() => setMobileOpen(false)}
+                      {...rest}
+                    >
+                      {children}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/$org/bugs"
+                      params={{ org: props.activeSlug }}
+                      search={{}}
+                      className={className}
+                      onClick={() => setMobileOpen(false)}
+                      {...rest}
+                    >
+                      {children}
+                    </Link>
+                  )
+                }
+              />
+            ) : null}
+          </nav>
+        </SidebarGroup>
+
+        <SidebarGroup label="Insights">
+          <nav aria-label="Insights">
+            {analyticsEnabled ? (
+              <SidebarItem
+                label="Analytics"
+                icon={<Activity size={16} aria-hidden="true" />}
+                active={pathname.startsWith(`/${props.activeSlug}/analytics`)}
+                renderLink={({ className, children, ...rest }) => (
+                  <Link
+                    to="/$org/analytics"
+                    params={{ org: props.activeSlug }}
+                    search={{}}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )}
+              />
+            ) : null}
+            <SidebarItem
+              label="Code health"
+              icon={<HeartPulse size={16} aria-hidden="true" />}
+              active={healthActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/workspace-health"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/health"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
+            {timelineEnabled ? (
+              <SidebarItem
+                label="Timeline"
+                icon={<GitMerge size={16} aria-hidden="true" />}
+                active={pathname.startsWith(`/${props.activeSlug}/timeline`)}
+                renderLink={({ className, children, ...rest }) => (
+                  <Link
+                    to="/$org/timeline"
+                    params={{ org: props.activeSlug }}
+                    search={{}}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )}
+              />
+            ) : null}
+            <SidebarItem
+              label="People"
+              icon={<Users size={16} aria-hidden="true" />}
+              active={peopleActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/workspace-people"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/people"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
+            <SidebarItem
+              label="Reviews"
+              icon={<Sparkles size={16} aria-hidden="true" />}
+              active={reviewsActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/workspace-reviews"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/reviews"
+                    params={{ org: props.activeSlug }}
+                    search={{}}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
+          </nav>
+        </SidebarGroup>
+
+        <SidebarGroup label="Repositories">
+          <nav aria-label="Repositories">
             <SidebarItem
               label="Repositories"
               icon={<BookMarked size={16} aria-hidden="true" />}
@@ -129,60 +375,7 @@ export function AppSidebar(props: {
             />
           </nav>
         </SidebarGroup>
-        {insights.length > 0 ? (
-          <SidebarGroup label="Insights">
-            <nav aria-label="Insights">
-              {insights.map((item) => {
-                const active = pathname.startsWith(`/${props.activeSlug}${item.pathSuffix}`);
-                if (item.id === "analytics") {
-                  return (
-                    <SidebarItem
-                      key={item.id}
-                      label={item.label}
-                      icon={<Activity size={16} aria-hidden="true" />}
-                      active={active}
-                      renderLink={({ className, children, ...rest }) => (
-                        <Link
-                          to="/$org/analytics"
-                          params={{ org: props.activeSlug }}
-                          search={{}}
-                          className={className}
-                          onClick={() => setMobileOpen(false)}
-                          {...rest}
-                        >
-                          {children}
-                        </Link>
-                      )}
-                    />
-                  );
-                }
-                if (item.id === "timeline") {
-                  return (
-                    <SidebarItem
-                      key={item.id}
-                      label={item.label}
-                      icon={<GitMerge size={16} aria-hidden="true" />}
-                      active={active}
-                      renderLink={({ className, children, ...rest }) => (
-                        <Link
-                          to="/$org/timeline"
-                          params={{ org: props.activeSlug }}
-                          search={{}}
-                          className={className}
-                          onClick={() => setMobileOpen(false)}
-                          {...rest}
-                        >
-                          {children}
-                        </Link>
-                      )}
-                    />
-                  );
-                }
-                return null;
-              })}
-            </nav>
-          </SidebarGroup>
-        ) : null}
+
         <SidebarGroup label="Settings">
           <nav aria-label="Settings">
             <SidebarItem

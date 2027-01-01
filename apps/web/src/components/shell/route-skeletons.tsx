@@ -250,3 +250,36 @@ export function PullDetailSkeleton() {
     </div>
   );
 }
+
+/** Org-wide table pages (pulls, bugs, reviews, people). */
+export function WorkspaceTableSkeleton({ title }: { title: string }) {
+  return (
+    <div className="page page-stack" aria-busy="true">
+      <p className="sr-only" role="status">
+        {`Loading ${title}`}
+      </p>
+      <PageHeaderSkeleton title={title} />
+      <section className="settings-panel gitzmo-panel">
+        <ReposToolbarSkeleton />
+        <TableRowsSkeleton />
+      </section>
+    </div>
+  );
+}
+
+/** Org-wide card grid (code health). */
+export function WorkspaceCardsSkeleton() {
+  return (
+    <div className="page page-stack" aria-busy="true">
+      <p className="sr-only" role="status">
+        Loading code health
+      </p>
+      <PageHeaderSkeleton title="Code health" />
+      <ul className="repo-grid" aria-hidden="true">
+        {REPO_CARD_KEYS.map((key) => (
+          <RepoCardSkeleton key={key} />
+        ))}
+      </ul>
+    </div>
+  );
+}

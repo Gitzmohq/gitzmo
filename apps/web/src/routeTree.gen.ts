@@ -35,8 +35,18 @@ import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
+import { Route as UiGalleryWorkspaceBugsRouteImport } from './routes/ui-gallery/workspace-bugs'
+import { Route as UiGalleryWorkspaceHealthRouteImport } from './routes/ui-gallery/workspace-health'
+import { Route as UiGalleryWorkspacePeopleRouteImport } from './routes/ui-gallery/workspace-people'
+import { Route as UiGalleryWorkspacePullsRouteImport } from './routes/ui-gallery/workspace-pulls'
+import { Route as UiGalleryWorkspaceReviewsRouteImport } from './routes/ui-gallery/workspace-reviews'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
 import { Route as AppOrgAnalyticsRouteImport } from './routes/_app/$org/analytics'
+import { Route as AppOrgBugsRouteImport } from './routes/_app/$org/bugs'
+import { Route as AppOrgHealthRouteImport } from './routes/_app/$org/health'
+import { Route as AppOrgPeopleRouteImport } from './routes/_app/$org/people'
+import { Route as AppOrgPullsRouteImport } from './routes/_app/$org/pulls'
+import { Route as AppOrgReviewsRouteImport } from './routes/_app/$org/reviews'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -184,6 +194,34 @@ const UiGalleryReposSkeletonRoute = UiGalleryReposSkeletonRouteImport.update({
   path: '/repos-skeleton',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryWorkspaceBugsRoute = UiGalleryWorkspaceBugsRouteImport.update({
+  id: '/workspace-bugs',
+  path: '/workspace-bugs',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryWorkspaceHealthRoute =
+  UiGalleryWorkspaceHealthRouteImport.update({
+    id: '/workspace-health',
+    path: '/workspace-health',
+    getParentRoute: () => UiGalleryRoute,
+  } as any)
+const UiGalleryWorkspacePeopleRoute =
+  UiGalleryWorkspacePeopleRouteImport.update({
+    id: '/workspace-people',
+    path: '/workspace-people',
+    getParentRoute: () => UiGalleryRoute,
+  } as any)
+const UiGalleryWorkspacePullsRoute = UiGalleryWorkspacePullsRouteImport.update({
+  id: '/workspace-pulls',
+  path: '/workspace-pulls',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryWorkspaceReviewsRoute =
+  UiGalleryWorkspaceReviewsRouteImport.update({
+    id: '/workspace-reviews',
+    path: '/workspace-reviews',
+    getParentRoute: () => UiGalleryRoute,
+  } as any)
 const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -192,6 +230,31 @@ const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
 const AppOrgAnalyticsRoute = AppOrgAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgBugsRoute = AppOrgBugsRouteImport.update({
+  id: '/bugs',
+  path: '/bugs',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgHealthRoute = AppOrgHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgPeopleRoute = AppOrgPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgPullsRoute = AppOrgPullsRouteImport.update({
+  id: '/pulls',
+  path: '/pulls',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgReviewsRoute = AppOrgReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => AppOrgRoute,
 } as any)
 const AppOrgSettingsRoute = AppOrgSettingsRouteImport.update({
@@ -309,8 +372,18 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
+  '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
+  '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
+  '/ui-gallery/workspace-pulls': typeof UiGalleryWorkspacePullsRoute
+  '/ui-gallery/workspace-reviews': typeof UiGalleryWorkspaceReviewsRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/$org/bugs': typeof AppOrgBugsRoute
+  '/$org/health': typeof AppOrgHealthRoute
+  '/$org/people': typeof AppOrgPeopleRoute
+  '/$org/pulls': typeof AppOrgPullsRoute
+  '/$org/reviews': typeof AppOrgReviewsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -353,8 +426,18 @@ export interface FileRoutesByTo {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
+  '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
+  '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
+  '/ui-gallery/workspace-pulls': typeof UiGalleryWorkspacePullsRoute
+  '/ui-gallery/workspace-reviews': typeof UiGalleryWorkspaceReviewsRoute
   '/ui-gallery': typeof UiGalleryIndexRoute
   '/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/$org/bugs': typeof AppOrgBugsRoute
+  '/$org/health': typeof AppOrgHealthRoute
+  '/$org/people': typeof AppOrgPeopleRoute
+  '/$org/pulls': typeof AppOrgPullsRoute
+  '/$org/reviews': typeof AppOrgReviewsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -400,8 +483,18 @@ export interface FileRoutesById {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
+  '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
+  '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
+  '/ui-gallery/workspace-pulls': typeof UiGalleryWorkspacePullsRoute
+  '/ui-gallery/workspace-reviews': typeof UiGalleryWorkspaceReviewsRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/_app/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/_app/$org/bugs': typeof AppOrgBugsRoute
+  '/_app/$org/health': typeof AppOrgHealthRoute
+  '/_app/$org/people': typeof AppOrgPeopleRoute
+  '/_app/$org/pulls': typeof AppOrgPullsRoute
+  '/_app/$org/reviews': typeof AppOrgReviewsRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -448,8 +541,18 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/workspace-bugs'
+    | '/ui-gallery/workspace-health'
+    | '/ui-gallery/workspace-people'
+    | '/ui-gallery/workspace-pulls'
+    | '/ui-gallery/workspace-reviews'
     | '/ui-gallery/'
     | '/$org/analytics'
+    | '/$org/bugs'
+    | '/$org/health'
+    | '/$org/people'
+    | '/$org/pulls'
+    | '/$org/reviews'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
@@ -492,8 +595,18 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/workspace-bugs'
+    | '/ui-gallery/workspace-health'
+    | '/ui-gallery/workspace-people'
+    | '/ui-gallery/workspace-pulls'
+    | '/ui-gallery/workspace-reviews'
     | '/ui-gallery'
     | '/$org/analytics'
+    | '/$org/bugs'
+    | '/$org/health'
+    | '/$org/people'
+    | '/$org/pulls'
+    | '/$org/reviews'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
@@ -538,8 +651,18 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/workspace-bugs'
+    | '/ui-gallery/workspace-health'
+    | '/ui-gallery/workspace-people'
+    | '/ui-gallery/workspace-pulls'
+    | '/ui-gallery/workspace-reviews'
     | '/ui-gallery/'
     | '/_app/$org/analytics'
+    | '/_app/$org/bugs'
+    | '/_app/$org/health'
+    | '/_app/$org/people'
+    | '/_app/$org/pulls'
+    | '/_app/$org/reviews'
     | '/_app/$org/settings'
     | '/_app/$org/timeline'
     | '/api/auth/$'
@@ -760,6 +883,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryReposSkeletonRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/workspace-bugs': {
+      id: '/ui-gallery/workspace-bugs'
+      path: '/workspace-bugs'
+      fullPath: '/ui-gallery/workspace-bugs'
+      preLoaderRoute: typeof UiGalleryWorkspaceBugsRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/workspace-health': {
+      id: '/ui-gallery/workspace-health'
+      path: '/workspace-health'
+      fullPath: '/ui-gallery/workspace-health'
+      preLoaderRoute: typeof UiGalleryWorkspaceHealthRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/workspace-people': {
+      id: '/ui-gallery/workspace-people'
+      path: '/workspace-people'
+      fullPath: '/ui-gallery/workspace-people'
+      preLoaderRoute: typeof UiGalleryWorkspacePeopleRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/workspace-pulls': {
+      id: '/ui-gallery/workspace-pulls'
+      path: '/workspace-pulls'
+      fullPath: '/ui-gallery/workspace-pulls'
+      preLoaderRoute: typeof UiGalleryWorkspacePullsRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/workspace-reviews': {
+      id: '/ui-gallery/workspace-reviews'
+      path: '/workspace-reviews'
+      fullPath: '/ui-gallery/workspace-reviews'
+      preLoaderRoute: typeof UiGalleryWorkspaceReviewsRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/_app/$org/': {
       id: '/_app/$org/'
       path: '/'
@@ -772,6 +930,41 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/$org/analytics'
       preLoaderRoute: typeof AppOrgAnalyticsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/bugs': {
+      id: '/_app/$org/bugs'
+      path: '/bugs'
+      fullPath: '/$org/bugs'
+      preLoaderRoute: typeof AppOrgBugsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/health': {
+      id: '/_app/$org/health'
+      path: '/health'
+      fullPath: '/$org/health'
+      preLoaderRoute: typeof AppOrgHealthRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/people': {
+      id: '/_app/$org/people'
+      path: '/people'
+      fullPath: '/$org/people'
+      preLoaderRoute: typeof AppOrgPeopleRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/pulls': {
+      id: '/_app/$org/pulls'
+      path: '/pulls'
+      fullPath: '/$org/pulls'
+      preLoaderRoute: typeof AppOrgPullsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/reviews': {
+      id: '/_app/$org/reviews'
+      path: '/reviews'
+      fullPath: '/$org/reviews'
+      preLoaderRoute: typeof AppOrgReviewsRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/_app/$org/settings': {
@@ -941,6 +1134,11 @@ const AppOrgReposRepoIdRouteWithChildren =
 
 interface AppOrgRouteChildren {
   AppOrgAnalyticsRoute: typeof AppOrgAnalyticsRoute
+  AppOrgBugsRoute: typeof AppOrgBugsRoute
+  AppOrgHealthRoute: typeof AppOrgHealthRoute
+  AppOrgPeopleRoute: typeof AppOrgPeopleRoute
+  AppOrgPullsRoute: typeof AppOrgPullsRoute
+  AppOrgReviewsRoute: typeof AppOrgReviewsRoute
   AppOrgSettingsRoute: typeof AppOrgSettingsRouteWithChildren
   AppOrgTimelineRoute: typeof AppOrgTimelineRoute
   AppOrgIndexRoute: typeof AppOrgIndexRoute
@@ -950,6 +1148,11 @@ interface AppOrgRouteChildren {
 
 const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgAnalyticsRoute: AppOrgAnalyticsRoute,
+  AppOrgBugsRoute: AppOrgBugsRoute,
+  AppOrgHealthRoute: AppOrgHealthRoute,
+  AppOrgPeopleRoute: AppOrgPeopleRoute,
+  AppOrgPullsRoute: AppOrgPullsRoute,
+  AppOrgReviewsRoute: AppOrgReviewsRoute,
   AppOrgSettingsRoute: AppOrgSettingsRouteWithChildren,
   AppOrgTimelineRoute: AppOrgTimelineRoute,
   AppOrgIndexRoute: AppOrgIndexRoute,
@@ -983,6 +1186,11 @@ interface UiGalleryRouteChildren {
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
   UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
+  UiGalleryWorkspaceBugsRoute: typeof UiGalleryWorkspaceBugsRoute
+  UiGalleryWorkspaceHealthRoute: typeof UiGalleryWorkspaceHealthRoute
+  UiGalleryWorkspacePeopleRoute: typeof UiGalleryWorkspacePeopleRoute
+  UiGalleryWorkspacePullsRoute: typeof UiGalleryWorkspacePullsRoute
+  UiGalleryWorkspaceReviewsRoute: typeof UiGalleryWorkspaceReviewsRoute
   UiGalleryIndexRoute: typeof UiGalleryIndexRoute
 }
 
@@ -999,6 +1207,11 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
   UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
+  UiGalleryWorkspaceBugsRoute: UiGalleryWorkspaceBugsRoute,
+  UiGalleryWorkspaceHealthRoute: UiGalleryWorkspaceHealthRoute,
+  UiGalleryWorkspacePeopleRoute: UiGalleryWorkspacePeopleRoute,
+  UiGalleryWorkspacePullsRoute: UiGalleryWorkspacePullsRoute,
+  UiGalleryWorkspaceReviewsRoute: UiGalleryWorkspaceReviewsRoute,
   UiGalleryIndexRoute: UiGalleryIndexRoute,
 }
 

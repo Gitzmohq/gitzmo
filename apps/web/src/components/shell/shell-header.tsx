@@ -45,6 +45,46 @@ function pageTitle(
         ),
       };
     }
+    const galleryTitles: Array<{ match: string; label: string; to: string }> = [
+      {
+        match: "/ui-gallery/workspace-pulls",
+        label: "Pull requests",
+        to: "/ui-gallery/workspace-pulls",
+      },
+      { match: "/ui-gallery/workspace-bugs", label: "Bugs", to: "/ui-gallery/workspace-bugs" },
+      {
+        match: "/ui-gallery/workspace-reviews",
+        label: "Reviews",
+        to: "/ui-gallery/workspace-reviews",
+      },
+      {
+        match: "/ui-gallery/workspace-health",
+        label: "Code health",
+        to: "/ui-gallery/workspace-health",
+      },
+      {
+        match: "/ui-gallery/workspace-people",
+        label: "People",
+        to: "/ui-gallery/workspace-people",
+      },
+      { match: "/ui-gallery/overview", label: "Overview", to: "/ui-gallery/overview" },
+    ];
+    for (const page of galleryTitles) {
+      if (pathname === page.match || pathname.startsWith(`${page.match}/`)) {
+        return {
+          label: page.label,
+          crumb: (
+            <Link
+              to={page.to as "/ui-gallery/overview"}
+              search={{ collapsed: false, customize: false }}
+              className="gz-breadcrumb-link gz-topbar-title"
+            >
+              {page.label}
+            </Link>
+          ),
+        };
+      }
+    }
     return {
       label: "Repositories",
       crumb: (
@@ -142,6 +182,35 @@ function pageTitle(
       ),
     };
   }
+
+  const titledPages: Array<{ match: string; label: string; to: string }> = [
+    { match: `${base}/pulls`, label: "Pull requests", to: "/$org/pulls" },
+    { match: `${base}/bugs`, label: "Bugs", to: "/$org/bugs" },
+    { match: `${base}/reviews`, label: "Reviews", to: "/$org/reviews" },
+    { match: `${base}/health`, label: "Code health", to: "/$org/health" },
+    { match: `${base}/people`, label: "People", to: "/$org/people" },
+    { match: `${base}/analytics`, label: "Analytics", to: "/$org/analytics" },
+    { match: `${base}/timeline`, label: "Timeline", to: "/$org/timeline" },
+    { match: `${base}/inbox`, label: "Inbox", to: "/$org" },
+  ];
+  for (const page of titledPages) {
+    if (pathname === page.match || pathname.startsWith(`${page.match}/`)) {
+      return {
+        label: page.label,
+        crumb: (
+          <Link
+            to={page.to as "/$org"}
+            params={{ org: orgSlug }}
+            search={{} as never}
+            className="gz-breadcrumb-link gz-topbar-title"
+          >
+            {page.label}
+          </Link>
+        ),
+      };
+    }
+  }
+
   return {
     label: "Workspace",
     crumb: (

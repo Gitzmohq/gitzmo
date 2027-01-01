@@ -99,13 +99,51 @@ export async function runReviewJob(options: {
       .where(forOrg(orgAiSettings, payload.orgId))
       .limit(1);
     const aiRow = aiRows[0];
-    if (!aiRow || !aiRow.verifiedAt) {
+    if (!aiRow?.verifiedAt) {
       log.info("skipping review: no verified AI key", {
         orgId: payload.orgId,
         repoId: payload.repoId,
         pullNumber: payload.pullNumber,
         hasSettings: Boolean(aiRow),
       });
+
+      const now = new Date();
+      const reviewRunId = payload.reviewRunId ?? createId("airev");
+      const skipError =
+        "AI key missing or unverified. Add and test a key under Settings → AI before reviews can run.";
+      if (!payload.reviewRunId) {
+        await tx.insert(aiReviewRun).values({
+          id: reviewRunId,
+          orgId: payload.orgId,
+          repoId: payload.repoId,
+          pullRequestId: prRow.id,
+          pullNumber: payload.pullNumber,
+          headSha: payload.headSha,
+          status: "skipped",
+          outcome: "neutral",
+          summary: "Review skipped: no verified AI key.",
+          trigger: payload.trigger,
+          error: skipError,
+          skipReason: "ai_key_unverified",
+          startedAt: now,
+          completedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        await tx
+          .update(aiReviewRun)
+          .set({
+            status: "skipped",
+            outcome: "neutral",
+            summary: "Review skipped: no verified AI key.",
+            error: skipError,
+            skipReason: "ai_key_unverified",
+            completedAt: now,
+            updatedAt: now,
+          })
+          .where(and(forOrg(aiReviewRun, payload.orgId), eq(aiReviewRun.id, reviewRunId)));
+      }
 
       // Best-effort neutral check so admins see why reviews did not run.
       if (repoRow.installationId) {
@@ -143,7 +181,11 @@ export async function runReviewJob(options: {
         }
       }
 
-      return { ok: true as const, skipped: "ai_key_unverified" as const };
+      return {
+        ok: true as const,
+        skipped: "ai_key_unverified" as const,
+        reviewRunId,
+      };
     }
     if (!isAiProviderId(aiRow.provider)) {
       throw new Error(`Unsupported AI provider: ${aiRow.provider}`);

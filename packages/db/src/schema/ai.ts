@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -90,6 +91,11 @@ export const aiReviewRun = pgTable(
     /** webhook | mention | manual */
     trigger: text("trigger").notNull().default("webhook"),
     error: text("error"),
+    /** Why a run was skipped (e.g. ai_key_unverified). */
+    skipReason: text("skip_reason"),
+    promptTokens: integer("prompt_tokens"),
+    completionTokens: integer("completion_tokens"),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -98,5 +104,6 @@ export const aiReviewRun = pgTable(
   (table) => [
     index("ai_review_run_repo_pr_idx").on(table.repoId, table.pullNumber),
     index("ai_review_run_org_created_idx").on(table.orgId, table.createdAt),
+    index("ai_review_run_org_status_created_idx").on(table.orgId, table.status, table.createdAt),
   ],
 );
