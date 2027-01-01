@@ -12,7 +12,7 @@ import {
   verifyInstallState,
 } from "@gitzmo/github";
 import { getAuth, isAuthConfigured } from "./auth.server";
-import { completeGithubSetupWithHeaders } from "./github.functions";
+import { completeGithubSetupWithHeaders } from "./github-setup.server";
 
 const CONNECT_TTL_SECONDS = 60 * 15;
 
