@@ -173,10 +173,7 @@ function CommentCard(props: {
  */
 function CommentTreeConnector(props: { isLast: boolean }) {
   return (
-    <span
-      className={cn("pr-comment-connector", props.isLast && "is-last")}
-      aria-hidden="true"
-    >
+    <span className={cn("pr-comment-connector", props.isLast && "is-last")} aria-hidden="true">
       {props.isLast ? null : <span className="pr-comment-connector-rail" />}
       <span className="pr-comment-connector-elbow" />
     </span>
