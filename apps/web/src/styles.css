@@ -14,6 +14,9 @@ html[data-theme="light"] {
   --ui-sidebar-border: color-mix(in oklab, black 7%, transparent);
   --ui-radius: 6px;
   --ui-shadow: 0 10px 30px color-mix(in oklab, black 8%, transparent);
+  /* Distinct from near-black --ui-accent-text so markdown links read as links. */
+  --pr-md-link: oklch(0.48 0.14 255);
+  --pr-md-link-hover: oklch(0.4 0.16 255);
   color-scheme: light;
 }
 
@@ -27,6 +30,8 @@ html[data-theme="dark"] {
   --ui-sidebar: oklch(20% 0.012 250);
   --ui-sidebar-border: color-mix(in oklab, white 10%, transparent);
   --ui-shadow: 0 12px 32px color-mix(in oklab, black 45%, transparent);
+  --pr-md-link: oklch(0.78 0.12 250);
+  --pr-md-link-hover: oklch(0.86 0.1 250);
   color-scheme: dark;
 }
 
@@ -4810,12 +4815,24 @@ html[data-theme="light"] .gz-bug-code-block {
 }
 
 .pr-comment-node {
-  --pr-thread-rail: color-mix(in oklab, var(--ui-border) 70%, var(--ui-text-secondary));
-  --pr-comment-indent: 1.2rem;
-  --pr-comment-rail-x: 0.9rem;
+  /* Opaque rail so overlapping stem/elbow joins never darken into a bead.
+     Geometry uses whole px so 100/125/150% zooms keep the stroke on-grid. */
+  --pr-thread-rail: oklch(0.78 0.01 260);
+  --pr-thread-stroke: 1px;
+  --pr-comment-indent: 20px;
+  --pr-comment-rail-x: 14px;
+  --pr-comment-avatar: 30px;
+  --pr-comment-elbow-y: 15px;
+  --pr-comment-elbow-r: 9px;
+  --pr-comment-children-gap: 9px;
+  --pr-comment-sibling-gap: 11px;
   position: relative;
   min-width: 0;
   max-width: 100%;
+}
+
+html[data-theme="dark"] .pr-comment-node {
+  --pr-thread-rail: oklch(0.52 0.02 260);
 }
 
 .pr-comment {
@@ -4833,52 +4850,79 @@ html[data-theme="light"] .gz-bug-code-block {
   background: color-mix(in oklab, var(--ui-accent) 10%, transparent);
 }
 
+/* Parent stem: overlaps child connectors slightly so the join never gaps. */
 .pr-comment-node.has-children > .pr-comment::after {
   content: "";
   position: absolute;
   left: var(--pr-comment-rail-x);
-  top: 1.85rem;
-  bottom: -0.35rem;
-  border-left: 1.5px solid var(--pr-thread-rail);
+  top: var(--pr-comment-avatar);
+  bottom: calc(-1 * var(--pr-comment-children-gap) - 1px);
+  border-left: var(--pr-thread-stroke) solid var(--pr-thread-rail);
 }
 
 .pr-comment-children {
   display: grid;
-  gap: 0.7rem;
-  margin: 0.55rem 0 0 var(--pr-comment-rail-x);
+  gap: var(--pr-comment-sibling-gap);
+  margin: var(--pr-comment-children-gap) 0 0 var(--pr-comment-rail-x);
 }
 
 .pr-comment-node.is-nested {
   padding-left: var(--pr-comment-indent);
 }
 
-.pr-comment-node.is-nested::before {
-  content: "";
+.pr-comment-connector {
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(var(--pr-comment-indent) - 0.1rem);
-  height: 0.95rem;
-  border-left: 1.5px solid var(--pr-thread-rail);
-  border-bottom: 1.5px solid var(--pr-thread-rail);
-  border-bottom-left-radius: 10px;
+  bottom: 0;
+  width: var(--pr-comment-indent);
+  pointer-events: none;
+  z-index: 0;
+  color: var(--pr-thread-rail);
 }
 
-.pr-comment-node.is-nested:not(.is-last)::after {
-  content: "";
+/* Non-last: one continuous vertical through the node and sibling gap. */
+.pr-comment-connector-rail {
   position: absolute;
   left: 0;
-  top: 0.95rem;
-  bottom: 0;
-  border-left: 1.5px solid var(--pr-thread-rail);
+  top: -1px;
+  bottom: calc(-1 * var(--pr-comment-sibling-gap));
+  width: 0;
+  border-left: var(--pr-thread-stroke) solid currentColor;
+}
+
+/*
+ * Single bordered elbow.
+ * Last: height = avatar center (straight + curve + horizontal in one box).
+ * Non-last: height = radius so the left edge is only the quarter-curve,
+ * sitting on the continuous rail without a second straight segment.
+ */
+.pr-comment-connector-elbow {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--pr-comment-indent);
+  border-left: var(--pr-thread-stroke) solid currentColor;
+  border-bottom: var(--pr-thread-stroke) solid currentColor;
+  border-bottom-left-radius: var(--pr-comment-elbow-r);
+}
+
+.pr-comment-connector.is-last .pr-comment-connector-elbow {
+  top: -1px;
+  height: calc(var(--pr-comment-elbow-y) + 1px);
+}
+
+.pr-comment-connector:not(.is-last) .pr-comment-connector-elbow {
+  top: calc(var(--pr-comment-elbow-y) - var(--pr-comment-elbow-r));
+  height: var(--pr-comment-elbow-r);
 }
 
 .pr-comment-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
+  width: var(--pr-comment-avatar);
+  height: var(--pr-comment-avatar);
   border-radius: 8px;
   border: 1px solid var(--ui-border);
   background: color-mix(in oklab, var(--ui-accent) 16%, transparent);
@@ -5014,7 +5058,14 @@ html[data-theme="light"] .gz-bug-code-block {
 }
 
 .pr-comment-markdown a {
-  color: var(--ui-accent-text);
+  color: var(--pr-md-link);
+  text-decoration: none;
+}
+
+.pr-comment-markdown a:hover {
+  color: var(--pr-md-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .pr-comment-markdown img {
@@ -5431,23 +5482,20 @@ html[data-theme="light"] .gz-bug-code-block {
 
 @media (max-width: 720px) {
   .pr-comment-node {
-    --pr-comment-indent: 0.85rem;
-    --pr-comment-rail-x: 0.72rem;
-  }
-
-  .pr-comment-avatar {
-    width: 1.55rem;
-    height: 1.55rem;
-  }
-
-  .pr-comment-node.has-children > .pr-comment::after {
-    top: 1.55rem;
+    --pr-comment-indent: 14px;
+    --pr-comment-rail-x: 12px;
+    --pr-comment-avatar: 26px;
+    --pr-comment-elbow-y: 13px;
+    --pr-comment-elbow-r: 8px;
   }
 }
 
 @media (max-width: 390px) {
   .pr-comment-node {
-    --pr-comment-indent: 0.7rem;
-    --pr-comment-rail-x: 0.62rem;
+    --pr-comment-indent: 12px;
+    --pr-comment-rail-x: 10px;
+    --pr-comment-avatar: 24px;
+    --pr-comment-elbow-y: 12px;
+    --pr-comment-elbow-r: 7px;
   }
 }

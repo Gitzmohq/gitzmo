@@ -163,6 +163,26 @@ function CommentCard(props: {
   );
 }
 
+/**
+ * Nested reply connector.
+ * Last: one bordered elbow (border-left + border-bottom + radius) sized to the
+ * avatar center — a single path with no mid-join and no stub below.
+ * Non-last: one continuous vertical rail, plus a sibling branch whose height
+ * equals the radius so its left edge is only the quarter-curve (no second
+ * straight segment stacked on the rail).
+ */
+function CommentTreeConnector(props: { isLast: boolean }) {
+  return (
+    <span
+      className={cn("pr-comment-connector", props.isLast && "is-last")}
+      aria-hidden="true"
+    >
+      {props.isLast ? null : <span className="pr-comment-connector-rail" />}
+      <span className="pr-comment-connector-elbow" />
+    </span>
+  );
+}
+
 function CommentTreeNode(props: {
   node: PrThreadView;
   isLast: boolean;
@@ -185,6 +205,7 @@ function CommentTreeNode(props: {
         props.node.replies.length > 0 && "has-children",
       )}
     >
+      {nested ? <CommentTreeConnector isLast={props.isLast} /> : null}
       <CommentCard
         comment={props.node.comment}
         members={props.members}
