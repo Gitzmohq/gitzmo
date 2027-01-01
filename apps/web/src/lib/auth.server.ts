@@ -1,5 +1,5 @@
-import { createAuth } from "@gitzmo/auth";
-import { type Env, getAuthBaseURL, hasGitHubOAuth, parseEnv } from "@gitzmo/config";
+import { createAuth, isFirstUserSetup } from "@gitzmo/auth";
+import { type Env, getAuthBaseURL, parseEnv } from "@gitzmo/config";
 import { createDb } from "@gitzmo/db";
 import { createEmailSender } from "@gitzmo/email";
 import { createRedactingAuthLogHandler } from "@gitzmo/observability";
@@ -8,7 +8,7 @@ let cached:
   | {
       auth: ReturnType<typeof createAuth>;
       env: Env;
-      githubConfigured: boolean;
+      db: ReturnType<typeof createDb>;
     }
   | undefined;
 
@@ -28,19 +28,12 @@ export function getAuthContext() {
     from: env.EMAIL_FROM,
     resendApiKey: env.RESEND_API_KEY,
   });
-  const githubConfigured = hasGitHubOAuth(env);
   const db = createDb(env.DATABASE_URL);
   const auth = createAuth({
     db,
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
     email,
-    github: githubConfigured
-      ? {
-          clientId: env.GITHUB_CLIENT_ID,
-          clientSecret: env.GITHUB_CLIENT_SECRET,
-        }
-      : undefined,
     trustedOrigins: [baseURL],
     betaAllowlist: {
       githubLogins: env.BETA_ALLOWED_GITHUB_LOGINS,
@@ -52,7 +45,7 @@ export function getAuthContext() {
     },
   });
 
-  cached = { auth, env, githubConfigured };
+  cached = { auth, env, db };
   return cached;
 }
 
@@ -60,11 +53,16 @@ export function getAuth() {
   return getAuthContext().auth;
 }
 
-export function isGitHubOAuthConfigured() {
+export function getAuthDb() {
+  return getAuthContext().db;
+}
+
+export async function needsFirstUserSetup() {
+  if (!isAuthConfigured()) return false;
   try {
-    return getAuthContext().githubConfigured;
+    return await isFirstUserSetup(getAuthDb());
   } catch {
-    return hasGitHubOAuth(parseEnv(process.env));
+    return false;
   }
 }
 

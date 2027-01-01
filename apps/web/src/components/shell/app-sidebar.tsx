@@ -54,8 +54,7 @@ export function AppSidebar(props: {
     pathname.startsWith(`/${props.activeSlug}/pulls`) ||
     pathname.startsWith("/ui-gallery/workspace-pulls");
   const inboxActive =
-    pathname.startsWith(`/${props.activeSlug}/inbox`) ||
-    pathname.startsWith("/ui-gallery/workspace-inbox");
+    pathname.startsWith(`/${props.activeSlug}/inbox`) || pathname.startsWith("/ui-gallery/inbox");
   const bugsActive =
     pathname.startsWith(`/${props.activeSlug}/bugs`) ||
     pathname.startsWith("/ui-gallery/workspace-bugs");
@@ -88,7 +87,11 @@ export function AppSidebar(props: {
     <Sidebar id="app-sidebar" aria-label="Workspace" variant="inset" collapsible="icon">
       <SidebarHeader>
         <div className="gz-sidebar-header-row">
-          <OrgSwitcher organizations={props.organizations} activeSlug={props.activeSlug} />
+          <OrgSwitcher
+            organizations={props.organizations}
+            activeSlug={props.activeSlug}
+            notificationsPreview={isGallery}
+          />
           <button
             type="button"
             className="gz-icon-button gz-mobile-only gz-sidebar-close"
@@ -170,16 +173,30 @@ export function AppSidebar(props: {
               label="Inbox"
               icon={<Inbox size={16} aria-hidden="true" />}
               active={inboxActive}
-              renderLink={({ className, children, ...rest }) => (
-                <a
-                  href={`/${props.activeSlug}/inbox`}
-                  className={className}
-                  onClick={() => setMobileOpen(false)}
-                  {...rest}
-                >
-                  {children}
-                </a>
-              )}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/inbox"
+                    search={{ collapsed: false, filter: "all" }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/inbox"
+                    params={{ org: props.activeSlug }}
+                    search={{ filter: "all" }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
             />
             {hasBugDetection ? (
               <SidebarItem

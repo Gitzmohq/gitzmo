@@ -37,6 +37,7 @@ export {
   assignableRoles,
   canBackfillAnalytics,
   canChangeRoles,
+  canCommentDiscussion,
   canConfigureRepos,
   canConfigureReview,
   canConnectMcp,
@@ -50,6 +51,7 @@ export {
   canViewAiKey,
   canViewAnalytics,
   canViewApiKey,
+  canViewDiscussion,
   canViewRepos,
   canViewReview,
   canViewTimeline,
@@ -62,3 +64,10 @@ export {
   createAuth,
   sessionIfAllowlisted,
 } from "./server";
+export {
+  canSignUpEmail,
+  hasPendingInvitation,
+  isFirstUserSetup,
+  normalizeEmail,
+  SIGNUP_CLOSED_MESSAGE,
+} from "./signup-gate";

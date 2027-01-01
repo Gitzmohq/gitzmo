@@ -16,6 +16,7 @@ describe("resolveShellPageTitle", () => {
     expect(resolveShellPageTitle("/ui-gallery/workspace-people", "acme", null).label).toBe(
       "People",
     );
+    expect(resolveShellPageTitle("/ui-gallery/inbox", "acme", null).label).toBe("Inbox");
   });
 
   it("titles org workspace pages", () => {

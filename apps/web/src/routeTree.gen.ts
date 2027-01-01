@@ -13,9 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SKILLDotmdRouteImport } from './routes/SKILL[.]md'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as BugsDotjsonRouteImport } from './routes/bugs[.]json'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as UiGalleryRouteImport } from './routes/ui-gallery'
@@ -27,10 +30,12 @@ import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
+import { Route as UiGalleryInboxRouteImport } from './routes/ui-gallery/inbox'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
 import { Route as UiGalleryMcpSettingsRouteImport } from './routes/ui-gallery/mcp-settings'
 import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/modularity'
 import { Route as UiGalleryOverviewRouteImport } from './routes/ui-gallery/overview'
+import { Route as UiGalleryPrDiscussionRouteImport } from './routes/ui-gallery/pr-discussion'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
@@ -44,12 +49,14 @@ import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
 import { Route as AppOrgAnalyticsRouteImport } from './routes/_app/$org/analytics'
 import { Route as AppOrgBugsRouteImport } from './routes/_app/$org/bugs'
 import { Route as AppOrgHealthRouteImport } from './routes/_app/$org/health'
+import { Route as AppOrgInboxRouteImport } from './routes/_app/$org/inbox'
 import { Route as AppOrgPeopleRouteImport } from './routes/_app/$org/people'
 import { Route as AppOrgPullsRouteImport } from './routes/_app/$org/pulls'
 import { Route as AppOrgReviewsRouteImport } from './routes/_app/$org/reviews'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as GithubConnectCallbackRouteImport } from './routes/github/connect/callback'
 import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
 import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/settings/ai'
@@ -84,6 +91,11 @@ const BugsDotjsonRoute = BugsDotjsonRouteImport.update({
   path: '/bugs.json',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
@@ -97,6 +109,16 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -154,6 +176,11 @@ const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
   path: '/impact',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryInboxRoute = UiGalleryInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryMapRoute = UiGalleryMapRouteImport.update({
   id: '/map',
   path: '/map',
@@ -172,6 +199,11 @@ const UiGalleryModularityRoute = UiGalleryModularityRouteImport.update({
 const UiGalleryOverviewRoute = UiGalleryOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryPrDiscussionRoute = UiGalleryPrDiscussionRouteImport.update({
+  id: '/pr-discussion',
+  path: '/pr-discussion',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
@@ -242,6 +274,11 @@ const AppOrgHealthRoute = AppOrgHealthRouteImport.update({
   path: '/health',
   getParentRoute: () => AppOrgRoute,
 } as any)
+const AppOrgInboxRoute = AppOrgInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const AppOrgPeopleRoute = AppOrgPeopleRouteImport.update({
   id: '/people',
   path: '/people',
@@ -270,6 +307,11 @@ const AppOrgTimelineRoute = AppOrgTimelineRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GithubConnectCallbackRoute = GithubConnectCallbackRouteImport.update({
+  id: '/github/connect/callback',
+  path: '/github/connect/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppOrgReposIndexRoute = AppOrgReposIndexRouteImport.update({
@@ -351,9 +393,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/SKILL.md': typeof SKILLDotmdRoute
   '/bugs.json': typeof BugsDotjsonRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthz': typeof HealthzRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/ui-gallery': typeof UiGalleryRouteWithChildren
@@ -364,10 +409,12 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -381,12 +428,14 @@ export interface FileRoutesByFullPath {
   '/$org/analytics': typeof AppOrgAnalyticsRoute
   '/$org/bugs': typeof AppOrgBugsRoute
   '/$org/health': typeof AppOrgHealthRoute
+  '/$org/inbox': typeof AppOrgInboxRoute
   '/$org/people': typeof AppOrgPeopleRoute
   '/$org/pulls': typeof AppOrgPullsRoute
   '/$org/reviews': typeof AppOrgReviewsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org/': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
@@ -407,9 +456,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/SKILL.md': typeof SKILLDotmdRoute
   '/bugs.json': typeof BugsDotjsonRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthz': typeof HealthzRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/docs/$': typeof DocsSplatRoute
@@ -418,10 +470,12 @@ export interface FileRoutesByTo {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -435,12 +489,14 @@ export interface FileRoutesByTo {
   '/$org/analytics': typeof AppOrgAnalyticsRoute
   '/$org/bugs': typeof AppOrgBugsRoute
   '/$org/health': typeof AppOrgHealthRoute
+  '/$org/inbox': typeof AppOrgInboxRoute
   '/$org/people': typeof AppOrgPeopleRoute
   '/$org/pulls': typeof AppOrgPullsRoute
   '/$org/reviews': typeof AppOrgReviewsRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org': typeof AppOrgIndexRoute
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
@@ -462,9 +518,12 @@ export interface FileRoutesById {
   '/SKILL.md': typeof SKILLDotmdRoute
   '/_app': typeof AppRouteWithChildren
   '/bugs.json': typeof BugsDotjsonRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthz': typeof HealthzRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/onboarding': typeof OnboardingRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/ui-gallery': typeof UiGalleryRouteWithChildren
@@ -475,10 +534,12 @@ export interface FileRoutesById {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -492,12 +553,14 @@ export interface FileRoutesById {
   '/_app/$org/analytics': typeof AppOrgAnalyticsRoute
   '/_app/$org/bugs': typeof AppOrgBugsRoute
   '/_app/$org/health': typeof AppOrgHealthRoute
+  '/_app/$org/inbox': typeof AppOrgInboxRoute
   '/_app/$org/people': typeof AppOrgPeopleRoute
   '/_app/$org/pulls': typeof AppOrgPullsRoute
   '/_app/$org/reviews': typeof AppOrgReviewsRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/_app/$org/': typeof AppOrgIndexRoute
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/_app/$org/settings/ai': typeof AppOrgSettingsAiRoute
@@ -520,9 +583,12 @@ export interface FileRouteTypes {
     | '/'
     | '/SKILL.md'
     | '/bugs.json'
+    | '/forgot-password'
     | '/healthz'
     | '/llms.txt'
     | '/onboarding'
+    | '/register'
+    | '/reset-password'
     | '/setup'
     | '/sign-in'
     | '/ui-gallery'
@@ -533,10 +599,12 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -550,12 +618,14 @@ export interface FileRouteTypes {
     | '/$org/analytics'
     | '/$org/bugs'
     | '/$org/health'
+    | '/$org/inbox'
     | '/$org/people'
     | '/$org/pulls'
     | '/$org/reviews'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/$org/'
     | '/$org/repos/$repoId'
     | '/$org/settings/ai'
@@ -576,9 +646,12 @@ export interface FileRouteTypes {
     | '/'
     | '/SKILL.md'
     | '/bugs.json'
+    | '/forgot-password'
     | '/healthz'
     | '/llms.txt'
     | '/onboarding'
+    | '/register'
+    | '/reset-password'
     | '/setup'
     | '/sign-in'
     | '/docs/$'
@@ -587,10 +660,12 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -604,12 +679,14 @@ export interface FileRouteTypes {
     | '/$org/analytics'
     | '/$org/bugs'
     | '/$org/health'
+    | '/$org/inbox'
     | '/$org/people'
     | '/$org/pulls'
     | '/$org/reviews'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/$org'
     | '/$org/settings/ai'
     | '/$org/settings/connections'
@@ -630,9 +707,12 @@ export interface FileRouteTypes {
     | '/SKILL.md'
     | '/_app'
     | '/bugs.json'
+    | '/forgot-password'
     | '/healthz'
     | '/llms.txt'
     | '/onboarding'
+    | '/register'
+    | '/reset-password'
     | '/setup'
     | '/sign-in'
     | '/ui-gallery'
@@ -643,10 +723,12 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -660,12 +742,14 @@ export interface FileRouteTypes {
     | '/_app/$org/analytics'
     | '/_app/$org/bugs'
     | '/_app/$org/health'
+    | '/_app/$org/inbox'
     | '/_app/$org/people'
     | '/_app/$org/pulls'
     | '/_app/$org/reviews'
     | '/_app/$org/settings'
     | '/_app/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
     | '/_app/$org/settings/ai'
@@ -688,15 +772,19 @@ export interface RootRouteChildren {
   SKILLDotmdRoute: typeof SKILLDotmdRoute
   AppRoute: typeof AppRouteWithChildren
   BugsDotjsonRoute: typeof BugsDotjsonRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   HealthzRoute: typeof HealthzRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   OnboardingRoute: typeof OnboardingRoute
+  RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
   UiGalleryRoute: typeof UiGalleryRouteWithChildren
   DocsSplatRoute: typeof DocsSplatRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  GithubConnectCallbackRoute: typeof GithubConnectCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -729,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BugsDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/healthz': {
       id: '/healthz'
       path: '/healthz'
@@ -748,6 +843,20 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -827,6 +936,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryImpactRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/inbox': {
+      id: '/ui-gallery/inbox'
+      path: '/inbox'
+      fullPath: '/ui-gallery/inbox'
+      preLoaderRoute: typeof UiGalleryInboxRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/map': {
       id: '/ui-gallery/map'
       path: '/map'
@@ -853,6 +969,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/ui-gallery/overview'
       preLoaderRoute: typeof UiGalleryOverviewRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/pr-discussion': {
+      id: '/ui-gallery/pr-discussion'
+      path: '/pr-discussion'
+      fullPath: '/ui-gallery/pr-discussion'
+      preLoaderRoute: typeof UiGalleryPrDiscussionRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo': {
@@ -946,6 +1069,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgHealthRouteImport
       parentRoute: typeof AppOrgRoute
     }
+    '/_app/$org/inbox': {
+      id: '/_app/$org/inbox'
+      path: '/inbox'
+      fullPath: '/$org/inbox'
+      preLoaderRoute: typeof AppOrgInboxRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/_app/$org/people': {
       id: '/_app/$org/people'
       path: '/people'
@@ -986,6 +1116,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/github/connect/callback': {
+      id: '/github/connect/callback'
+      path: '/github/connect/callback'
+      fullPath: '/github/connect/callback'
+      preLoaderRoute: typeof GithubConnectCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/$org/repos/': {
@@ -1136,6 +1273,7 @@ interface AppOrgRouteChildren {
   AppOrgAnalyticsRoute: typeof AppOrgAnalyticsRoute
   AppOrgBugsRoute: typeof AppOrgBugsRoute
   AppOrgHealthRoute: typeof AppOrgHealthRoute
+  AppOrgInboxRoute: typeof AppOrgInboxRoute
   AppOrgPeopleRoute: typeof AppOrgPeopleRoute
   AppOrgPullsRoute: typeof AppOrgPullsRoute
   AppOrgReviewsRoute: typeof AppOrgReviewsRoute
@@ -1150,6 +1288,7 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgAnalyticsRoute: AppOrgAnalyticsRoute,
   AppOrgBugsRoute: AppOrgBugsRoute,
   AppOrgHealthRoute: AppOrgHealthRoute,
+  AppOrgInboxRoute: AppOrgInboxRoute,
   AppOrgPeopleRoute: AppOrgPeopleRoute,
   AppOrgPullsRoute: AppOrgPullsRoute,
   AppOrgReviewsRoute: AppOrgReviewsRoute,
@@ -1178,10 +1317,12 @@ interface UiGalleryRouteChildren {
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
+  UiGalleryInboxRoute: typeof UiGalleryInboxRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
   UiGalleryMcpSettingsRoute: typeof UiGalleryMcpSettingsRoute
   UiGalleryModularityRoute: typeof UiGalleryModularityRoute
   UiGalleryOverviewRoute: typeof UiGalleryOverviewRoute
+  UiGalleryPrDiscussionRoute: typeof UiGalleryPrDiscussionRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
@@ -1199,10 +1340,12 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
+  UiGalleryInboxRoute: UiGalleryInboxRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,
   UiGalleryMcpSettingsRoute: UiGalleryMcpSettingsRoute,
   UiGalleryModularityRoute: UiGalleryModularityRoute,
   UiGalleryOverviewRoute: UiGalleryOverviewRoute,
+  UiGalleryPrDiscussionRoute: UiGalleryPrDiscussionRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
@@ -1224,15 +1367,19 @@ const rootRouteChildren: RootRouteChildren = {
   SKILLDotmdRoute: SKILLDotmdRoute,
   AppRoute: AppRouteWithChildren,
   BugsDotjsonRoute: BugsDotjsonRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   HealthzRoute: HealthzRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   OnboardingRoute: OnboardingRoute,
+  RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
   UiGalleryRoute: UiGalleryRouteWithChildren,
   DocsSplatRoute: DocsSplatRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  GithubConnectCallbackRoute: GithubConnectCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,8 +1,9 @@
 import { useSidebar } from "@gitzmo/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, ChevronsUpDown, Plus } from "lucide-react";
+import { ChevronsUpDown, Plus } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { NotificationsBell } from "#/features/org/notifications-bell";
 import { authClient } from "#/lib/auth-browser";
 import { cn } from "#/lib/utils";
 
@@ -38,7 +39,8 @@ type MenuCoords = { top: number; left: number; minWidth: number };
 export function OrgSwitcher(props: {
   organizations: Org[];
   activeSlug: string;
-  notificationCount?: number;
+  /** Skip live notification fetches (ui-gallery / offline previews). */
+  notificationsPreview?: boolean;
 }) {
   const navigate = useNavigate();
   const { collapsed, mobileOpen } = useSidebar();
@@ -49,7 +51,6 @@ export function OrgSwitcher(props: {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const count = props.notificationCount ?? 0;
 
   // Reposition when the trigger width changes (expanded ↔ icon-collapsed).
   // biome-ignore lint/correctness/useExhaustiveDependencies: compact is the layout signal
@@ -187,18 +188,15 @@ export function OrgSwitcher(props: {
         {menu}
       </div>
 
-      <button
-        type="button"
-        className={cn("org-switcher-bell", compact && "is-compact")}
-        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
-      >
-        <Bell size={16} aria-hidden="true" />
-        {count > 0 ? (
-          <span className="org-switcher-bell-count" aria-hidden="true">
-            {count > 9 ? "9+" : count}
-          </span>
-        ) : null}
-      </button>
+      {active ? (
+        <NotificationsBell
+          orgId={active.id}
+          orgSlug={active.slug}
+          compact={compact}
+          preview={props.notificationsPreview}
+          initialUnreadCount={props.notificationsPreview ? 0 : undefined}
+        />
+      ) : null}
     </div>
   );
 }

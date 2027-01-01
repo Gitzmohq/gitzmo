@@ -44,19 +44,11 @@ function HomePage() {
                 <code>BETTER_AUTH_SECRET</code>, and <code>BETTER_AUTH_URL</code>.
               </p>
             ) : null}
-            {status.configured && !status.githubOAuth ? (
-              <p role="status" className="status-warn">
-                GitHub OAuth is not ready. Set <code>GITHUB_CLIENT_ID</code> and{" "}
-                <code>GITHUB_CLIENT_SECRET</code> for the Gitzmo Bot app.
-              </p>
-            ) : null}
             <div className="landing-hero-actions">
               <SignInActions
                 configured={status.configured}
-                githubOAuth={status.githubOAuth}
-                callbackURL="/onboarding"
-                errorCallbackURL="/sign-in"
-                label="Sign in with GitHub"
+                needsSetup={status.needsSetup}
+                label={status.needsSetup ? "Create owner account" : "Sign in"}
               />
               <a
                 className="sdk-button secondary landing-docs-link"
@@ -145,9 +137,7 @@ pnpm features --features map,impact,city,explain,bug-detection,mcp -y`}</code>
         </p>
         <SignInActions
           configured={status.configured}
-          githubOAuth={status.githubOAuth}
-          callbackURL="/onboarding"
-          errorCallbackURL="/sign-in"
+          needsSetup={status.needsSetup}
           label="Get started"
         />
       </section>
