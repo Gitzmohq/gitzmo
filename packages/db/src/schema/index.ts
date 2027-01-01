@@ -3,6 +3,7 @@ export * from "./analytics";
 export * from "./auth";
 export * from "./bug-detection";
 export * from "./code-index";
+export * from "./discussion";
 export * from "./explain";
 export * from "./github";
 export * from "./overview";

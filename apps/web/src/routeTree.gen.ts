@@ -31,6 +31,7 @@ import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
 import { Route as UiGalleryMcpSettingsRouteImport } from './routes/ui-gallery/mcp-settings'
 import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/modularity'
 import { Route as UiGalleryOverviewRouteImport } from './routes/ui-gallery/overview'
+import { Route as UiGalleryPrDiscussionRouteImport } from './routes/ui-gallery/pr-discussion'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
@@ -162,6 +163,11 @@ const UiGalleryModularityRoute = UiGalleryModularityRouteImport.update({
 const UiGalleryOverviewRoute = UiGalleryOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryPrDiscussionRoute = UiGalleryPrDiscussionRouteImport.update({
+  id: '/pr-discussion',
+  path: '/pr-discussion',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
@@ -444,6 +453,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -488,6 +498,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -534,6 +545,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
@@ -730,6 +742,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/ui-gallery/overview'
       preLoaderRoute: typeof UiGalleryOverviewRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/pr-discussion': {
+      id: '/ui-gallery/pr-discussion'
+      path: '/pr-discussion'
+      fullPath: '/ui-gallery/pr-discussion'
+      preLoaderRoute: typeof UiGalleryPrDiscussionRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo': {
@@ -979,6 +998,7 @@ interface UiGalleryRouteChildren {
   UiGalleryMcpSettingsRoute: typeof UiGalleryMcpSettingsRoute
   UiGalleryModularityRoute: typeof UiGalleryModularityRoute
   UiGalleryOverviewRoute: typeof UiGalleryOverviewRoute
+  UiGalleryPrDiscussionRoute: typeof UiGalleryPrDiscussionRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
@@ -995,6 +1015,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryMcpSettingsRoute: UiGalleryMcpSettingsRoute,
   UiGalleryModularityRoute: UiGalleryModularityRoute,
   UiGalleryOverviewRoute: UiGalleryOverviewRoute,
+  UiGalleryPrDiscussionRoute: UiGalleryPrDiscussionRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
