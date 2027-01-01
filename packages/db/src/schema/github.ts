@@ -1,4 +1,12 @@
-import { boolean, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 
 export const githubInstallation = pgTable(
@@ -92,6 +100,8 @@ export const pullRequest = pgTable(
   (table) => [
     uniqueIndex("pull_request_repo_github_id_uidx").on(table.repoId, table.githubId),
     uniqueIndex("pull_request_repo_number_uidx").on(table.repoId, table.number),
+    index("pull_request_org_state_updated_idx").on(table.orgId, table.state, table.githubUpdatedAt),
+    index("pull_request_org_author_idx").on(table.orgId, table.authorLogin),
   ],
 );
 
