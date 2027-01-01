@@ -35,6 +35,10 @@ function alignClass(align: "left" | "center" | "right" | undefined): string | un
   return undefined;
 }
 
+function columnWidthStyle(width: string | undefined): { width: string } | undefined {
+  return width ? { width } : undefined;
+}
+
 const LOADING_ROW_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
 export function DataTable<TData>({
@@ -72,8 +76,13 @@ export function DataTable<TData>({
                 const canSort = header.column.getCanSort();
                 const sorted = header.column.getIsSorted();
                 const align = header.column.columnDef.meta?.align;
+                const width = header.column.columnDef.meta?.width;
                 return (
-                  <TableHead key={header.id} className={alignClass(align)}>
+                  <TableHead
+                    key={header.id}
+                    className={alignClass(align)}
+                    style={columnWidthStyle(width)}
+                  >
                     {header.isPlaceholder ? null : canSort ? (
                       <button
                         type="button"
@@ -117,6 +126,7 @@ export function DataTable<TData>({
                     <TableCell
                       key={`${rowKey}-${column.id ?? `col-${cellIndex}`}`}
                       className={alignClass(column.meta?.align)}
+                      style={columnWidthStyle(column.meta?.width)}
                     >
                       <span
                         className={cn(
@@ -147,6 +157,7 @@ export function DataTable<TData>({
                           alignClass(cell.column.columnDef.meta?.align),
                           truncate ? "is-truncate" : undefined,
                         )}
+                        style={columnWidthStyle(cell.column.columnDef.meta?.width)}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>

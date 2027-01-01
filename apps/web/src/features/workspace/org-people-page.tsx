@@ -33,23 +33,24 @@ export function OrgPeoplePage(props: OrgPeoplePageProps) {
       {
         accessorKey: "login",
         header: "Person",
+        meta: { width: "34%" },
         cell: ({ row }) => <PersonCell login={row.original.login} />,
       },
       {
         accessorKey: "reviews",
         header: "Review load",
-        meta: { align: "right" },
+        meta: { align: "right", width: "18%" },
       },
       {
         accessorKey: "prsAuthored",
         header: "PRs authored",
-        meta: { align: "right" },
+        meta: { align: "right", width: "18%" },
       },
       {
         id: "turnaround",
         accessorFn: (row) => row.medianTurnaroundSeconds ?? Number.POSITIVE_INFINITY,
         header: "Median turnaround",
-        meta: { align: "right" },
+        meta: { align: "right", width: "30%" },
         cell: ({ row }) => formatTurnaround(row.original.medianTurnaroundSeconds),
       },
     ],

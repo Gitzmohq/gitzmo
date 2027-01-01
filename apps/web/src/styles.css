@@ -2329,8 +2329,6 @@ html[data-theme="dark"] .gz-data-table-footer {
 }
 
 .gz-table-cell.is-truncate {
-  width: 20%;
-  max-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

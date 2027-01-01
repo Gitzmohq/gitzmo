@@ -68,7 +68,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
         id: "title",
         accessorFn: (row) => `#${row.number} ${row.title}`,
         header: "Pull request",
-        meta: { truncate: true },
+        meta: { truncate: true, width: "30%" },
         cell: ({ row }) => {
           const pr = row.original;
           return (
@@ -95,7 +95,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
       {
         accessorKey: "repoFullName",
         header: "Repository",
-        meta: { truncate: true },
+        meta: { truncate: true, width: "18%" },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId"
@@ -110,23 +110,26 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
       {
         accessorKey: "state",
         header: "State",
+        meta: { width: "10%" },
         cell: ({ row }) => <PrStateBadge state={row.original.state} />,
       },
       {
         accessorKey: "authorLogin",
         header: "Author",
+        meta: { width: "16%" },
         cell: ({ row }) => <PersonCell login={row.original.authorLogin} />,
       },
       {
         accessorKey: "checksStatus",
         header: "Checks",
+        meta: { width: "12%" },
         cell: ({ row }) => <ChecksBadge status={row.original.checksStatus} />,
       },
       {
         id: "updated",
         accessorFn: (row) => toDate(row.githubUpdatedAt ?? row.updatedAt)?.getTime() ?? 0,
         header: "Updated",
-        meta: { align: "right" },
+        meta: { align: "right", width: "14%" },
         cell: ({ row }) => (
           <RelativeTime value={row.original.githubUpdatedAt ?? row.original.updatedAt} />
         ),

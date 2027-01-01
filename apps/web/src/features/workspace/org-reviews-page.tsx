@@ -67,12 +67,13 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         id: "when",
         accessorFn: (row) => new Date(row.createdAt).getTime(),
         header: "When",
+        meta: { width: "11%" },
         cell: ({ row }) => <RelativeTime value={row.original.createdAt} />,
       },
       {
         accessorKey: "repoFullName",
         header: "Repository",
-        meta: { truncate: true },
+        meta: { truncate: true, width: "14%" },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId"
@@ -88,7 +89,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         id: "pr",
         accessorFn: (row) => row.pullNumber,
         header: "PR",
-        meta: { align: "right" },
+        meta: { align: "right", width: "6%" },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId/pulls/$pullNumber"
@@ -106,24 +107,26 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       {
         accessorKey: "status",
         header: "Status",
+        meta: { width: "10%" },
         cell: ({ row }) => <ReviewStatusBadge status={row.original.status} />,
       },
       {
         accessorKey: "outcome",
         header: "Outcome",
+        meta: { width: "10%" },
         cell: ({ row }) => <ReviewOutcomeBadge outcome={row.original.outcome} />,
       },
       {
         id: "duration",
         accessorFn: (row) => row.durationMs ?? 0,
         header: "Duration",
-        meta: { align: "right" },
+        meta: { align: "right", width: "9%" },
         cell: ({ row }) => formatDurationMs(row.original.durationMs),
       },
       {
         id: "usage",
         header: "Tokens / cost",
-        meta: { align: "right" },
+        meta: { align: "right", width: "12%" },
         cell: ({ row }) =>
           formatTokenCost({
             promptTokens: row.original.promptTokens,
@@ -134,7 +137,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       {
         id: "detail",
         header: "Notes",
-        meta: { truncate: true },
+        meta: { width: "28%" },
         cell: ({ row }) => {
           const run = row.original;
           if (run.isMissingAiKey) {

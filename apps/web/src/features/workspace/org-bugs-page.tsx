@@ -86,7 +86,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
         id: "title",
         accessorKey: "title",
         header: "Bug",
-        meta: { truncate: true },
+        meta: { truncate: true, width: "30%" },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId/bugs"
@@ -102,7 +102,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "repoFullName",
         header: "Repository",
-        meta: { truncate: true },
+        meta: { truncate: true, width: "18%" },
         cell: ({ row }) => (
           <TruncatedText title={row.original.repoFullName}>
             {row.original.repoFullName}
@@ -112,6 +112,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "severity",
         header: "Severity",
+        meta: { width: "12%" },
         cell: ({ row }) => (
           <Badge variant={severityVariant(row.original.severity)}>{row.original.severity}</Badge>
         ),
@@ -119,6 +120,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "status",
         header: "Status",
+        meta: { width: "14%" },
         cell: ({ row }) => (
           <Badge variant="outline">{row.original.status.replaceAll("_", " ")}</Badge>
         ),
@@ -126,12 +128,13 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "language",
         header: "Lang",
+        meta: { width: "10%" },
       },
       {
         id: "created",
         accessorFn: (row) => new Date(row.createdAt).getTime(),
         header: "Detected",
-        meta: { align: "right" },
+        meta: { align: "right", width: "16%" },
         cell: ({ row }) => <RelativeTime value={row.original.createdAt} />,
       },
     ],
