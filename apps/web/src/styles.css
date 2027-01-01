@@ -2251,7 +2251,9 @@ html[data-theme="dark"] .gz-badge-info {
 }
 
 .gz-table {
-  min-width: 44rem;
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -2326,12 +2328,14 @@ html[data-theme="dark"] .gz-data-table-footer {
   font-variant-numeric: tabular-nums;
 }
 
-.gz-table-cell.is-truncate {
-  max-width: 28rem;
+.gz-table-cell.is-truncate,
+.gz-table-cell.is-truncate > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gz-table-cell:has(.gz-table-note) {
-  max-width: 18rem;
   white-space: normal;
 }
 
@@ -2342,7 +2346,11 @@ html[data-theme="dark"] .gz-data-table-footer {
   overflow: hidden;
   white-space: normal;
   line-height: 1.35;
-  max-width: 18rem;
+  max-width: 100%;
+}
+
+.gz-table-note .text-button {
+  white-space: nowrap;
 }
 
 .gz-table-footer {
@@ -2498,7 +2506,7 @@ html[data-theme="dark"] .gz-data-table-footer {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  max-width: 28rem;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -2530,6 +2538,7 @@ html[data-theme="dark"] .gz-data-table-footer {
 @media (max-width: 720px) {
   .gz-table {
     min-width: 36rem;
+    table-layout: auto;
   }
 
   .gz-table-head,

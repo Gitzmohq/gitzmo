@@ -67,11 +67,14 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         id: "when",
         accessorFn: (row) => new Date(row.createdAt).getTime(),
         header: "When",
+        size: 110,
         cell: ({ row }) => <RelativeTime value={row.original.createdAt} />,
       },
       {
         accessorKey: "repoFullName",
         header: "Repository",
+        meta: { truncate: true },
+        size: 160,
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId"
@@ -88,6 +91,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         accessorFn: (row) => row.pullNumber,
         header: "PR",
         meta: { align: "right" },
+        size: 64,
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId/pulls/$pullNumber"
@@ -105,11 +109,13 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       {
         accessorKey: "status",
         header: "Status",
+        size: 110,
         cell: ({ row }) => <ReviewStatusBadge status={row.original.status} />,
       },
       {
         accessorKey: "outcome",
         header: "Outcome",
+        size: 100,
         cell: ({ row }) => <ReviewOutcomeBadge outcome={row.original.outcome} />,
       },
       {
@@ -117,12 +123,14 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         accessorFn: (row) => row.durationMs ?? 0,
         header: "Duration",
         meta: { align: "right" },
+        size: 88,
         cell: ({ row }) => formatDurationMs(row.original.durationMs),
       },
       {
         id: "usage",
         header: "Tokens / cost",
         meta: { align: "right" },
+        size: 120,
         cell: ({ row }) =>
           formatTokenCost({
             promptTokens: row.original.promptTokens,
@@ -133,12 +141,12 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       {
         id: "detail",
         header: "Notes",
-        meta: { align: "left" },
+        size: 220,
         cell: ({ row }) => {
           const run = row.original;
           if (run.isMissingAiKey) {
             return (
-              <span className="gz-table-note status-warn">
+              <span className="gz-table-note status-warn" title="Missing AI key">
                 Missing AI key.{" "}
                 <Link
                   to="/$org/settings/ai"
@@ -161,7 +169,6 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
             <span className="gz-table-note muted tiny">{run.trigger.replaceAll("_", " ")}</span>
           );
         },
-        size: 280,
       },
     ],
     [props.orgSlug],
