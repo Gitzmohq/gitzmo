@@ -55,7 +55,8 @@ export function ConnectionsPanel(props: {
           <div>
             <h2>GitHub App installations</h2>
             <p className="muted tiny">
-              Connect the Gitzmo Bot app to one or more GitHub accounts. Multiple installations per
+              Connect the Gitzmo Bot app to one or more GitHub accounts. GitHub authorization is
+              used only to confirm you can administer the installation. Multiple installations per
               organization are supported.
             </p>
           </div>

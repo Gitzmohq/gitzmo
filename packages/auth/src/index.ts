@@ -62,3 +62,10 @@ export {
   createAuth,
   sessionIfAllowlisted,
 } from "./server";
+export {
+  canSignUpEmail,
+  hasPendingInvitation,
+  isFirstUserSetup,
+  normalizeEmail,
+  SIGNUP_CLOSED_MESSAGE,
+} from "./signup-gate";
