@@ -48,7 +48,10 @@ API_URL=https://api.gitzmo.dev
 APP_DOMAIN=app.gitzmo.dev
 API_DOMAIN=api.gitzmo.dev
 
-# Email/password sign-in (Better Auth). GitHub App below is for repo access only.
+# Email/password sign-in (Better Auth). GitHub App below is for repo access.
+# Client id/secret are required for Connect GitHub ownership checks, not for login.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
 GITHUB_APP_ID=
 GITHUB_APP_SLUG=gitzmo-bot
 GITHUB_APP_PRIVATE_KEY=      # PEM; \n escapes OK
@@ -69,6 +72,8 @@ Update the GitHub App (repo access / webhooks; user login is email/password):
 
 - Webhook URL: `https://api.gitzmo.dev/webhooks/github`
 - Setup URL: `https://app.gitzmo.dev/setup`
+- Callback URL: `https://app.gitzmo.dev/github/connect/callback`
+- Enable Request user authorization (OAuth) during installation
 
 ## 4. Build and start
 

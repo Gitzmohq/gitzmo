@@ -43,6 +43,7 @@ import { Route as AppOrgAnalyticsRouteImport } from './routes/_app/$org/analytic
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as GithubConnectCallbackRouteImport } from './routes/github/connect/callback'
 import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
 import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/settings/ai'
@@ -227,6 +228,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GithubConnectCallbackRoute = GithubConnectCallbackRouteImport.update({
+  id: '/github/connect/callback',
+  path: '/github/connect/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppOrgReposIndexRoute = AppOrgReposIndexRouteImport.update({
   id: '/repos/',
   path: '/repos/',
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org/': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
@@ -382,6 +389,7 @@ export interface FileRoutesByTo {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org': typeof AppOrgIndexRoute
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/_app/$org/': typeof AppOrgIndexRoute
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/_app/$org/settings/ai': typeof AppOrgSettingsAiRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/$org/'
     | '/$org/repos/$repoId'
     | '/$org/settings/ai'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/$org'
     | '/$org/settings/ai'
     | '/$org/settings/connections'
@@ -579,6 +590,7 @@ export interface FileRouteTypes {
     | '/_app/$org/settings'
     | '/_app/$org/timeline'
     | '/api/auth/$'
+    | '/github/connect/callback'
     | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
     | '/_app/$org/settings/ai'
@@ -613,6 +625,7 @@ export interface RootRouteChildren {
   DocsSplatRoute: typeof DocsSplatRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  GithubConnectCallbackRoute: typeof GithubConnectCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -855,6 +868,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/github/connect/callback': {
+      id: '/github/connect/callback'
+      path: '/github/connect/callback'
+      fullPath: '/github/connect/callback'
+      preLoaderRoute: typeof GithubConnectCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/$org/repos/': {
       id: '/_app/$org/repos/'
       path: '/repos'
@@ -1083,6 +1103,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsSplatRoute: DocsSplatRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  GithubConnectCallbackRoute: GithubConnectCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

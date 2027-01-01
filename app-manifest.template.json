@@ -5,7 +5,8 @@
     "url": "http://localhost:8787/webhooks/github"
   },
   "redirect_url": "http://localhost:3000/setup",
-  "callback_urls": ["http://localhost:3000/setup"],
+  "callback_urls": ["http://localhost:3000/github/connect/callback"],
+  "request_oauth_on_install": true,
   "setup_url": "http://localhost:3000/setup",
   "public": false,
   "default_permissions": {

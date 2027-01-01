@@ -89,7 +89,7 @@ Migrations run as the DB owner. Request paths use `withOrgRls()` which `SET LOCA
 1. Org **admin/owner** opens **Connections** and clicks **Connect GitHub**.
 2. Browser goes to `https://github.com/apps/gitzmo-bot/installations/new?state=…` with a signed, expiring state bound to the Gitzmo org + user.
 3. GitHub redirects to `/setup` with `installation_id` + `state`.
-4. Gitzmo verifies the signed state for the signed-in user/org, loads the installation via the GitHub App, and links installation ↔ org (multiple installations per org allowed).
+4. Gitzmo verifies the signed state, obtains a short-lived GitHub App user-to-server token, confirms the signed-in admin can administer that installation, then links installation ↔ org (multiple installations per org allowed). If ownership cannot be verified, connect fails closed.
 5. Repos are imported and queued for backfill; webhooks keep PRs/commits/checks in sync.
 
 ## Milestone 3: BYOK AI PR reviews

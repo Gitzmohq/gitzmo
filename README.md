@@ -62,7 +62,8 @@ scripts/install.sh  One-command self-host stub
 ```bash
 cp .env.example .env
 # Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars),
-# GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, and GITZMO_KEK
+# GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, GITZMO_KEK,
+# and GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET for Connect GitHub
 pnpm install
 pnpm features --all -y   # or: pnpm gitzmo setup
 pnpm db:migrate

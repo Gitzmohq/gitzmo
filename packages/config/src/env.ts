@@ -55,7 +55,7 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-/** Auth host requires DB + secret + public URL. Email/password sign-in does not need GitHub OAuth. */
+/** Auth host requires DB + secret + public URL. GitHub OAuth is not used for sign-in. */
 export const authBootSchema = envSchema
   .pick({
     NODE_ENV: true,
