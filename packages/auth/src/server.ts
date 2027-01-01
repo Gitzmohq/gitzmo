@@ -1,7 +1,7 @@
 import type { Database } from "@gitzmo/db";
 import * as schema from "@gitzmo/db/schema";
 import { member as memberTable, user as userTable } from "@gitzmo/db/schema";
-import { type EmailSender, sendInvitationEmail } from "@gitzmo/email";
+import { type EmailSender, sendInvitationEmail, sendPasswordResetEmail } from "@gitzmo/email";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
@@ -12,18 +12,19 @@ import { ac, roles } from "./access";
 import {
   BETA_PRIVATE_MESSAGE,
   type BetaAllowlist,
-  betaRejectionResult,
   isAllowlistActive,
   isIdentityAllowed,
   parseBetaAllowlist,
 } from "./beta-access";
 import { assertNotLastOwner, countOwners, memberHasOwnerRole } from "./owners";
+import { canSignUpEmail, normalizeEmail, SIGNUP_CLOSED_MESSAGE } from "./signup-gate";
 
 export type CreateAuthOptions = {
   db: Database;
   secret: string;
   baseURL: string;
   email: EmailSender;
+  /** @deprecated GitHub OAuth login removed; identity is email/password. */
   github?: {
     clientId: string;
     clientSecret: string;
@@ -65,31 +66,6 @@ function identityFromUser(user: {
   };
 }
 
-function identityFromOAuth(data: {
-  user: { email?: string | null; emailVerified?: boolean | null; githubLogin?: unknown };
-  source: { oauth?: { profile?: Record<string, unknown> } };
-}) {
-  const profileLogin = readGithubLogin(data.source.oauth?.profile?.login);
-  const mappedLogin = readGithubLogin(data.user.githubLogin);
-  return {
-    email: data.user.email,
-    emailVerified: data.user.emailVerified,
-    githubLogin: profileLogin ?? mappedLogin,
-  };
-}
-
-async function persistGithubLogin(
-  db: Database,
-  userId: string | undefined,
-  githubLogin: string | undefined,
-) {
-  if (!userId || !githubLogin) return;
-  await db
-    .update(userTable)
-    .set({ githubLogin, updatedAt: new Date() })
-    .where(eq(userTable.id, userId));
-}
-
 async function loadUserForAllowlist(db: Database, userId: string) {
   const [row] = await db.select().from(userTable).where(eq(userTable.id, userId)).limit(1);
   return row ?? null;
@@ -102,9 +78,27 @@ function throwPrivateBeta() {
   });
 }
 
+function throwSignupClosed() {
+  throw new APIError("FORBIDDEN", {
+    message: SIGNUP_CLOSED_MESSAGE,
+    code: "signup_closed",
+  });
+}
+
+const PUBLIC_AUTH_PATHS = new Set([
+  "/ok",
+  "/error",
+  "/sign-in/email",
+  "/sign-up/email",
+  "/request-password-reset",
+  "/reset-password",
+  "/get-session",
+  "/sign-out",
+]);
+
 /**
  * Better Auth instance for the TanStack Start host.
- * GitHub OAuth is optional until GITHUB_CLIENT_SECRET is set.
+ * Identity is email/password. GitHub App installation remains separate for repo access.
  */
 export function createAuth(options: CreateAuthOptions) {
   const enableTanstackCookies = options.enableTanstackCookies ?? true;
@@ -136,9 +130,28 @@ export function createAuth(options: CreateAuthOptions) {
       // Memory until a dedicated rateLimit table + shared store land.
       storage: options.rateLimitStorage ?? "memory",
       customRules: {
-        "/sign-in/social": { window: 60, max: 20 },
+        "/sign-in/email": { window: 60, max: 10 },
+        "/sign-up/email": { window: 60, max: 10 },
+        "/request-password-reset": { window: 60, max: 5 },
+        "/reset-password": { window: 60, max: 10 },
         "/organization/invite-member": { window: 60, max: 30 },
         "/organization/accept-invitation": { window: 60, max: 30 },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      autoSignIn: true,
+      requireEmailVerification: false,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        // Fire-and-forget timing: Better Auth also backgrounds this when possible.
+        void sendPasswordResetEmail(options.email, {
+          email: user.email,
+          name: user.name,
+          resetLink: url,
+        });
       },
     },
     user: {
@@ -146,26 +159,20 @@ export function createAuth(options: CreateAuthOptions) {
         githubLogin: {
           type: "string",
           required: false,
-          // mapProfileToUser must be allowed to supply this on OAuth create.
-          input: true,
+          // Historical OAuth field; never accept from client update payloads.
+          input: false,
           returned: true,
         },
-      },
-      validateUserInfo: async ({ user, source }) => {
-        const identity = identityFromOAuth({ user, source });
-        if (allowlistEnabled && !isIdentityAllowed(identity, allowlist)) {
-          return betaRejectionResult();
-        }
-        // Keep login fresh for session allowlist checks after sign-in.
-        if (typeof user.id === "string") {
-          await persistGithubLogin(options.db, user.id, identity.githubLogin);
-        }
       },
     },
     databaseHooks: {
       user: {
         create: {
           before: async (user) => {
+            const email = typeof user.email === "string" ? user.email : "";
+            if (!(await canSignUpEmail(options.db, email))) {
+              throwSignupClosed();
+            }
             if (
               allowlistEnabled &&
               !isIdentityAllowed(
@@ -177,7 +184,12 @@ export function createAuth(options: CreateAuthOptions) {
             ) {
               throwPrivateBeta();
             }
-            return { data: user };
+            return {
+              data: {
+                ...user,
+                email: normalizeEmail(email) || user.email,
+              },
+            };
           },
         },
       },
@@ -196,7 +208,7 @@ export function createAuth(options: CreateAuthOptions) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        // githubLogin is OAuth-owned; never accept it from client update payloads.
+        // githubLogin is legacy OAuth-owned; never accept it from client update payloads.
         if (
           ctx.path === "/update-user" &&
           ctx.body &&
@@ -206,15 +218,20 @@ export function createAuth(options: CreateAuthOptions) {
           delete (ctx.body as { githubLogin?: unknown }).githubLogin;
         }
 
+        if (ctx.path === "/sign-up/email") {
+          const body = ctx.body as { email?: unknown } | undefined;
+          const email = typeof body?.email === "string" ? body.email : "";
+          if (!(await canSignUpEmail(options.db, email))) {
+            throwSignupClosed();
+          }
+        }
+
         if (!allowlistEnabled) return;
         // Public auth endpoints that must stay reachable without a session.
         if (
-          ctx.path === "/ok" ||
-          ctx.path === "/error" ||
-          ctx.path === "/sign-in/social" ||
+          PUBLIC_AUTH_PATHS.has(ctx.path) ||
           ctx.path.startsWith("/callback/") ||
-          ctx.path === "/get-session" ||
-          ctx.path === "/sign-out"
+          ctx.path.startsWith("/reset-password/")
         ) {
           return;
         }
@@ -271,19 +288,6 @@ export function createAuth(options: CreateAuthOptions) {
         }
       }),
     },
-    socialProviders: options.github
-      ? {
-          github: {
-            clientId: options.github.clientId,
-            clientSecret: options.github.clientSecret,
-            // Identity only — repo access comes from the GitHub App installation later.
-            scope: ["read:user", "user:email"],
-            mapProfileToUser: (profile) => ({
-              githubLogin: profile.login,
-            }),
-          },
-        }
-      : undefined,
     onAPIError: {
       errorURL: `${options.baseURL}/sign-in`,
     },

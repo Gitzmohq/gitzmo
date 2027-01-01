@@ -2,7 +2,7 @@ import { isBetaNoticeEnabled } from "@gitzmo/auth";
 import { parseEnv } from "@gitzmo/config";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { getAuth, isAuthConfigured, isGitHubOAuthConfigured } from "./auth.server";
+import { getAuth, isAuthConfigured, needsFirstUserSetup } from "./auth.server";
 
 export const getSession = createServerFn({ method: "GET" }).handler(async () => {
   if (!isAuthConfigured()) return null;
@@ -12,9 +12,10 @@ export const getSession = createServerFn({ method: "GET" }).handler(async () => 
 
 export const getAuthStatus = createServerFn({ method: "GET" }).handler(async () => {
   const env = parseEnv(process.env);
+  const configured = isAuthConfigured();
   return {
-    configured: isAuthConfigured(),
-    githubOAuth: isGitHubOAuthConfigured(),
+    configured,
+    needsSetup: configured ? await needsFirstUserSetup() : false,
     betaNotice: isBetaNoticeEnabled(env.BETA_NOTICE_ENABLED),
   };
 });

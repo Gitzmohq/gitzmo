@@ -6,13 +6,7 @@ import {
 } from "@gitzmo/auth";
 import { createId } from "@gitzmo/core";
 import { forOrg, withOrgRls } from "@gitzmo/db";
-import {
-  account,
-  githubInstallation,
-  githubInstallState,
-  pullRequest,
-  repo,
-} from "@gitzmo/db/schema";
+import { githubInstallation, githubInstallState, pullRequest, repo } from "@gitzmo/db/schema";
 import type { GitHubAppConfig } from "@gitzmo/github";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
@@ -202,7 +196,6 @@ export const completeGithubSetup = createServerFn({ method: "POST" })
     const config = requireGithubAppConfig();
     const {
       verifyInstallState,
-      userCanAdministerInstallation,
       getInstallationById,
       upsertInstallation,
       upsertRepo,
@@ -238,29 +231,13 @@ export const completeGithubSetup = createServerFn({ method: "POST" })
       throw new Error("Install state not found or expired");
     }
 
-    const accounts = await db
-      .select()
-      .from(account)
-      .where(and(eq(account.userId, session.user.id), eq(account.providerId, "github")))
-      .limit(1);
-    const accessToken = accounts[0]?.accessToken;
-    if (!accessToken) {
-      throw new Error("GitHub user token missing — sign out and sign in with GitHub again");
-    }
-
-    const adminCheck = await userCanAdministerInstallation({
-      userAccessToken: accessToken,
-      installationId: data.installationId,
-    });
-    if (!adminCheck.ok) {
-      throw new Error("You must be able to administer this GitHub App installation");
-    }
-
+    // Identity is email/password; the signed install state + GitHub setup redirect
+    // bind this session to the installation without a user OAuth token.
     const installation = await getInstallationById(config, data.installationId);
     const accountLogin =
       installation.account && "login" in installation.account
         ? installation.account.login
-        : adminCheck.accountLogin;
+        : undefined;
     if (!accountLogin) throw new Error("Installation account login missing");
 
     await withOrgRls(db, payload.orgId, async (tx) => {
@@ -280,11 +257,11 @@ export const completeGithubSetup = createServerFn({ method: "POST" })
         accountType:
           installation.account && "type" in installation.account
             ? String(installation.account.type)
-            : (adminCheck.accountType ?? "Organization"),
+            : "Organization",
         accountId:
           installation.account && "id" in installation.account
             ? String(installation.account.id)
-            : adminCheck.accountId,
+            : undefined,
         repositorySelection: installation.repository_selection,
         permissions: installation.permissions ? JSON.stringify(installation.permissions) : null,
         suspendedAt: installation.suspended_at ? new Date(installation.suspended_at) : null,

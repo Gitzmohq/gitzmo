@@ -41,7 +41,7 @@ More screenshots and setup detail: [docs/features.md](./docs/features.md).
 - **API:** Hono (webhooks, MCP, REST)
 - **Worker:** DB-backed job consumers (webhook ingest, repo sync, indexing, reviews)
 - **Data:** Postgres + Drizzle (+ FORCE RLS / `gitzmo_app`)
-- **Auth:** Better Auth + organization plugin + `createAccessControl`
+- **Auth:** Better Auth email/password + organization plugin + `createAccessControl`
 - **AI:** Vercel AI SDK (BYOK; multi-provider)
 
 ## Monorepo
@@ -61,7 +61,7 @@ scripts/install.sh  One-command self-host stub
 
 ```bash
 cp .env.example .env
-# Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars), GITHUB_CLIENT_SECRET,
+# Set DATABASE_URL, BETTER_AUTH_SECRET (32+ chars),
 # GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, and GITZMO_KEK
 pnpm install
 pnpm features --all -y   # or: pnpm gitzmo setup
@@ -69,7 +69,7 @@ pnpm db:migrate
 pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000), sign in with GitHub, create an org, then **Connections → Connect GitHub**.
+Open [http://localhost:3000](http://localhost:3000). On first run, create the owner account with email and password, create an org, then **Connections → Connect GitHub**.
 
 ```bash
 pnpm dev:api      # webhooks on :8787  → POST /webhooks/github ; MCP → /mcp
