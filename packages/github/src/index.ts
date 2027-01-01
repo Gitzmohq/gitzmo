@@ -11,6 +11,20 @@ export {
   userCanAdministerInstallation,
 } from "./app";
 export { githubAppBotLogin, githubAppMention, githubAppSlug } from "./bot";
+export {
+  clearGithubConnectCookie,
+  GITHUB_CONNECT_COOKIE,
+  type GithubConnectCookiePayload,
+  readCookieValue,
+  sealGithubConnectCookie,
+  serializeGithubConnectCookie,
+  unsealGithubConnectCookie,
+} from "./connect-cookie";
+export {
+  assertUserCanAdministerInstallation,
+  GITHUB_CONNECT_ADMIN_REQUIRED,
+  GITHUB_CONNECT_AUTH_REQUIRED,
+} from "./connect-ownership";
 export { fetchPullRequestDiff, type PullFileDiff } from "./diff";
 export {
   GITHUB_WEBHOOK_EVENTS,
@@ -64,3 +78,9 @@ export {
   upsertRepo,
   upsertWorkflowRun,
 } from "./upserts";
+export {
+  exchangeGitHubUserCode,
+  githubAppUserAuthorizeUrl,
+  githubConnectCallbackPath,
+  githubConnectRedirectUri,
+} from "./user-oauth";

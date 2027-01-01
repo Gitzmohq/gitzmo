@@ -57,19 +57,18 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 
 ### `web`
 
-| Variable                                                       | Required           | Notes                                                                              |
-| -------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                                                          |
-| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com`                                  |
-| `GITHUB_CLIENT_ID`                                             | yes (for sign-in)  | GitHub App OAuth client id                                                         |
-| `GITHUB_CLIENT_SECRET`                                         | yes (for sign-in)  | OAuth client secret                                                                |
-| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow                                                                  |
-| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites            | `console` or `resend`                                                              |
-| `API_URL`                                                      | no                 | Public API origin (docs/ops)                                                       |
-| `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.        |
-| `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access. |
-| `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI             |
-| `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)    |
+| Variable                                                       | Required           | Notes                                                                               |
+| -------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                                                           |
+| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com`                                   |
+| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow (repo access; not used for user login)                            |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                    | for Connect GitHub | App OAuth client. Used only to verify the installer can administer the installation |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites + resets   | `console` or `resend` (password reset emails)                                       |
+| `API_URL`                                                      | no                 | Public API origin (docs/ops)                                                        |
+| `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.         |
+| `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access.  |
+| `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI              |
+| `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)     |
 
 ### `api`
 
@@ -116,26 +115,28 @@ MCP: when the `mcp` feature is enabled, Streamable HTTP tools are served at `htt
 
 Configure the GitHub App (or your fork’s app) with:
 
-| Setting                            | Value                                         |
-| ---------------------------------- | --------------------------------------------- |
-| Webhook URL                        | `https://<api-host>/webhooks/github`          |
-| Setup URL                          | `https://<web-host>/setup`                    |
-| Callback URL (Better Auth / OAuth) | `https://<web-host>/api/auth/callback/github` |
+| Setting      | Value                                        |
+| ------------ | -------------------------------------------- |
+| Webhook URL  | `https://<api-host>/webhooks/github`         |
+| Setup URL    | `https://<web-host>/setup`                   |
+| Callback URL | `https://<web-host>/github/connect/callback` |
+
+Enable **Request user authorization (OAuth) during installation**. Connect GitHub uses that GitHub App user token only to confirm the signed-in admin can administer the installation. It does not sign the user into Gitzmo.
 
 Subscribe to: `repository`, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `push`, `check_run`, `check_suite`, `workflow_run`. (`installation` / `installation_repositories` are delivered automatically: omit them from the manifest.)
 
 **Repository permissions (AI reviews):** `checks` → **Read and write**, `issues` → **Read and write**, `pull_requests` → **Read and write**. Existing apps created before Milestone 3 must bump `checks` and `issues` to write in the GitHub App settings (see [docs/README.md](./README.md) Milestone 3).
 
-**Account permissions:** Email addresses → **Read-only** (`emails: read` in the manifest). Better Auth needs a public email from GitHub OAuth; without this permission, sign-in fails.
+**Sign-in:** Gitzmo uses email and password (Better Auth). The first account on a fresh instance is the owner. Later users register only with a pending organization invitation, or an existing user can set a password via Forgot password (including accounts that previously used GitHub OAuth).
 
-Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/api/auth/callback/github`.
+Local defaults without TLS: webhook `http://localhost:8787/webhooks/github`, setup `http://localhost:3000/setup`, callback `http://localhost:3000/github/connect/callback`.
 
 ### Private beta allowlist (optional)
 
 Self-hosted instances stay **fully open** unless you set an allowlist. When either `BETA_ALLOWED_GITHUB_LOGINS` or `BETA_ALLOWED_EMAILS` is non-empty:
 
 - Sign-in / sign-up succeed only for allowlisted GitHub logins (case-insensitive) or **verified** emails.
-- Non-allowlisted OAuth attempts never create a user record; the sign-in page shows “Gitzmo is in private beta”.
+- Non-allowlisted sign-in / sign-up attempts never create a user record; the sign-in page shows “Gitzmo is in private beta”.
 - Existing sessions for non-allowlisted users are rejected on authenticated routes.
 - Organization invitations cannot bypass the gate (invite create/accept are checked server-side).
 
