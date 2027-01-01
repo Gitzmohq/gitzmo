@@ -55,7 +55,11 @@ export function AppSidebar(props: {
     <Sidebar id="app-sidebar" aria-label="Workspace" variant="inset" collapsible="icon">
       <SidebarHeader>
         <div className="gz-sidebar-header-row">
-          <OrgSwitcher organizations={props.organizations} activeSlug={props.activeSlug} />
+          <OrgSwitcher
+            organizations={props.organizations}
+            activeSlug={props.activeSlug}
+            notificationsPreview={isGallery}
+          />
           <button
             type="button"
             className="gz-icon-button gz-mobile-only gz-sidebar-close"

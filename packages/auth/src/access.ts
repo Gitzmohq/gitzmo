@@ -14,6 +14,7 @@ export const statement = {
   ...defaultStatements,
   repo: ["view", "configure"],
   review: ["view", "trigger", "configure"],
+  discussion: ["view", "comment"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
   analytics: ["view", "export", "backfill"],
@@ -30,6 +31,7 @@ export const viewer = ac.newRole({
   ...memberAc.statements,
   repo: ["view"],
   review: ["view"],
+  discussion: ["view", "comment"],
   changelog: ["view"],
   ci: ["view"],
   analytics: ["view"],
@@ -41,6 +43,7 @@ export const member = ac.newRole({
   ...memberAc.statements,
   repo: ["view"],
   review: ["view"],
+  discussion: ["view", "comment"],
   changelog: ["view"],
   ci: ["view", "explain"],
   analytics: ["view", "export"],
@@ -54,6 +57,7 @@ export const reviewer = ac.newRole({
   invitation: ["create"],
   repo: ["view"],
   review: ["view", "trigger"],
+  discussion: ["view", "comment"],
   changelog: ["view", "generate", "edit"],
   ci: ["view", "explain"],
   analytics: ["view", "export"],
@@ -66,6 +70,7 @@ export const admin = ac.newRole({
   ...adminAc.statements,
   repo: ["view", "configure"],
   review: ["view", "trigger", "configure"],
+  discussion: ["view", "comment"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
   analytics: ["view", "export", "backfill"],
@@ -80,6 +85,7 @@ export const owner = ac.newRole({
   ...ownerAc.statements,
   repo: ["view", "configure"],
   review: ["view", "trigger", "configure"],
+  discussion: ["view", "comment"],
   changelog: ["view", "generate", "publish", "edit"],
   ci: ["view", "explain"],
   analytics: ["view", "export", "backfill"],
@@ -103,6 +109,7 @@ export type AppRole = keyof typeof roles;
 export type AuthAction =
   | { resource: "repo"; action: "view" | "configure" }
   | { resource: "review"; action: "view" | "trigger" | "configure" }
+  | { resource: "discussion"; action: "view" | "comment" }
   | { resource: "changelog"; action: "view" | "generate" | "publish" | "edit" }
   | { resource: "ci"; action: "view" | "explain" }
   | { resource: "analytics"; action: "view" | "export" | "backfill" }

@@ -30,16 +30,19 @@ import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
+import { Route as UiGalleryInboxRouteImport } from './routes/ui-gallery/inbox'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
 import { Route as UiGalleryMcpSettingsRouteImport } from './routes/ui-gallery/mcp-settings'
 import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/modularity'
 import { Route as UiGalleryOverviewRouteImport } from './routes/ui-gallery/overview'
+import { Route as UiGalleryPrDiscussionRouteImport } from './routes/ui-gallery/pr-discussion'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/$org/index'
 import { Route as AppOrgAnalyticsRouteImport } from './routes/_app/$org/analytics'
+import { Route as AppOrgInboxRouteImport } from './routes/_app/$org/inbox'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -163,6 +166,11 @@ const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
   path: '/impact',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryInboxRoute = UiGalleryInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryMapRoute = UiGalleryMapRouteImport.update({
   id: '/map',
   path: '/map',
@@ -181,6 +189,11 @@ const UiGalleryModularityRoute = UiGalleryModularityRouteImport.update({
 const UiGalleryOverviewRoute = UiGalleryOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryPrDiscussionRoute = UiGalleryPrDiscussionRouteImport.update({
+  id: '/pr-discussion',
+  path: '/pr-discussion',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
@@ -211,6 +224,11 @@ const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
 const AppOrgAnalyticsRoute = AppOrgAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgInboxRoute = AppOrgInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AppOrgRoute,
 } as any)
 const AppOrgSettingsRoute = AppOrgSettingsRouteImport.update({
@@ -328,16 +346,19 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/$org/inbox': typeof AppOrgInboxRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -376,16 +397,19 @@ export interface FileRoutesByTo {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery': typeof UiGalleryIndexRoute
   '/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/$org/inbox': typeof AppOrgInboxRoute
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -427,16 +451,19 @@ export interface FileRoutesById {
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
+  '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
   '/ui-gallery/mcp-settings': typeof UiGalleryMcpSettingsRoute
   '/ui-gallery/modularity': typeof UiGalleryModularityRoute
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
+  '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
   '/ui-gallery/': typeof UiGalleryIndexRoute
   '/_app/$org/analytics': typeof AppOrgAnalyticsRoute
+  '/_app/$org/inbox': typeof AppOrgInboxRoute
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -479,16 +506,19 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
     | '/$org/analytics'
+    | '/$org/inbox'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
@@ -527,16 +557,19 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery'
     | '/$org/analytics'
+    | '/$org/inbox'
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
@@ -577,16 +610,19 @@ export interface FileRouteTypes {
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
     | '/ui-gallery/impact'
+    | '/ui-gallery/inbox'
     | '/ui-gallery/map'
     | '/ui-gallery/mcp-settings'
     | '/ui-gallery/modularity'
     | '/ui-gallery/overview'
+    | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
     | '/ui-gallery/'
     | '/_app/$org/analytics'
+    | '/_app/$org/inbox'
     | '/_app/$org/settings'
     | '/_app/$org/timeline'
     | '/api/auth/$'
@@ -777,6 +813,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryImpactRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/inbox': {
+      id: '/ui-gallery/inbox'
+      path: '/inbox'
+      fullPath: '/ui-gallery/inbox'
+      preLoaderRoute: typeof UiGalleryInboxRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/map': {
       id: '/ui-gallery/map'
       path: '/map'
@@ -803,6 +846,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/ui-gallery/overview'
       preLoaderRoute: typeof UiGalleryOverviewRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/pr-discussion': {
+      id: '/ui-gallery/pr-discussion'
+      path: '/pr-discussion'
+      fullPath: '/ui-gallery/pr-discussion'
+      preLoaderRoute: typeof UiGalleryPrDiscussionRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo': {
@@ -845,6 +895,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/$org/analytics'
       preLoaderRoute: typeof AppOrgAnalyticsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/$org/inbox': {
+      id: '/_app/$org/inbox'
+      path: '/inbox'
+      fullPath: '/$org/inbox'
+      preLoaderRoute: typeof AppOrgInboxRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/_app/$org/settings': {
@@ -1021,6 +1078,7 @@ const AppOrgReposRepoIdRouteWithChildren =
 
 interface AppOrgRouteChildren {
   AppOrgAnalyticsRoute: typeof AppOrgAnalyticsRoute
+  AppOrgInboxRoute: typeof AppOrgInboxRoute
   AppOrgSettingsRoute: typeof AppOrgSettingsRouteWithChildren
   AppOrgTimelineRoute: typeof AppOrgTimelineRoute
   AppOrgIndexRoute: typeof AppOrgIndexRoute
@@ -1030,6 +1088,7 @@ interface AppOrgRouteChildren {
 
 const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgAnalyticsRoute: AppOrgAnalyticsRoute,
+  AppOrgInboxRoute: AppOrgInboxRoute,
   AppOrgSettingsRoute: AppOrgSettingsRouteWithChildren,
   AppOrgTimelineRoute: AppOrgTimelineRoute,
   AppOrgIndexRoute: AppOrgIndexRoute,
@@ -1055,10 +1114,12 @@ interface UiGalleryRouteChildren {
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
+  UiGalleryInboxRoute: typeof UiGalleryInboxRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
   UiGalleryMcpSettingsRoute: typeof UiGalleryMcpSettingsRoute
   UiGalleryModularityRoute: typeof UiGalleryModularityRoute
   UiGalleryOverviewRoute: typeof UiGalleryOverviewRoute
+  UiGalleryPrDiscussionRoute: typeof UiGalleryPrDiscussionRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
@@ -1071,10 +1132,12 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
+  UiGalleryInboxRoute: UiGalleryInboxRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,
   UiGalleryMcpSettingsRoute: UiGalleryMcpSettingsRoute,
   UiGalleryModularityRoute: UiGalleryModularityRoute,
   UiGalleryOverviewRoute: UiGalleryOverviewRoute,
+  UiGalleryPrDiscussionRoute: UiGalleryPrDiscussionRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,

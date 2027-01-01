@@ -99,6 +99,24 @@ export function canViewReview(role: string) {
   return authorize(principal, { resource: "review", action: "view" });
 }
 
+export function canViewDiscussion(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "discussion", action: "view" });
+}
+
+export function canCommentDiscussion(role: string) {
+  const principal = principalFromMembership({
+    userId: "check",
+    orgId: "check",
+    role,
+  });
+  return authorize(principal, { resource: "discussion", action: "comment" });
+}
+
 export function canViewAnalytics(role: string) {
   const principal = principalFromMembership({
     userId: "check",
