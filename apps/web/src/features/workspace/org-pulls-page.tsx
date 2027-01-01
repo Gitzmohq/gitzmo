@@ -1,14 +1,16 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { GitPullRequest } from "lucide-react";
+import { Search } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { DataTable } from "#/components/ui/data-table";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
+import { PersonCell, TruncatedText } from "#/components/ui/table-cells";
 import { toDate } from "#/lib/format";
 import type { OrgPullFilter, OrgPullListItem } from "#/lib/workspace-filters";
+import { WorkspaceFilterSelect, WorkspacePagination } from "./workspace-filters-ui";
 
 export type OrgPullsPageProps = {
   orgSlug: string;
@@ -66,6 +68,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
         id: "title",
         accessorFn: (row) => `#${row.number} ${row.title}`,
         header: "Pull request",
+        meta: { truncate: true },
         cell: ({ row }) => {
           const pr = row.original;
           return (
@@ -77,10 +80,13 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
                 pullNumber: String(pr.number),
               }}
               className="table-link"
+              title={`#${pr.number} ${pr.title}`}
             >
               <span className="pr-title-cell">
                 <span className="pr-number">#{pr.number}</span>
-                <span className="pr-title">{pr.title}</span>
+                <TruncatedText className="pr-title" title={pr.title}>
+                  {pr.title}
+                </TruncatedText>
               </span>
             </Link>
           );
@@ -95,8 +101,9 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
             to="/$org/repos/$repoId"
             params={{ org: props.orgSlug, repoId: row.original.repoId }}
             className="table-link"
+            title={row.original.repoFullName}
           >
-            {row.original.repoFullName}
+            <TruncatedText>{row.original.repoFullName}</TruncatedText>
           </Link>
         ),
       },
@@ -108,7 +115,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
       {
         accessorKey: "authorLogin",
         header: "Author",
-        cell: ({ row }) => row.original.authorLogin ?? "-",
+        cell: ({ row }) => <PersonCell login={row.original.authorLogin} />,
       },
       {
         accessorKey: "checksStatus",
@@ -119,6 +126,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
         id: "updated",
         accessorFn: (row) => toDate(row.githubUpdatedAt ?? row.updatedAt)?.getTime() ?? 0,
         header: "Updated",
+        meta: { align: "right" },
         cell: ({ row }) => (
           <RelativeTime value={row.original.githubUpdatedAt ?? row.original.updatedAt} />
         ),
@@ -154,59 +162,60 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
       />
 
       <Panel className="gitzmo-panel settings-panel">
-        <form className="repos-toolbar" onSubmit={submit}>
+        <form className="gz-workspace-filters" onSubmit={submit}>
           <div className="repos-search">
             <input
-              className="sdk-input"
               type="search"
               placeholder="Search title, author, or repo"
               value={draft.q}
               onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
               aria-label="Search pull requests"
             />
+            <Search className="repos-search-icon" size={16} aria-hidden="true" />
           </div>
-          <div className="repos-toolbar-actions">
-            <select
-              className="sdk-input"
+          <div className="gz-workspace-filters-controls">
+            <WorkspaceFilterSelect
+              aria-label="Quick filter"
               value={draft.filter}
-              onChange={(event) =>
+              onValueChange={(value) =>
+                setDraft((prev) => ({ ...prev, filter: value as OrgPullFilter }))
+              }
+              options={[
+                { value: "all", label: "All" },
+                { value: "needs_review", label: "Needs review" },
+                { value: "reviewed_by_gitzmo", label: "Reviewed by Gitzmo" },
+                { value: "authored_by_me", label: "Authored by me" },
+                { value: "mentioning_me", label: "Mentioning me" },
+              ]}
+            />
+            <WorkspaceFilterSelect
+              aria-label="Repository"
+              value={draft.repoId || "__all__"}
+              onValueChange={(value) =>
                 setDraft((prev) => ({
                   ...prev,
-                  filter: event.target.value as OrgPullFilter,
+                  repoId: value === "__all__" ? "" : value,
                 }))
               }
-              aria-label="Quick filter"
-            >
-              <option value="all">All</option>
-              <option value="needs_review">Needs review</option>
-              <option value="reviewed_by_gitzmo">Reviewed by Gitzmo</option>
-              <option value="authored_by_me">Authored by me</option>
-              <option value="mentioning_me">Mentioning me</option>
-            </select>
-            <select
-              className="sdk-input"
-              value={draft.repoId}
-              onChange={(event) => setDraft((prev) => ({ ...prev, repoId: event.target.value }))}
-              aria-label="Repository"
-            >
-              <option value="">All repositories</option>
-              {props.repoOptions.map((repo) => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.fullName}
-                </option>
-              ))}
-            </select>
-            <select
-              className="sdk-input"
-              value={draft.state}
-              onChange={(event) => setDraft((prev) => ({ ...prev, state: event.target.value }))}
+              options={[
+                { value: "__all__", label: "All repositories" },
+                ...props.repoOptions.map((repo) => ({
+                  value: repo.id,
+                  label: repo.fullName,
+                })),
+              ]}
+            />
+            <WorkspaceFilterSelect
               aria-label="State"
-            >
-              <option value="all">Any state</option>
-              <option value="open">Open</option>
-              <option value="closed">Closed</option>
-              <option value="merged">Merged</option>
-            </select>
+              value={draft.state}
+              onValueChange={(value) => setDraft((prev) => ({ ...prev, state: value }))}
+              options={[
+                { value: "all", label: "Any state" },
+                { value: "open", label: "Open" },
+                { value: "closed", label: "Closed" },
+                { value: "merged", label: "Merged" },
+              ]}
+            />
             <button type="submit" className="sdk-button">
               Apply
             </button>
@@ -225,19 +234,12 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
           data={props.items}
           caption="Workspace pull requests"
           emptyMessage="No pull requests match these filters."
-        />
-
-        <div className="button-row" style={{ marginTop: "1rem" }}>
-          <p className="muted tiny">
-            <GitPullRequest size={14} aria-hidden="true" /> {props.total} result
-            {props.total === 1 ? "" : "s"} · page {props.page} of {totalPages}
-          </p>
-          <div className="button-row">
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page <= 1}
-              onClick={() => {
+          footer={
+            <WorkspacePagination
+              page={props.page}
+              totalPages={totalPages}
+              total={props.total}
+              onPrevious={() => {
                 const next = {
                   filter: props.filter,
                   repoId: props.repoId,
@@ -248,14 +250,7 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page >= totalPages}
-              onClick={() => {
+              onNext={() => {
                 const next = {
                   filter: props.filter,
                   repoId: props.repoId,
@@ -266,11 +261,9 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+            />
+          }
+        />
       </Panel>
     </div>
   );

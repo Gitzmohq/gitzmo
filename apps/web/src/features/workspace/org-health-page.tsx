@@ -88,25 +88,29 @@ export function OrgHealthPage(props: OrgHealthPageProps) {
 
                 <div className="button-row" style={{ marginTop: "1rem" }}>
                   <Link
-                    to="/$org/repos/$repoId/map"
-                    params={{ org: props.orgSlug, repoId: item.repoId }}
-                    className="sdk-button"
-                  >
-                    <MapIcon size={14} aria-hidden /> Map
-                  </Link>
-                  <Link
-                    to="/$org/repos/$repoId/city"
-                    params={{ org: props.orgSlug, repoId: item.repoId }}
-                    className="sdk-button"
-                  >
-                    <Building2 size={14} aria-hidden /> City
-                  </Link>
-                  <Link
                     to="/$org/repos/$repoId/modularity"
                     params={{ org: props.orgSlug, repoId: item.repoId }}
                     className="sdk-button"
                   >
                     <Network size={14} aria-hidden /> Modularity
+                  </Link>
+                  <Link
+                    to="/$org/repos/$repoId/map"
+                    params={{ org: props.orgSlug, repoId: item.repoId }}
+                    className="gz-icon-button"
+                    aria-label="Open map"
+                    title="Map"
+                  >
+                    <MapIcon size={15} aria-hidden />
+                  </Link>
+                  <Link
+                    to="/$org/repos/$repoId/city"
+                    params={{ org: props.orgSlug, repoId: item.repoId }}
+                    className="gz-icon-button"
+                    aria-label="Open city"
+                    title="City"
+                  >
+                    <Building2 size={15} aria-hidden />
                   </Link>
                 </div>
               </Panel>

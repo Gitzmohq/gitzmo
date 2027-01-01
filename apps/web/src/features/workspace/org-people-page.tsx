@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { DataTable } from "#/components/ui/data-table";
+import { PersonCell } from "#/components/ui/table-cells";
 
 export type OrgPersonItem = {
   login: string;
@@ -32,20 +33,23 @@ export function OrgPeoplePage(props: OrgPeoplePageProps) {
       {
         accessorKey: "login",
         header: "Person",
-        cell: ({ row }) => <span className="author-cell">{row.original.login}</span>,
+        cell: ({ row }) => <PersonCell login={row.original.login} />,
       },
       {
         accessorKey: "reviews",
         header: "Review load",
+        meta: { align: "right" },
       },
       {
         accessorKey: "prsAuthored",
         header: "PRs authored",
+        meta: { align: "right" },
       },
       {
         id: "turnaround",
         accessorFn: (row) => row.medianTurnaroundSeconds ?? Number.POSITIVE_INFINITY,
         header: "Median turnaround",
+        meta: { align: "right" },
         cell: ({ row }) => formatTurnaround(row.original.medianTurnaroundSeconds),
       },
     ],

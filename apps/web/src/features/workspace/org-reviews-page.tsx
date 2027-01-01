@@ -6,7 +6,9 @@ import { AppPageHeader } from "#/components/shell/app-page-header";
 import { DataTable } from "#/components/ui/data-table";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { ReviewOutcomeBadge, ReviewStatusBadge } from "#/components/ui/status-badge";
+import { TruncatedText } from "#/components/ui/table-cells";
 import { formatDurationMs, formatTokenCost } from "#/lib/workspace-filters";
+import { WorkspaceFilterSelect, WorkspacePagination } from "./workspace-filters-ui";
 
 export type OrgReviewRunItem = {
   id: string;
@@ -75,8 +77,9 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
             to="/$org/repos/$repoId"
             params={{ org: props.orgSlug, repoId: row.original.repoId }}
             className="table-link"
+            title={row.original.repoFullName}
           >
-            {row.original.repoFullName}
+            <TruncatedText>{row.original.repoFullName}</TruncatedText>
           </Link>
         ),
       },
@@ -84,6 +87,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         id: "pr",
         accessorFn: (row) => row.pullNumber,
         header: "PR",
+        meta: { align: "right" },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId/pulls/$pullNumber"
@@ -112,11 +116,13 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
         id: "duration",
         accessorFn: (row) => row.durationMs ?? 0,
         header: "Duration",
+        meta: { align: "right" },
         cell: ({ row }) => formatDurationMs(row.original.durationMs),
       },
       {
         id: "usage",
         header: "Tokens / cost",
+        meta: { align: "right" },
         cell: ({ row }) =>
           formatTokenCost({
             promptTokens: row.original.promptTokens,
@@ -127,11 +133,12 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       {
         id: "detail",
         header: "Notes",
+        meta: { align: "left" },
         cell: ({ row }) => {
           const run = row.original;
           if (run.isMissingAiKey) {
             return (
-              <span className="status-warn">
+              <span className="gz-table-note status-warn">
                 Missing AI key.{" "}
                 <Link
                   to="/$org/settings/ai"
@@ -145,13 +152,16 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
           }
           if (run.error) {
             return (
-              <span className="status-warn" title={run.error}>
-                {run.error.length > 80 ? `${run.error.slice(0, 80)}…` : run.error}
-              </span>
+              <TruncatedText className="gz-table-note status-warn" title={run.error}>
+                {run.error}
+              </TruncatedText>
             );
           }
-          return <span className="muted tiny">{run.trigger.replaceAll("_", " ")}</span>;
+          return (
+            <span className="gz-table-note muted tiny">{run.trigger.replaceAll("_", " ")}</span>
+          );
         },
+        size: 280,
       },
     ],
     [props.orgSlug],
@@ -193,34 +203,38 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
       ) : null}
 
       <Panel className="gitzmo-panel settings-panel">
-        <form className="repos-toolbar" onSubmit={submit}>
-          <div className="repos-toolbar-actions">
-            <select
-              className="sdk-input"
-              value={draft.repoId}
-              onChange={(event) => setDraft((prev) => ({ ...prev, repoId: event.target.value }))}
+        <form className="gz-workspace-filters" onSubmit={submit}>
+          <div className="gz-workspace-filters-controls">
+            <WorkspaceFilterSelect
               aria-label="Repository"
-            >
-              <option value="">All repositories</option>
-              {props.repoOptions.map((repo) => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.fullName}
-                </option>
-              ))}
-            </select>
-            <select
-              className="sdk-input"
-              value={draft.status}
-              onChange={(event) => setDraft((prev) => ({ ...prev, status: event.target.value }))}
+              value={draft.repoId || "__all__"}
+              onValueChange={(value) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  repoId: value === "__all__" ? "" : value,
+                }))
+              }
+              options={[
+                { value: "__all__", label: "All repositories" },
+                ...props.repoOptions.map((repo) => ({
+                  value: repo.id,
+                  label: repo.fullName,
+                })),
+              ]}
+            />
+            <WorkspaceFilterSelect
               aria-label="Status"
-            >
-              <option value="all">Any status</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
-              <option value="skipped">Skipped</option>
-              <option value="running">Running</option>
-              <option value="queued">Queued</option>
-            </select>
+              value={draft.status}
+              onValueChange={(value) => setDraft((prev) => ({ ...prev, status: value }))}
+              options={[
+                { value: "all", label: "Any status" },
+                { value: "completed", label: "Completed" },
+                { value: "failed", label: "Failed" },
+                { value: "skipped", label: "Skipped" },
+                { value: "running", label: "Running" },
+                { value: "queued", label: "Queued" },
+              ]}
+            />
             <button type="submit" className="sdk-button">
               Apply
             </button>
@@ -232,18 +246,12 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
           data={props.items}
           caption="AI review runs"
           emptyMessage="No AI review runs yet."
-        />
-
-        <div className="button-row" style={{ marginTop: "1rem" }}>
-          <p className="muted tiny">
-            {props.total} result{props.total === 1 ? "" : "s"} · page {props.page} of {totalPages}
-          </p>
-          <div className="button-row">
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page <= 1}
-              onClick={() => {
+          footer={
+            <WorkspacePagination
+              page={props.page}
+              totalPages={totalPages}
+              total={props.total}
+              onPrevious={() => {
                 const next = {
                   repoId: props.repoId,
                   status: props.status,
@@ -252,14 +260,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page >= totalPages}
-              onClick={() => {
+              onNext={() => {
                 const next = {
                   repoId: props.repoId,
                   status: props.status,
@@ -268,11 +269,9 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+            />
+          }
+        />
       </Panel>
     </div>
   );

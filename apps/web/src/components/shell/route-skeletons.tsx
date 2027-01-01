@@ -102,49 +102,51 @@ function PageHeaderSkeleton({ title }: { title: string }) {
 
 function TableRowsSkeleton({ rows = TABLE_ROW_KEYS }: { rows?: readonly string[] }) {
   return (
-    <div className="data-table-wrap" aria-hidden="true">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th scope="col">
-              <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-            </th>
-            <th scope="col">
-              <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-            </th>
-            <th scope="col">
-              <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-            </th>
-            <th scope="col">
-              <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-            </th>
-            <th scope="col">
-              <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((key) => (
-            <tr key={key}>
-              <td>
-                <Bone className="gz-skeleton-line gz-skeleton-line-lg" />
-              </td>
-              <td>
-                <Bone className="gz-skeleton-chip" />
-              </td>
-              <td>
-                <Bone className="gz-skeleton-line gz-skeleton-line-sm" />
-              </td>
-              <td>
-                <Bone className="gz-skeleton-chip" />
-              </td>
-              <td>
+    <div className="gz-data-table" aria-hidden="true">
+      <div className="gz-table-wrap">
+        <table className="gz-table">
+          <thead className="gz-table-header">
+            <tr className="gz-table-row">
+              <th scope="col" className="gz-table-head">
                 <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
-              </td>
+              </th>
+              <th scope="col" className="gz-table-head">
+                <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
+              </th>
+              <th scope="col" className="gz-table-head">
+                <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
+              </th>
+              <th scope="col" className="gz-table-head">
+                <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
+              </th>
+              <th scope="col" className="gz-table-head">
+                <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="gz-table-body">
+            {rows.map((key) => (
+              <tr key={key} className="gz-table-row">
+                <td className="gz-table-cell">
+                  <Bone className="gz-skeleton-line gz-skeleton-line-lg" />
+                </td>
+                <td className="gz-table-cell">
+                  <Bone className="gz-skeleton-chip" />
+                </td>
+                <td className="gz-table-cell">
+                  <Bone className="gz-skeleton-line gz-skeleton-line-sm" />
+                </td>
+                <td className="gz-table-cell">
+                  <Bone className="gz-skeleton-chip" />
+                </td>
+                <td className="gz-table-cell">
+                  <Bone className="gz-skeleton-line gz-skeleton-line-xs" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

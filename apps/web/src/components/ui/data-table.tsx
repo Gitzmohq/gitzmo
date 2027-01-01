@@ -7,7 +7,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Table,
   TableBody,
@@ -23,14 +23,28 @@ export type DataTableProps<TData> = {
   data: TData[];
   caption?: string;
   emptyMessage?: string;
+  loading?: boolean;
+  loadingRows?: number;
+  footer?: ReactNode;
   className?: string;
 };
+
+function alignClass(align: "left" | "center" | "right" | undefined): string | undefined {
+  if (align === "right") return "is-align-right";
+  if (align === "center") return "is-align-center";
+  return undefined;
+}
+
+const LOADING_ROW_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
 export function DataTable<TData>({
   columns,
   data,
   caption,
   emptyMessage = "No results.",
+  loading = false,
+  loadingRows = 6,
+  footer,
   className,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -44,71 +58,121 @@ export function DataTable<TData>({
     getSortedRowModel: getSortedRowModel(),
   });
 
+  const colCount = Math.max(columns.length, 1);
+  const showEmpty = !loading && table.getRowModel().rows.length === 0;
+
   return (
-    <Table className={className}>
-      {caption ? <caption className="sr-only">{caption}</caption> : null}
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => {
-              const canSort = header.column.getCanSort();
-              const sorted = header.column.getIsSorted();
-              return (
-                <TableHead key={header.id} style={{ width: header.getSize() }}>
-                  {header.isPlaceholder ? null : canSort ? (
-                    <button
-                      type="button"
-                      className="gz-table-sort"
-                      onClick={header.column.getToggleSortingHandler()}
-                      aria-label={`Sort by ${String(header.column.columnDef.header)}`}
-                    >
-                      <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
-                      {sorted === "asc" ? (
-                        <ArrowUp size={14} aria-hidden="true" />
-                      ) : sorted === "desc" ? (
-                        <ArrowDown size={14} aria-hidden="true" />
-                      ) : (
-                        <ArrowUpDown size={14} aria-hidden="true" />
-                      )}
-                    </button>
-                  ) : (
-                    flexRender(header.column.columnDef.header, header.getContext())
-                  )}
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.length ? (
-          table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={cn(
-                    cell.column.id === "title" || cell.column.id === "name"
-                      ? "max-w-[28rem] truncate"
-                      : undefined,
-                  )}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
+    <div className={cn("gz-data-table", className)} aria-busy={loading || undefined}>
+      <Table>
+        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => {
+                const canSort = header.column.getCanSort();
+                const sorted = header.column.getIsSorted();
+                const align = header.column.columnDef.meta?.align;
+                return (
+                  <TableHead
+                    key={header.id}
+                    style={{ width: header.getSize() }}
+                    className={alignClass(align)}
+                  >
+                    {header.isPlaceholder ? null : canSort ? (
+                      <button
+                        type="button"
+                        className="gz-table-sort"
+                        onClick={header.column.getToggleSortingHandler()}
+                        aria-label={`Sort by ${String(header.column.columnDef.header)}`}
+                      >
+                        <span>
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        </span>
+                        <span
+                          className={cn("gz-table-sort-icon", sorted && "is-active")}
+                          aria-hidden="true"
+                        >
+                          {sorted === "asc" ? (
+                            <ArrowUp size={14} />
+                          ) : sorted === "desc" ? (
+                            <ArrowDown size={14} />
+                          ) : (
+                            <ArrowUpDown size={14} />
+                          )}
+                        </span>
+                      </button>
+                    ) : (
+                      flexRender(header.column.columnDef.header, header.getContext())
+                    )}
+                  </TableHead>
+                );
+              })}
             </TableRow>
-          ))
-        ) : (
-          <TableRow>
-            <TableCell
-              colSpan={columns.length}
-              className="h-24 text-center text-[var(--ui-text-secondary)]"
-            >
-              {emptyMessage}
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {loading
+            ? LOADING_ROW_KEYS.slice(
+                0,
+                Math.max(1, Math.min(loadingRows, LOADING_ROW_KEYS.length)),
+              ).map((rowKey, cellRowIndex) => (
+                <TableRow key={rowKey} className="is-loading" aria-hidden="true">
+                  {columns.map((column, cellIndex) => (
+                    <TableCell
+                      key={`${rowKey}-${column.id ?? `col-${cellIndex}`}`}
+                      className={alignClass(column.meta?.align)}
+                    >
+                      <span
+                        className={cn(
+                          "gz-skeleton gz-skeleton-line",
+                          cellRowIndex === 0 || cellIndex === 0
+                            ? "gz-skeleton-line-lg"
+                            : "gz-skeleton-line-sm",
+                        )}
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            : null}
+
+          {!loading
+            ? table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getVisibleCells().map((cell) => {
+                    const truncate =
+                      cell.column.columnDef.meta?.truncate ||
+                      cell.column.id === "title" ||
+                      cell.column.id === "name";
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          alignClass(cell.column.columnDef.meta?.align),
+                          truncate ? "is-truncate" : undefined,
+                        )}
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))
+            : null}
+
+          {showEmpty ? (
+            <TableRow className="is-empty">
+              <TableCell colSpan={colCount}>
+                <div className="gz-table-empty" role="status">
+                  <p className="gz-table-empty-title">Nothing here yet</p>
+                  <p className="gz-table-empty-copy">{emptyMessage}</p>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
+      {footer ? <div className="gz-data-table-footer">{footer}</div> : null}
+    </div>
   );
 }

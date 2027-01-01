@@ -6,7 +6,9 @@ import { AppPageHeader } from "#/components/shell/app-page-header";
 import { Badge } from "#/components/ui/badge";
 import { DataTable } from "#/components/ui/data-table";
 import { RelativeTime } from "#/components/ui/relative-time";
+import { TruncatedText } from "#/components/ui/table-cells";
 import { LastBugScanLabel } from "#/features/bug-detection/bugs-page";
+import { WorkspaceFilterSelect, WorkspacePagination } from "./workspace-filters-ui";
 
 export type OrgBugItem = {
   id: string;
@@ -81,15 +83,18 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
   const columns = useMemo<ColumnDef<OrgBugItem>[]>(
     () => [
       {
+        id: "title",
         accessorKey: "title",
         header: "Bug",
+        meta: { truncate: true },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId/bugs"
             params={{ org: props.orgSlug, repoId: row.original.repoId }}
             className="table-link"
+            title={row.original.title}
           >
-            <span className="pr-title">{row.original.title}</span>
+            <TruncatedText className="pr-title">{row.original.title}</TruncatedText>
             <span className="muted tiny block">{row.original.slug}</span>
           </Link>
         ),
@@ -98,6 +103,11 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "repoFullName",
         header: "Repository",
+        cell: ({ row }) => (
+          <TruncatedText title={row.original.repoFullName}>
+            {row.original.repoFullName}
+          </TruncatedText>
+        ),
       },
       {
         accessorKey: "severity",
@@ -109,7 +119,9 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       {
         accessorKey: "status",
         header: "Status",
-        cell: ({ row }) => <Badge variant="outline">{row.original.status}</Badge>,
+        cell: ({ row }) => (
+          <Badge variant="outline">{row.original.status.replaceAll("_", " ")}</Badge>
+        ),
       },
       {
         accessorKey: "language",
@@ -119,6 +131,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
         id: "created",
         accessorFn: (row) => new Date(row.createdAt).getTime(),
         header: "Detected",
+        meta: { align: "right" },
         cell: ({ row }) => <RelativeTime value={row.original.createdAt} />,
       },
     ],
@@ -173,45 +186,59 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
       </div>
 
       <Panel className="gitzmo-panel settings-panel">
-        <form className="repos-toolbar" onSubmit={submit}>
-          <div className="repos-toolbar-actions">
-            <select
-              className="sdk-input"
-              value={draft.repoId}
-              onChange={(event) => setDraft((prev) => ({ ...prev, repoId: event.target.value }))}
+        <form className="gz-workspace-filters" onSubmit={submit}>
+          <div className="gz-workspace-filters-controls">
+            <WorkspaceFilterSelect
               aria-label="Repository"
-            >
-              <option value="">All repositories</option>
-              {props.repoOptions.map((repo) => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.fullName}
-                </option>
-              ))}
-            </select>
-            <select
-              className="sdk-input"
-              value={draft.severity}
-              onChange={(event) => setDraft((prev) => ({ ...prev, severity: event.target.value }))}
+              value={draft.repoId || "__all__"}
+              onValueChange={(value) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  repoId: value === "__all__" ? "" : value,
+                }))
+              }
+              options={[
+                { value: "__all__", label: "All repositories" },
+                ...props.repoOptions.map((repo) => ({
+                  value: repo.id,
+                  label: repo.fullName,
+                })),
+              ]}
+            />
+            <WorkspaceFilterSelect
               aria-label="Severity"
-            >
-              <option value="">Any severity</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-            <select
-              className="sdk-input"
-              value={draft.status}
-              onChange={(event) => setDraft((prev) => ({ ...prev, status: event.target.value }))}
+              value={draft.severity || "__all__"}
+              onValueChange={(value) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  severity: value === "__all__" ? "" : value,
+                }))
+              }
+              options={[
+                { value: "__all__", label: "Any severity" },
+                { value: "critical", label: "Critical" },
+                { value: "high", label: "High" },
+                { value: "medium", label: "Medium" },
+                { value: "low", label: "Low" },
+              ]}
+            />
+            <WorkspaceFilterSelect
               aria-label="Status"
-            >
-              <option value="">Any status</option>
-              <option value="open">Open</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="fixed">Fixed</option>
-              <option value="false_positive">False positive</option>
-            </select>
+              value={draft.status || "__all__"}
+              onValueChange={(value) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  status: value === "__all__" ? "" : value,
+                }))
+              }
+              options={[
+                { value: "__all__", label: "Any status" },
+                { value: "open", label: "Open" },
+                { value: "confirmed", label: "Confirmed" },
+                { value: "fixed", label: "Fixed" },
+                { value: "false_positive", label: "False positive" },
+              ]}
+            />
             <button type="submit" className="sdk-button">
               Apply
             </button>
@@ -223,18 +250,12 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
           data={props.items}
           caption="Workspace bugs"
           emptyMessage="No bugs yet. Run a scan from a repository bugs page."
-        />
-
-        <div className="button-row" style={{ marginTop: "1rem" }}>
-          <p className="muted tiny">
-            {props.total} result{props.total === 1 ? "" : "s"} · page {props.page} of {totalPages}
-          </p>
-          <div className="button-row">
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page <= 1}
-              onClick={() => {
+          footer={
+            <WorkspacePagination
+              page={props.page}
+              totalPages={totalPages}
+              total={props.total}
+              onPrevious={() => {
                 const next = {
                   repoId: props.repoId,
                   severity: props.severity,
@@ -244,14 +265,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="sdk-button"
-              disabled={props.page >= totalPages}
-              onClick={() => {
+              onNext={() => {
                 const next = {
                   repoId: props.repoId,
                   severity: props.severity,
@@ -261,11 +275,9 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
                 if (props.onNavigate) props.onNavigate(next);
                 else applySearch(next);
               }}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+            />
+          }
+        />
       </Panel>
     </div>
   );

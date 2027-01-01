@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { DataTable } from "#/components/ui/data-table";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { ChecksBadge, PrStateBadge } from "#/components/ui/status-badge";
+import { PersonCell, TruncatedText } from "#/components/ui/table-cells";
 import { toDate } from "#/lib/format";
 
 type PullRequest = {
@@ -37,9 +38,11 @@ export function PullRequestsPanel(props: {
         cell: ({ row }) => {
           const pr = row.original;
           const label = (
-            <span className="pr-title-cell">
+            <span className="pr-title-cell" title={`#${pr.number} ${pr.title}`}>
               <span className="pr-number">#{pr.number}</span>
-              <span className="pr-title">{pr.title}</span>
+              <TruncatedText className="pr-title" title={pr.title}>
+                {pr.title}
+              </TruncatedText>
               {pr.htmlUrl ? (
                 <ExternalLink size={14} className="pr-external" aria-hidden="true" />
               ) : null}
@@ -79,11 +82,7 @@ export function PullRequestsPanel(props: {
       {
         accessorKey: "authorLogin",
         header: "Author",
-        cell: ({ row }) => (
-          <span className="author-cell" title={row.original.authorLogin ?? undefined}>
-            {row.original.authorLogin ?? "—"}
-          </span>
-        ),
+        cell: ({ row }) => <PersonCell login={row.original.authorLogin} />,
       },
       {
         accessorKey: "checksStatus",
@@ -94,6 +93,7 @@ export function PullRequestsPanel(props: {
         id: "updated",
         accessorFn: (row) => toDate(row.githubUpdatedAt ?? row.updatedAt)?.getTime() ?? 0,
         header: "Updated",
+        meta: { align: "right" },
         cell: ({ row }) => (
           <RelativeTime value={row.original.githubUpdatedAt ?? row.original.updatedAt} />
         ),
