@@ -2328,8 +2328,17 @@ html[data-theme="dark"] .gz-data-table-footer {
   font-variant-numeric: tabular-nums;
 }
 
-.gz-table-cell.is-truncate,
-.gz-table-cell.is-truncate > * {
+.gz-table-cell.is-truncate {
+  width: 20%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gz-table-cell.is-truncate .gz-truncate,
+.gz-table-cell.is-truncate .pr-title-cell,
+.gz-table-cell.is-truncate .pr-title,
+.gz-table-cell.is-truncate .table-link {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

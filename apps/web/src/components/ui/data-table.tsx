@@ -73,11 +73,7 @@ export function DataTable<TData>({
                 const sorted = header.column.getIsSorted();
                 const align = header.column.columnDef.meta?.align;
                 return (
-                  <TableHead
-                    key={header.id}
-                    style={{ width: header.getSize() }}
-                    className={alignClass(align)}
-                  >
+                  <TableHead key={header.id} className={alignClass(align)}>
                     {header.isPlaceholder ? null : canSort ? (
                       <button
                         type="button"

@@ -98,11 +98,11 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
             <span className="muted tiny block">{row.original.slug}</span>
           </Link>
         ),
-        size: 320,
       },
       {
         accessorKey: "repoFullName",
         header: "Repository",
+        meta: { truncate: true },
         cell: ({ row }) => (
           <TruncatedText title={row.original.repoFullName}>
             {row.original.repoFullName}

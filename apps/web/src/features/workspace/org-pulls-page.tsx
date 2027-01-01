@@ -91,11 +91,11 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
             </Link>
           );
         },
-        size: 360,
       },
       {
         accessorKey: "repoFullName",
         header: "Repository",
+        meta: { truncate: true },
         cell: ({ row }) => (
           <Link
             to="/$org/repos/$repoId"

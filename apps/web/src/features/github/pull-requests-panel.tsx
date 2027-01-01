@@ -72,7 +72,6 @@ export function PullRequestsPanel(props: {
             </a>
           );
         },
-        size: 360,
       },
       {
         accessorKey: "state",
