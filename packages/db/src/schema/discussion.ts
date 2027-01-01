@@ -4,7 +4,7 @@ import { pullRequest, repo } from "./github";
 
 /**
  * Workspace-member discussion comments on a synced pull request.
- * `parentId` is null for top-level comments; replies nest one level deep.
+ * `parentId` is null for top-level comments; replies may nest via parent_id chains.
  */
 export const prThreadComment = pgTable(
   "pr_thread_comment",

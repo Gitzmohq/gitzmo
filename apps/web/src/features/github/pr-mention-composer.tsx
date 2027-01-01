@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { CommentMarkdown } from "#/features/github/pr-comment-markdown";
 import {
   activeMentionQuery,
   filterMentionCandidates,
@@ -42,6 +43,7 @@ export function MentionComposer(props: {
   disabled?: boolean;
   autoFocus?: boolean;
   forceOpenMentions?: boolean;
+  initialMode?: "write" | "preview";
   onSubmit?: (body: string) => Promise<void>;
   onCancel?: () => void;
 }) {
@@ -52,15 +54,17 @@ export function MentionComposer(props: {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
+  const [mode, setMode] = useState<"write" | "preview">(props.initialMode ?? "write");
 
   useEffect(() => {
-    if (!props.autoFocus) return;
+    if (!props.autoFocus || mode !== "write") return;
     textareaRef.current?.focus();
     const end = (props.initialValue ?? "").length;
     textareaRef.current?.setSelectionRange(end, end);
-  }, [props.autoFocus, props.initialValue]);
+  }, [props.autoFocus, props.initialValue, mode]);
 
   const active = useMemo(() => {
+    if (mode !== "write") return null;
     if (props.forceOpenMentions) {
       const queryMatch = value.match(/@([A-Za-z0-9._-]*)$/);
       if (queryMatch) {
@@ -69,7 +73,7 @@ export function MentionComposer(props: {
       }
     }
     return activeMentionQuery(value, caret);
-  }, [value, caret, props.forceOpenMentions]);
+  }, [value, caret, props.forceOpenMentions, mode]);
 
   const candidates = useMemo(() => {
     if (!active) return [];
@@ -109,6 +113,7 @@ export function MentionComposer(props: {
         await props.onSubmit?.(body);
         setValue("");
         setCaret(0);
+        setMode("write");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to save comment");
       }
@@ -117,49 +122,83 @@ export function MentionComposer(props: {
 
   return (
     <div className="pr-comment-composer">
-      <label className="field">
-        <span className="sr-only">{props.placeholder}</span>
-        <textarea
-          ref={textareaRef}
-          value={value}
-          placeholder={props.placeholder}
-          disabled={pending || props.disabled}
-          rows={3}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setCaret(event.target.selectionStart);
-          }}
-          onClick={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyDown={(event) => {
-            if (!active || candidates.length === 0) {
-              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-                event.preventDefault();
-                submit();
-              }
-              return;
-            }
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setHighlight((current) => (current + 1) % candidates.length);
-            } else if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setHighlight((current) => (current - 1 + candidates.length) % candidates.length);
-            } else if (event.key === "Enter" || event.key === "Tab") {
-              event.preventDefault();
-              const selected = candidates[highlight];
-              if (selected) insertMention(selected);
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              setCaret(active.start);
-            }
-          }}
-          aria-autocomplete="list"
-          aria-controls={candidates.length > 0 ? listId : undefined}
-        />
-      </label>
+      <div className="pr-composer-toolbar">
+        <div className="pr-composer-tabs" role="tablist" aria-label="Comment editor">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "write"}
+            className={cn("pr-composer-tab", mode === "write" && "is-active")}
+            onClick={() => setMode("write")}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "preview"}
+            className={cn("pr-composer-tab", mode === "preview" && "is-active")}
+            onClick={() => setMode("preview")}
+          >
+            Preview
+          </button>
+        </div>
+        <p className="muted tiny pr-composer-hint">Markdown supported</p>
+      </div>
 
-      {candidates.length > 0 ? (
+      {mode === "write" ? (
+        <label className="field">
+          <span className="sr-only">{props.placeholder}</span>
+          <textarea
+            ref={textareaRef}
+            value={value}
+            placeholder={props.placeholder}
+            disabled={pending || props.disabled}
+            rows={3}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setCaret(event.target.selectionStart);
+            }}
+            onClick={(event) => setCaret(event.currentTarget.selectionStart)}
+            onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
+            onKeyDown={(event) => {
+              if (!active || candidates.length === 0) {
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  submit();
+                }
+                return;
+              }
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setHighlight((current) => (current + 1) % candidates.length);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setHighlight((current) => (current - 1 + candidates.length) % candidates.length);
+              } else if (event.key === "Enter" || event.key === "Tab") {
+                event.preventDefault();
+                const selected = candidates[highlight];
+                if (selected) insertMention(selected);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                setCaret(active.start);
+              }
+            }}
+            aria-autocomplete="list"
+            aria-controls={candidates.length > 0 ? listId : undefined}
+          />
+        </label>
+      ) : (
+        <div className="pr-composer-preview" role="tabpanel">
+          {value.trim() ? (
+            <CommentMarkdown body={value} members={props.members} />
+          ) : (
+            <p className="muted empty-state">Nothing to preview.</p>
+          )}
+        </div>
+      )}
+
+      {mode === "write" && candidates.length > 0 ? (
         <div className="pr-mention-menu" id={listId} role="listbox" aria-label="Mention members">
           {candidates.map((member, index) => {
             const handle = mentionHandleForMember(member);

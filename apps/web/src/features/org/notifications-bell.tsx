@@ -20,6 +20,8 @@ function NotificationsMenu(props: {
   className?: string;
   onMarkAllRead: () => void;
   onItemClick: (item: NotificationView) => void;
+  viewAllHref: string;
+  onViewAll: () => void;
 }) {
   return (
     <div
@@ -61,6 +63,11 @@ function NotificationsMenu(props: {
           ))}
         </ul>
       )}
+      <div className="notifications-menu-footer">
+        <a className="notifications-menu-action" href={props.viewAllHref} onClick={props.onViewAll}>
+          View all
+        </a>
+      </div>
     </div>
   );
 }
@@ -189,6 +196,10 @@ export function NotificationsBell(props: {
     }
   };
 
+  const viewAllHref = props.preview
+    ? "/ui-gallery/inbox?collapsed=false"
+    : `/${props.orgSlug}/inbox`;
+
   const menuProps = {
     id: menuId,
     items,
@@ -197,6 +208,10 @@ export function NotificationsBell(props: {
     preview: props.preview,
     onMarkAllRead: markAllRead,
     onItemClick,
+    viewAllHref,
+    onViewAll: () => {
+      if (!props.forceOpen) setOpen(false);
+    },
   };
 
   const portalMenu =

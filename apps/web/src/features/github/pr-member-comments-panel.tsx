@@ -1,7 +1,8 @@
 import { Panel } from "@gitzmo/ui";
 import { MessageSquare, Pencil, Reply, Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { RelativeTime } from "#/components/ui/relative-time";
+import { CommentMarkdown } from "#/features/github/pr-comment-markdown";
 import { MemberAvatar, MentionComposer } from "#/features/github/pr-mention-composer";
 import { toDate } from "#/lib/format";
 import {
@@ -11,32 +12,8 @@ import {
   type PrThreadView,
   updatePrThreadComment,
 } from "#/lib/pr-comments.functions";
-import { type MentionableMember, segmentCommentBody } from "#/lib/pr-mentions";
+import type { MentionableMember } from "#/lib/pr-mentions";
 import { cn } from "#/lib/utils";
-
-function CommentBody(props: { body: string; members: MentionableMember[]; deleted?: boolean }) {
-  if (props.deleted) {
-    return <p className="muted pr-comment-deleted">This comment was deleted.</p>;
-  }
-  const segments = segmentCommentBody(props.body, props.members);
-  return (
-    <p className="pr-comment-body">
-      {segments.map((segment) =>
-        segment.type === "mention" ? (
-          <span
-            key={`mention-${segment.start}`}
-            className={cn("pr-comment-mention", segment.userId && "is-resolved")}
-            title={segment.userId ? undefined : "Unknown member"}
-          >
-            @{segment.handle}
-          </span>
-        ) : (
-          <span key={`text-${segment.start}`}>{segment.value}</span>
-        ),
-      )}
-    </p>
-  );
-}
 
 function wasEdited(createdAt: Date | string, updatedAt: Date | string) {
   const created = toDate(createdAt)?.getTime() ?? 0;
@@ -49,7 +26,6 @@ function CommentCard(props: {
   members: MentionableMember[];
   currentUserId: string;
   canComment: boolean;
-  depth: "root" | "reply";
   orgId: string;
   orgSlug: string;
   repoId: string;
@@ -62,10 +38,7 @@ function CommentCard(props: {
   const deleted = Boolean(props.comment.deletedAt);
 
   return (
-    <article
-      className={cn("pr-comment", props.depth === "reply" && "is-reply")}
-      id={`comment-${props.comment.id}`}
-    >
+    <article className="pr-comment" id={`comment-${props.comment.id}`}>
       <MemberAvatar name={props.comment.author.name} image={props.comment.author.image} />
       <div className="pr-comment-main">
         <header className="pr-comment-header">
@@ -143,10 +116,10 @@ function CommentCard(props: {
             }}
           />
         ) : (
-          <CommentBody body={props.comment.body} members={props.members} deleted={deleted} />
+          <CommentMarkdown body={props.comment.body} members={props.members} deleted={deleted} />
         )}
 
-        {!deleted && props.depth === "root" && props.canComment ? (
+        {!deleted && props.canComment && props.comment.canReply ? (
           <div className="pr-comment-footer">
             <button
               type="button"
@@ -190,6 +163,79 @@ function CommentCard(props: {
   );
 }
 
+function CommentTreeNode(props: {
+  node: PrThreadView;
+  isLast: boolean;
+  members: MentionableMember[];
+  currentUserId: string;
+  canComment: boolean;
+  orgId: string;
+  orgSlug: string;
+  repoId: string;
+  pullNumber: number;
+  onChanged: () => Promise<void>;
+}) {
+  const nested = props.node.depth > 0;
+  return (
+    <div
+      className={cn(
+        "pr-comment-node",
+        nested && "is-nested",
+        props.isLast && "is-last",
+        props.node.replies.length > 0 && "has-children",
+      )}
+    >
+      <CommentCard
+        comment={props.node.comment}
+        members={props.members}
+        currentUserId={props.currentUserId}
+        canComment={props.canComment}
+        orgId={props.orgId}
+        orgSlug={props.orgSlug}
+        repoId={props.repoId}
+        pullNumber={props.pullNumber}
+        onChanged={props.onChanged}
+      />
+      {props.node.replies.length > 0 ? (
+        <div className="pr-comment-children">
+          {props.node.replies.map((reply, index) => (
+            <CommentTreeNode
+              key={reply.comment.id}
+              node={reply}
+              isLast={index === props.node.replies.length - 1}
+              members={props.members}
+              currentUserId={props.currentUserId}
+              canComment={props.canComment}
+              orgId={props.orgId}
+              orgSlug={props.orgSlug}
+              repoId={props.repoId}
+              pullNumber={props.pullNumber}
+              onChanged={props.onChanged}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function useCommentHashHighlight() {
+  useEffect(() => {
+    const highlight = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (!hash.startsWith("comment-")) return;
+      const node = document.getElementById(hash);
+      if (!node) return;
+      node.scrollIntoView({ behavior: "smooth", block: "center" });
+      node.classList.add("is-highlighted");
+      window.setTimeout(() => node.classList.remove("is-highlighted"), 2400);
+    };
+    highlight();
+    window.addEventListener("hashchange", highlight);
+    return () => window.removeEventListener("hashchange", highlight);
+  }, []);
+}
+
 export function PrMemberCommentsPanel(props: {
   orgId: string;
   orgSlug: string;
@@ -202,6 +248,7 @@ export function PrMemberCommentsPanel(props: {
   error?: string | null;
   onRefresh: () => Promise<void>;
 }) {
+  useCommentHashHighlight();
   return (
     <Panel className="settings-panel gitzmo-panel pr-comments-panel">
       <div className="panel-heading">
@@ -226,40 +273,20 @@ export function PrMemberCommentsPanel(props: {
         </div>
       ) : (
         <div className="pr-comment-threads">
-          {props.threads.map((thread) => (
-            <div key={thread.comment.id} className="pr-comment-thread">
-              <CommentCard
-                comment={thread.comment}
-                members={props.members}
-                currentUserId={props.currentUserId}
-                canComment={props.canComment}
-                depth="root"
-                orgId={props.orgId}
-                orgSlug={props.orgSlug}
-                repoId={props.repoId}
-                pullNumber={props.pullNumber}
-                onChanged={props.onRefresh}
-              />
-              {thread.replies.length > 0 ? (
-                <div className="pr-comment-replies">
-                  {thread.replies.map((reply) => (
-                    <CommentCard
-                      key={reply.id}
-                      comment={reply}
-                      members={props.members}
-                      currentUserId={props.currentUserId}
-                      canComment={props.canComment}
-                      depth="reply"
-                      orgId={props.orgId}
-                      orgSlug={props.orgSlug}
-                      repoId={props.repoId}
-                      pullNumber={props.pullNumber}
-                      onChanged={props.onRefresh}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
+          {props.threads.map((thread, index) => (
+            <CommentTreeNode
+              key={thread.comment.id}
+              node={thread}
+              isLast={index === props.threads.length - 1}
+              members={props.members}
+              currentUserId={props.currentUserId}
+              canComment={props.canComment}
+              orgId={props.orgId}
+              orgSlug={props.orgSlug}
+              repoId={props.repoId}
+              pullNumber={props.pullNumber}
+              onChanged={props.onRefresh}
+            />
           ))}
         </div>
       )}

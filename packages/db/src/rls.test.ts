@@ -8,6 +8,7 @@ import {
   notification,
   organization,
   prThreadComment,
+  pullRequest,
   repo,
   user,
 } from "./schema";
@@ -239,16 +240,38 @@ describe.runIf(Boolean(databaseUrl))("org RLS isolation", () => {
       },
     ]);
 
-    // pull_request rows are required by FK; insert via raw SQL to avoid importing the whole graph
     const prA = id("pr");
     const prB = id("pr");
-    await db.execute(sql`
-      insert into pull_request (
-        id, org_id, repo_id, github_id, number, title, state, draft, labels_json, checks_status, created_at, updated_at
-      ) values
-      (${prA}, ${orgA}, ${repoA}, ${`ghpr-${prA.slice(-6)}`}, 1, 'A', 'open', false, '[]', 'unknown', ${now}, ${now}),
-      (${prB}, ${orgB}, ${repoB}, ${`ghpr-${prB.slice(-6)}`}, 1, 'B', 'open', false, '[]', 'unknown', ${now}, ${now})
-    `);
+    await db.insert(pullRequest).values([
+      {
+        id: prA,
+        orgId: orgA,
+        repoId: repoA,
+        githubId: `ghpr-${prA.slice(-6)}`,
+        number: 1,
+        title: "A",
+        state: "open",
+        draft: false,
+        labelsJson: "[]",
+        checksStatus: "unknown",
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: prB,
+        orgId: orgB,
+        repoId: repoB,
+        githubId: `ghpr-${prB.slice(-6)}`,
+        number: 1,
+        title: "B",
+        state: "open",
+        draft: false,
+        labelsJson: "[]",
+        checksStatus: "unknown",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
 
     const commentA = id("prtc");
     const commentB = id("prtc");

@@ -16,7 +16,7 @@ import {
 } from "@gitzmo/db/schema";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { getAuth, isAuthConfigured } from "./auth.server";
 import { getDb } from "./db.server";
 import {
@@ -25,6 +25,13 @@ import {
   normalizeCommentBody,
   parseMemberMentions,
 } from "./pr-mentions";
+import { notificationTargetsForComment } from "./pr-notification-targets";
+import {
+  buildCommentTree,
+  canReplyAtDepth,
+  commentDepth,
+  MAX_COMMENT_TREE_DEPTH,
+} from "./pr-thread-tree";
 
 async function requireSessionMembership(orgId: string) {
   if (!isAuthConfigured()) throw new Error("Auth is not configured");
@@ -143,11 +150,14 @@ export type PrThreadCommentView = {
   mentionUserIds: string[];
   canEdit: boolean;
   canDelete: boolean;
+  canReply: boolean;
+  depth: number;
 };
 
 export type PrThreadView = {
   comment: PrThreadCommentView;
-  replies: PrThreadCommentView[];
+  depth: number;
+  replies: PrThreadView[];
 };
 
 function toCommentView(
@@ -165,6 +175,7 @@ function toCommentView(
   },
   mentionUserIds: string[],
   viewerUserId: string,
+  depth: number,
 ): PrThreadCommentView {
   const deleted = Boolean(row.deletedAt);
   return {
@@ -183,6 +194,8 @@ function toCommentView(
     mentionUserIds,
     canEdit: !deleted && row.authorUserId === viewerUserId,
     canDelete: !deleted && row.authorUserId === viewerUserId,
+    canReply: !deleted && canReplyAtDepth(depth),
+    depth,
   };
 }
 
@@ -240,22 +253,16 @@ export const listPrThreadComments = createServerFn({ method: "GET" })
         mentionsByComment.set(mention.commentId, list);
       }
 
+      const byId = new Map(rows.map((row) => [row.id, { parentId: row.parentId }]));
       const views = rows.map((row) =>
-        toCommentView(row, mentionsByComment.get(row.id) ?? [], session.user.id),
+        toCommentView(
+          row,
+          mentionsByComment.get(row.id) ?? [],
+          session.user.id,
+          commentDepth(row.id, byId),
+        ),
       );
-      const topLevel = views.filter((item) => !item.parentId);
-      const repliesByParent = new Map<string, PrThreadCommentView[]>();
-      for (const item of views) {
-        if (!item.parentId) continue;
-        const list = repliesByParent.get(item.parentId) ?? [];
-        list.push(item);
-        repliesByParent.set(item.parentId, list);
-      }
-
-      const threads: PrThreadView[] = topLevel.map((comment) => ({
-        comment,
-        replies: repliesByParent.get(comment.id) ?? [],
-      }));
+      const threads = buildCommentTree(views) as PrThreadView[];
 
       return {
         threads,
@@ -304,6 +311,7 @@ export const createPrThreadComment = createServerFn({ method: "POST" })
       );
 
       const parentId: string | null = data.parentId ?? null;
+      let parentAuthorUserId: string | null = null;
       if (parentId) {
         const parents = await tx
           .select({
@@ -311,6 +319,7 @@ export const createPrThreadComment = createServerFn({ method: "POST" })
             parentId: prThreadComment.parentId,
             pullRequestId: prThreadComment.pullRequestId,
             deletedAt: prThreadComment.deletedAt,
+            authorUserId: prThreadComment.authorUserId,
           })
           .from(prThreadComment)
           .where(and(forOrg(prThreadComment, data.orgId), eq(prThreadComment.id, parentId)))
@@ -319,11 +328,24 @@ export const createPrThreadComment = createServerFn({ method: "POST" })
         if (!parent || parent.pullRequestId !== prRow.id) {
           throw new Error("Parent comment not found");
         }
-        if (parent.parentId) {
-          throw new Error("Replies can only be nested one level deep");
-        }
         if (parent.deletedAt) {
           throw new Error("Cannot reply to a deleted comment");
+        }
+        parentAuthorUserId = parent.authorUserId;
+
+        const threadRows = await tx
+          .select({
+            id: prThreadComment.id,
+            parentId: prThreadComment.parentId,
+          })
+          .from(prThreadComment)
+          .where(
+            and(forOrg(prThreadComment, data.orgId), eq(prThreadComment.pullRequestId, prRow.id)),
+          );
+        const byId = new Map(threadRows.map((row) => [row.id, { parentId: row.parentId }]));
+        const parentDepth = commentDepth(parent.id, byId);
+        if (!canReplyAtDepth(parentDepth)) {
+          throw new Error(`Replies can nest up to ${MAX_COMMENT_TREE_DEPTH} levels`);
         }
       }
 
@@ -350,7 +372,14 @@ export const createPrThreadComment = createServerFn({ method: "POST" })
             createdAt: now,
           })),
         );
+      }
 
+      const targets = notificationTargetsForComment({
+        actorUserId: session.user.id,
+        parentAuthorUserId,
+        mentionedUserIds: mentions.map((mention) => mention.userId),
+      });
+      if (targets.length > 0) {
         const actorName = session.user.name?.trim() || session.user.email;
         const href = commentHref({
           orgSlug: data.orgSlug,
@@ -359,13 +388,16 @@ export const createPrThreadComment = createServerFn({ method: "POST" })
           commentId,
         });
         await tx.insert(notification).values(
-          mentions.map((mention) => ({
+          targets.map((target) => ({
             id: createId("ntf"),
             orgId: data.orgId,
-            userId: mention.userId,
+            userId: target.userId,
             actorUserId: session.user.id,
-            type: "pr_mention",
-            title: `${actorName} mentioned you`,
+            type: target.type,
+            title:
+              target.type === "pr_reply"
+                ? `${actorName} replied to your comment`
+                : `${actorName} mentioned you`,
             body: `On ${repoRow.fullName}#${prRow.number}: ${body.slice(0, 140)}`,
             href,
             pullRequestId: prRow.id,
@@ -542,14 +574,21 @@ export type NotificationView = {
 };
 
 export const listNotifications = createServerFn({ method: "GET" })
-  .validator((input: { orgId: string; limit?: number }) => input)
+  .validator(
+    (input: { orgId: string; limit?: number; filter?: "all" | "unread" | "read" }) => input,
+  )
   .handler(async ({ data }) => {
     const { session, membership } = await requireSessionMembership(data.orgId);
     assertDiscussionView(data.orgId, membership.role);
-    const limit = Math.min(Math.max(data.limit ?? 20, 1), 50);
+    const limit = Math.min(Math.max(data.limit ?? 20, 1), 100);
+    const filter = data.filter ?? "all";
     const db = getDb();
 
     return withOrgRls(db, data.orgId, async (tx) => {
+      const filters = [forOrg(notification, data.orgId), eq(notification.userId, session.user.id)];
+      if (filter === "unread") filters.push(isNull(notification.readAt));
+      if (filter === "read") filters.push(isNotNull(notification.readAt));
+
       const rows = await tx
         .select({
           id: notification.id,
@@ -566,7 +605,7 @@ export const listNotifications = createServerFn({ method: "GET" })
         })
         .from(notification)
         .leftJoin(user, eq(user.id, notification.actorUserId))
-        .where(and(forOrg(notification, data.orgId), eq(notification.userId, session.user.id)))
+        .where(and(...filters))
         .orderBy(desc(notification.createdAt))
         .limit(limit);
 

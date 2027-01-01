@@ -51,4 +51,10 @@ describe("pr mentions", () => {
       { type: "text", value: " please", start: 17 },
     ]);
   });
+
+  it("ignores mentions inside inline code and fenced blocks", () => {
+    const body = "Hi @AdaLovelace `@GraceHopper`\n```\n@linus\n```";
+    const matches = parseMemberMentions(body, members);
+    expect(matches.map((item) => item.userId)).toEqual(["u1"]);
+  });
 });
