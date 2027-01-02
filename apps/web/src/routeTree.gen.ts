@@ -44,6 +44,7 @@ import { Route as UiGalleryRepoPullsRouteImport } from './routes/ui-gallery/repo
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
+import { Route as UiGallerySettingsSkeletonRouteImport } from './routes/ui-gallery/settings-skeleton'
 import { Route as UiGalleryUpdatesRouteImport } from './routes/ui-gallery/updates'
 import { Route as UiGalleryWorkspaceBugsRouteImport } from './routes/ui-gallery/workspace-bugs'
 import { Route as UiGalleryWorkspaceHealthRouteImport } from './routes/ui-gallery/workspace-health'
@@ -254,6 +255,12 @@ const UiGalleryReposSkeletonRoute = UiGalleryReposSkeletonRouteImport.update({
   path: '/repos-skeleton',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGallerySettingsSkeletonRoute =
+  UiGallerySettingsSkeletonRouteImport.update({
+    id: '/settings-skeleton',
+    path: '/settings-skeleton',
+    getParentRoute: () => UiGalleryRoute,
+  } as any)
 const UiGalleryUpdatesRoute = UiGalleryUpdatesRouteImport.update({
   id: '/updates',
   path: '/updates',
@@ -472,6 +479,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/settings-skeleton': typeof UiGallerySettingsSkeletonRoute
   '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
@@ -541,6 +549,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/settings-skeleton': typeof UiGallerySettingsSkeletonRoute
   '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
@@ -613,6 +622,7 @@ export interface FileRoutesById {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/settings-skeleton': typeof UiGallerySettingsSkeletonRoute
   '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/settings-skeleton'
     | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/settings-skeleton'
     | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
@@ -826,6 +838,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/settings-skeleton'
     | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
@@ -1130,6 +1143,13 @@ declare module '@tanstack/react-router' {
       path: '/repos-skeleton'
       fullPath: '/ui-gallery/repos-skeleton'
       preLoaderRoute: typeof UiGalleryReposSkeletonRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/settings-skeleton': {
+      id: '/ui-gallery/settings-skeleton'
+      path: '/settings-skeleton'
+      fullPath: '/ui-gallery/settings-skeleton'
+      preLoaderRoute: typeof UiGallerySettingsSkeletonRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/updates': {
@@ -1489,6 +1509,7 @@ interface UiGalleryRouteChildren {
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
   UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
+  UiGallerySettingsSkeletonRoute: typeof UiGallerySettingsSkeletonRoute
   UiGalleryUpdatesRoute: typeof UiGalleryUpdatesRoute
   UiGalleryWorkspaceBugsRoute: typeof UiGalleryWorkspaceBugsRoute
   UiGalleryWorkspaceHealthRoute: typeof UiGalleryWorkspaceHealthRoute
@@ -1517,6 +1538,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
   UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
+  UiGallerySettingsSkeletonRoute: UiGallerySettingsSkeletonRoute,
   UiGalleryUpdatesRoute: UiGalleryUpdatesRoute,
   UiGalleryWorkspaceBugsRoute: UiGalleryWorkspaceBugsRoute,
   UiGalleryWorkspaceHealthRoute: UiGalleryWorkspaceHealthRoute,
