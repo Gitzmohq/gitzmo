@@ -97,16 +97,19 @@ export async function claimJobs(db: any, limit = 5, options: ClaimJobsOptions = 
 
     const claimed = [];
     for (const row of rows) {
+      const lockedAt = new Date();
+      const lockedBy = createId("claim");
       await tx
         .update(jobQueue)
         .set({
           status: "processing",
-          lockedAt: new Date(),
+          lockedAt,
+          lockedBy,
           attempts: sql`${jobQueue.attempts} + 1`,
           updatedAt: new Date(),
         })
         .where(eq(jobQueue.id, row.id));
-      claimed.push(row);
+      claimed.push({ ...row, lockedAt, lockedBy });
     }
     return claimed as Array<{
       id: string;
@@ -114,28 +117,56 @@ export async function claimJobs(db: any, limit = 5, options: ClaimJobsOptions = 
       name: string;
       payload: string;
       attempts: number;
+      lockedAt: Date | null;
+      lockedBy: string | null;
     }>;
   });
 }
 
-export async function completeJob(db: any, id: string) {
-  await db
-    .update(jobQueue)
-    .set({ status: "done", lockedAt: null, updatedAt: new Date(), lastError: null })
-    .where(eq(jobQueue.id, id));
+function claimOwnership(id: string, lockedBy?: string | null) {
+  const conditions = [eq(jobQueue.id, id), eq(jobQueue.status, "processing")];
+  if (lockedBy) {
+    conditions.push(eq(jobQueue.lockedBy, lockedBy));
+  }
+  return and(...conditions);
 }
 
-export async function failJob(db: any, id: string, error: string, requeue = false) {
+/**
+ * Mark a claimed job done only while this worker still owns the processing row.
+ * If completeJob committed and the response was lost, a later fail/requeue is a no-op
+ * because status is no longer `processing`. `lockedBy` is the claim token from claimJobs.
+ */
+export async function completeJob(db: any, id: string, lockedBy?: string | null) {
+  await db
+    .update(jobQueue)
+    .set({
+      status: "done",
+      lockedAt: null,
+      lockedBy: null,
+      updatedAt: new Date(),
+      lastError: null,
+    })
+    .where(claimOwnership(id, lockedBy));
+}
+
+export async function failJob(
+  db: any,
+  id: string,
+  error: string,
+  requeue = false,
+  lockedBy?: string | null,
+) {
   await db
     .update(jobQueue)
     .set({
       status: requeue ? "queued" : "failed",
       lockedAt: null,
+      lockedBy: null,
       lastError: error.slice(0, 2000),
       runAt: requeue ? new Date(Date.now() + 15_000) : new Date(),
       updatedAt: new Date(),
     })
-    .where(eq(jobQueue.id, id));
+    .where(claimOwnership(id, lockedBy));
 }
 
 /** Default age before a processing lock is treated as orphaned. */
@@ -167,11 +198,12 @@ export async function recoverStuckJobs(db: any, staleMs = DEFAULT_STALE_JOB_MS) 
       .set({
         status: "queued",
         lockedAt: null,
+        lockedBy: null,
         lastError: "Recovered stuck processing job",
         runAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(jobQueue.id, row.id));
+      .where(and(eq(jobQueue.id, row.id), eq(jobQueue.status, "processing")));
   }
   return stuck.length;
 }

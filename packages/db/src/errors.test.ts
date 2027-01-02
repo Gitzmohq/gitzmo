@@ -4,6 +4,7 @@ import {
   isIdempotentReadSql,
   isTransientConnectionError,
   reconnectBackoffMs,
+  registerDatabaseHost,
   withConnectionRetry,
 } from "./errors";
 
@@ -42,6 +43,57 @@ describe("isTransientConnectionError", () => {
       isTransientConnectionError(
         Object.assign(new Error("Connection terminated unexpectedly"), {
           code: "CONNECTION_CLOSED",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat a unique violation as a connection error when params contain 080bc", () => {
+    expect(
+      isTransientConnectionError({
+        message: 'Failed query: insert into "session" ("id") values ($1)\nparams: 080bc',
+        cause: Object.assign(new Error("duplicate key value violates unique constraint"), {
+          code: "23505",
+        }),
+      }),
+    ).toBe(false);
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("duplicate key value violates unique constraint"), {
+          code: "23505",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("does not treat GitHub DNS failures as DB connection errors", () => {
+    registerDatabaseHost("ep-example.neon.tech");
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("getaddrinfo ENOTFOUND api.github.com"), {
+          code: "ENOTFOUND",
+          hostname: "api.github.com",
+          syscall: "getaddrinfo",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("getaddrinfo EAI_AGAIN api.github.com"), {
+          code: "EAI_AGAIN",
+          hostname: "api.github.com",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("treats DNS failures against the registered DB host as connection errors", () => {
+    registerDatabaseHost("ep-example.neon.tech");
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("getaddrinfo ENOTFOUND ep-example.neon.tech"), {
+          code: "ENOTFOUND",
+          hostname: "ep-example.neon.tech",
         }),
       ),
     ).toBe(true);

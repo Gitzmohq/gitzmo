@@ -82,7 +82,7 @@ Migrations run as the DB owner. Request paths use `withOrgRls()` which `SET LOCA
 
 ### Neon / serverless Postgres
 
-`createDb()` configures postgres.js with `idle_timeout: 20`, `max_lifetime: 30m`, `connect_timeout: 10`, `keep_alive: 30`, and `prepare: false` so idle pool connections are closed before Neon scale-to-zero kills them. Idempotent reads get a single automatic retry on `ECONNRESET` / connection-terminated errors (writes and in-transaction queries do not). The worker poll loop catches connection-class failures, discards the dead client via the pool, and retries with capped exponential backoff plus jitter instead of exiting.
+`createDb()` configures postgres.js with `idle_timeout: 20`, `max_lifetime: 30m`, `connect_timeout: 10`, `keep_alive: 30`, and `prepare: false` so idle pool connections are closed before Neon scale-to-zero kills them. postgres.js drops a dead connection from the pool and opens a new one on the next query. Idempotent reads get a single automatic retry on `ECONNRESET` / connection-terminated errors (writes and in-transaction queries do not). The worker poll loop catches those connection failures and retries with capped exponential backoff plus jitter instead of exiting.
 
 ### Connect flow
 

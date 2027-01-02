@@ -1,6 +1,6 @@
 import { type createDb, isTransientConnectionError } from "@gitzmo/db";
 import { describe, expect, it, vi } from "vitest";
-import { processJob, runWorkerLoop } from "./index";
+import { MAX_CONNECTION_JOB_ATTEMPTS, processJob, runWorkerLoop } from "./index";
 
 function connectionError(message = "Connection terminated unexpectedly", code = "ECONNRESET") {
   return Object.assign(new Error(message), { code });
@@ -72,7 +72,8 @@ describe("processJob connection failures", () => {
         orgId: null,
         name: "review.post",
         payload: "{}",
-        attempts: 9,
+        attempts: 2,
+        lockedBy: "claim_1",
       },
       null,
       null,
@@ -103,6 +104,40 @@ describe("processJob connection failures", () => {
       expect.objectContaining({ code: "ECONNRESET", jobId: "job_1" }),
     );
     expect(isTransientConnectionError(connectionError())).toBe(true);
+  });
+
+  it("stops requeueing connection failures after the connection retry cap", async () => {
+    const failJobCalls: Array<{ requeue: boolean }> = [];
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    };
+
+    await processJob(
+      { $client: {} } as ReturnType<typeof createDb>,
+      {
+        id: "job_cap",
+        orgId: null,
+        name: "review.post",
+        payload: "{}",
+        attempts: MAX_CONNECTION_JOB_ATTEMPTS,
+        lockedBy: "claim_cap",
+      },
+      null,
+      null,
+      logger,
+      {
+        runJob: async () => {
+          throw connectionError();
+        },
+        failJob: async (_db, _id, _error, requeue) => {
+          failJobCalls.push({ requeue: Boolean(requeue) });
+        },
+      },
+    );
+
+    expect(failJobCalls).toEqual([{ requeue: false }]);
   });
 
   it("still permanently fails genuine application errors after enough attempts", async () => {

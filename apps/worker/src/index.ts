@@ -4,9 +4,7 @@ import { loadKekFromEnv } from "@gitzmo/crypto";
 import {
   connectionErrorCode,
   createDb,
-  emitDbPoolError,
   isTransientConnectionError,
-  onDbPoolEvent,
   reconnectBackoffMs,
 } from "@gitzmo/db";
 import {
@@ -147,6 +145,11 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Application failures stop retrying after this many claimed attempts. */
+export const MAX_JOB_ATTEMPTS = 5;
+/** Connection-loss requeues use a higher cap so Neon blips do not fail work forever. */
+export const MAX_CONNECTION_JOB_ATTEMPTS = 20;
+
 export type ProcessJobDeps = {
   completeJob?: typeof completeJob;
   failJob?: typeof failJob;
@@ -161,6 +164,7 @@ export async function processJob(
     name: string;
     payload: string;
     attempts: number;
+    lockedBy?: string | null;
   },
   githubConfig: GitHubAppConfig | null,
   kek: ReturnType<typeof loadKekFromEnv>,
@@ -211,24 +215,19 @@ export async function processJob(
     } else {
       logger.warn("unknown job skipped", { name: job.name, id: job.id });
     }
-    await complete(db, job.id);
+    await complete(db, job.id, job.lockedBy);
   } catch (error) {
     const message = errorMessage(error);
     if (isTransientConnectionError(error)) {
-      emitDbPoolError(
-        db,
-        error instanceof Error
-          ? error
-          : Object.assign(new Error(message), { code: connectionErrorCode(error) }),
-      );
+      const requeue = job.attempts < MAX_CONNECTION_JOB_ATTEMPTS;
       logger.warn("db reconnect", {
         code: connectionErrorCode(error) ?? "unknown",
         jobId: job.id,
         name: job.name,
-        note: "job requeued after connection error",
+        note: requeue ? "job requeued after connection error" : "connection retries exhausted",
       });
       try {
-        await fail(db, job.id, message, true);
+        await fail(db, job.id, message, requeue, job.lockedBy);
       } catch (failError) {
         if (isTransientConnectionError(failError)) {
           logger.warn("db reconnect", {
@@ -245,13 +244,9 @@ export async function processJob(
 
     logger.error("job failed", { id: job.id, name: job.name, error: message });
     try {
-      await fail(db, job.id, message, job.attempts < 5);
+      await fail(db, job.id, message, job.attempts < MAX_JOB_ATTEMPTS, job.lockedBy);
     } catch (failError) {
       if (isTransientConnectionError(failError)) {
-        emitDbPoolError(
-          db,
-          failError instanceof Error ? failError : new Error(errorMessage(failError)),
-        );
         logger.warn("db reconnect", {
           code: connectionErrorCode(failError) ?? "unknown",
           jobId: job.id,
@@ -333,10 +328,6 @@ export async function runWorkerLoop(options: WorkerLoopOptions) {
         if (recovered > 0) logger.warn("recovered stuck jobs", { recovered });
       } catch (error) {
         if (isTransientConnectionError(error)) {
-          emitDbPoolError(
-            options.db,
-            error instanceof Error ? error : new Error(errorMessage(error)),
-          );
           consecutiveFailures += 1;
           const backoffMs = reconnectBackoffMs(consecutiveFailures, { random });
           logger.warn("db reconnect", {
@@ -360,7 +351,6 @@ export async function runWorkerLoop(options: WorkerLoopOptions) {
       if (!isTransientConnectionError(error)) {
         throw error;
       }
-      emitDbPoolError(options.db, error instanceof Error ? error : new Error(errorMessage(error)));
       consecutiveFailures += 1;
       const backoffMs = reconnectBackoffMs(consecutiveFailures, { random });
       logger.warn("db reconnect", {
@@ -385,8 +375,6 @@ async function main() {
     idle_timeout: 20,
     keep_alive: 30,
   });
-  // Explicit listener so pool 'error' signals are never unhandled (node-pg rule).
-  onDbPoolEvent(db, "error", () => {});
 
   log.info("worker started", { queues: queueNames.length });
 

@@ -1,6 +1,6 @@
 import { createAuth, isFirstUserSetup } from "@gitzmo/auth";
 import { type Env, getAuthBaseURL, parseEnv } from "@gitzmo/config";
-import { createDb, onDbPoolEvent } from "@gitzmo/db";
+import { createDb } from "@gitzmo/db";
 import { createEmailSender } from "@gitzmo/email";
 import { createRedactingAuthLogHandler } from "@gitzmo/observability";
 
@@ -33,7 +33,6 @@ export function getAuthContext() {
     idle_timeout: 20,
     keep_alive: 30,
   });
-  onDbPoolEvent(db, "error", () => {});
   const auth = createAuth({
     db,
     secret: env.BETTER_AUTH_SECRET,

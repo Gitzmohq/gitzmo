@@ -1,76 +1,134 @@
-/** Transient TCP/Postgres connection failures common with Neon scale-to-zero. */
-const TRANSIENT_CODES = new Set([
+/** SQLSTATEs that mean the connection or server cannot serve this query. */
+const TRANSIENT_SQLSTATES = new Set([
+  "57P01", // admin_shutdown
+  "57P02", // crash_shutdown
+  "57P03", // cannot_connect_now
+  "53300", // too_many_connections
+]);
+
+/** Node socket / postgres.js driver codes. Checked on `code` / `errno` only. */
+const DRIVER_CODES = new Set([
   "ECONNRESET",
   "EPIPE",
   "ETIMEDOUT",
   "ECONNREFUSED",
-  "ENOTFOUND",
-  "EAI_AGAIN",
   "ECONNABORTED",
-  "57P01", // admin_shutdown
-  "57P02", // crash_shutdown
-  "57P03", // cannot_connect_now
   "CONNECTION_CLOSED",
-  "CONNECT_TIMEOUT",
+  "CONNECTION_ENDED",
   "CONNECTION_DESTROYED",
+  "CONNECT_TIMEOUT",
 ]);
 
-const TRANSIENT_MESSAGE =
-  /econnreset|epipe|etimedout|econnrefused|enotfound|eai_again|connection terminated|connection ended unexpectedly|connection closed|server closed the connection|cannot acquire a connection|terminating connection due to administrator command|admin[_ ]shutdown|cannot[_ ]connect[_ ]now|connect[_ ]timeout|connection[_ ]destroyed|connection[_ ]closed|too many connections|max client connections|remaining connection slots|the database system is (starting|shutting|in recovery)|broken pipe|socket hang up|read econnreset|write econnreset|57p0[123]|08[0-9a-z]{3}/i;
+const DNS_CODES = new Set(["ENOTFOUND", "EAI_AGAIN"]);
 
-function readErrorCode(record: {
-  code?: string;
-  errno?: string | number;
-  severity?: string;
-}): string | undefined {
+/** Specific postgres.js / libpq phrases. Never used to scan drizzle query params. */
+const DRIVER_MESSAGE =
+  /connection terminated|connection ended unexpectedly|server closed the connection|cannot acquire a connection|terminating connection due to administrator command|connection_closed|connection_ended|connection_destroyed|connect_timeout/i;
+
+const registeredDbHosts = new Set<string>();
+
+/** Record a DATABASE_URL host so DNS failures can be attributed to the DB client. */
+export function registerDatabaseHost(host: string | undefined | null): void {
+  if (!host) return;
+  registeredDbHosts.add(host.trim().toLowerCase());
+}
+
+export function databaseHostFromUrl(connectionString: string): string | undefined {
+  try {
+    const normalized = connectionString.replace(/^postgres(ql)?:/i, "http:");
+    const host = new URL(normalized).hostname;
+    return host || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isSqlState(code: string): boolean {
+  return /^[0-9A-Z]{5}$/i.test(code);
+}
+
+function isTransientSqlState(code: string): boolean {
+  if (TRANSIENT_SQLSTATES.has(code.toUpperCase())) return true;
+  // Class 08: connection_exception (08000, 08003, 08006, 08P01, ...)
+  return /^08[0-9A-Z]{3}$/i.test(code);
+}
+
+function readErrorCode(record: { code?: string; errno?: string | number }): string | undefined {
   if (record.code != null && String(record.code).length > 0) return String(record.code);
   if (typeof record.errno === "string" && record.errno.length > 0) return record.errno;
-  if (typeof record.errno === "number") return String(record.errno);
   return undefined;
 }
 
-function isTransientCode(code: string | undefined): boolean {
-  if (!code) return false;
-  if (TRANSIENT_CODES.has(code)) return true;
-  // Class 08: connection_exception (08000, 08003, 08006, 08P01, ...)
-  if (/^08[0-9A-Z]{3}$/i.test(code)) return true;
+function walkErrorChain(error: unknown): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = [];
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    out.push(current as Record<string, unknown>);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return out;
+}
+
+function findSqlState(error: unknown): string | undefined {
+  for (const record of walkErrorChain(error)) {
+    const code = readErrorCode(record as { code?: string; errno?: string | number });
+    if (code && isSqlState(code)) return code;
+  }
+  return undefined;
+}
+
+function isDrizzleQueryWrapper(message: string): boolean {
+  return /^Failed query:/i.test(message) || /\nparams:/i.test(message);
+}
+
+function hostFromRecord(record: Record<string, unknown>): string | undefined {
+  for (const key of ["hostname", "address", "host"] as const) {
+    const value = record[key];
+    if (typeof value === "string" && value.length > 0) return value.toLowerCase();
+  }
+  return undefined;
+}
+
+function originatedFromDbClient(error: unknown): boolean {
+  for (const record of walkErrorChain(error)) {
+    const host = hostFromRecord(record);
+    if (host && registeredDbHosts.has(host)) return true;
+    const stack = record.stack;
+    if (typeof stack === "string" && /[/\\]postgres[/\\]|node_modules[/\\]postgres/.test(stack)) {
+      return true;
+    }
+  }
   return false;
 }
 
 /** Walk drizzle/postgres.js error chains and return the first useful code. */
 export function connectionErrorCode(error: unknown): string | undefined {
-  const seen = new Set<unknown>();
-  let current: unknown = error;
-  while (current && typeof current === "object" && !seen.has(current)) {
-    seen.add(current);
-    const record = current as {
-      code?: string;
-      errno?: string | number;
-      cause?: unknown;
-    };
-    const code = readErrorCode(record);
+  const sqlState = findSqlState(error);
+  if (sqlState) return sqlState;
+  for (const record of walkErrorChain(error)) {
+    const code = readErrorCode(record as { code?: string; errno?: string | number });
     if (code) return code;
-    current = record.cause;
   }
   return undefined;
 }
 
 export function isTransientConnectionError(error: unknown): boolean {
-  const seen = new Set<unknown>();
-  let current: unknown = error;
-  while (current && typeof current === "object" && !seen.has(current)) {
-    seen.add(current);
-    const record = current as {
-      code?: string;
-      errno?: string | number;
-      message?: string;
-      cause?: unknown;
-    };
-    if (isTransientCode(readErrorCode(record))) return true;
-    if (record.message && TRANSIENT_MESSAGE.test(record.message)) return true;
-    current = record.cause;
+  const sqlState = findSqlState(error);
+  if (sqlState) return isTransientSqlState(sqlState);
+
+  for (const record of walkErrorChain(error)) {
+    const code = readErrorCode(record as { code?: string; errno?: string | number });
+    if (code && DRIVER_CODES.has(code)) return true;
+    if (code && DNS_CODES.has(code) && originatedFromDbClient(error)) return true;
+
+    const message = typeof record.message === "string" ? record.message : undefined;
+    if (message && !isDrizzleQueryWrapper(message) && DRIVER_MESSAGE.test(message)) {
+      return true;
+    }
   }
-  if (typeof error === "string") return TRANSIENT_MESSAGE.test(error);
+
   return false;
 }
 

@@ -120,6 +120,13 @@
       "when": 1798100000000,
       "tag": "0016_organization_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798200000000,
+      "tag": "0017_job_queue_locked_by",
+      "breakpoints": true
     }
   ]
 }
