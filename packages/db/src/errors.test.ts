@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { isIdempotentReadSql, isTransientConnectionError, withConnectionRetry } from "./errors";
+import {
+  connectionErrorCode,
+  isIdempotentReadSql,
+  isTransientConnectionError,
+  reconnectBackoffMs,
+  withConnectionRetry,
+} from "./errors";
 
 describe("isTransientConnectionError", () => {
   it("detects ECONNRESET and nested drizzle causes", () => {
@@ -20,6 +26,46 @@ describe("isTransientConnectionError", () => {
       isTransientConnectionError(Object.assign(new Error("admin shutdown"), { code: "57P01" })),
     ).toBe(true);
     expect(isTransientConnectionError(new Error("unique violation"))).toBe(false);
+  });
+
+  it("detects 08xxx SQLSTATEs and administrator command text", () => {
+    expect(
+      isTransientConnectionError(Object.assign(new Error("connection_failure"), { code: "08006" })),
+    ).toBe(true);
+    expect(
+      isTransientConnectionError(Object.assign(new Error("protocol violation"), { code: "08P01" })),
+    ).toBe(true);
+    expect(
+      isTransientConnectionError(new Error("terminating connection due to administrator command")),
+    ).toBe(true);
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("Connection terminated unexpectedly"), {
+          code: "CONNECTION_CLOSED",
+        }),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("connectionErrorCode", () => {
+  it("reads nested codes", () => {
+    expect(
+      connectionErrorCode({
+        message: "Failed query",
+        cause: Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+      }),
+    ).toBe("ECONNRESET");
+    expect(connectionErrorCode(new Error("no code"))).toBeUndefined();
+  });
+});
+
+describe("reconnectBackoffMs", () => {
+  it("caps exponential growth and adds jitter", () => {
+    expect(reconnectBackoffMs(1, { random: () => 0 })).toBe(500);
+    expect(reconnectBackoffMs(2, { random: () => 0 })).toBe(1000);
+    expect(reconnectBackoffMs(10, { random: () => 0 })).toBe(30_000);
+    expect(reconnectBackoffMs(3, { random: () => 0.5, jitterMs: 200 })).toBe(2000 + 100);
   });
 });
 

@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres, { type Sql } from "postgres";
@@ -5,6 +6,17 @@ import { isIdempotentReadSql, isTransientConnectionError } from "./errors";
 import * as schema from "./schema/index";
 
 export type Database = ReturnType<typeof createDb>;
+
+export type DbPoolEvents = {
+  /**
+   * Unexpected pool/connection failure.
+   * Callers should attach this (or rely on the built-in no-op) so an 'error'
+   * emit never becomes an unhandled EventEmitter exception.
+   */
+  error: (error: Error) => void;
+  /** Fired when a pooled connection closes (idle, lifetime, or remote). */
+  close: (connId: number) => void;
+};
 
 export type CreateDbOptions = {
   max?: number;
@@ -14,8 +26,17 @@ export type CreateDbOptions = {
   idle_timeout?: number;
   /** Recycle connections after N seconds (default: 30 minutes). */
   max_lifetime?: number;
+  /**
+   * TCP keepalive initial delay in seconds (postgres.js `keep_alive`).
+   * Helps detect half-open sockets after Neon/pooler drops.
+   */
+  keep_alive?: number | null;
   /** Disable the one-shot read retry wrapper (tests). */
   disableReadRetry?: boolean;
+  /** Optional listener for unexpected pool connection failures. */
+  onPoolError?: (error: Error) => void;
+  /** Called when a pooled connection closes (idle timeout, lifetime, or remote close). */
+  onPoolClose?: (connId: number) => void;
 };
 
 const DEFAULTS = {
@@ -23,12 +44,43 @@ const DEFAULTS = {
   connect_timeout: 10,
   idle_timeout: 20,
   max_lifetime: 60 * 30,
+  keep_alive: 30,
 } as const;
+
+const poolEmitters = new WeakMap<object, EventEmitter>();
+
+/**
+ * Attach handlers for pool close/error signals on a drizzle DB from `createDb`.
+ * A default no-op 'error' listener is always registered so emitting 'error'
+ * never crashes the process (same rule as node-pg `pool.on('error')`).
+ */
+export function onDbPoolEvent<K extends keyof DbPoolEvents>(
+  db: Database,
+  event: K,
+  listener: DbPoolEvents[K],
+): () => void {
+  const client = (db as { $client?: object }).$client;
+  const emitter = client ? poolEmitters.get(client) : undefined;
+  if (!emitter) {
+    return () => {};
+  }
+  emitter.on(event, listener);
+  return () => {
+    emitter.off(event, listener);
+  };
+}
+
+/** Notify pool error listeners (used when a query surfaces a dead connection). */
+export function emitDbPoolError(db: Database, error: Error): void {
+  const client = (db as { $client?: object }).$client;
+  const emitter = client ? poolEmitters.get(client) : undefined;
+  emitter?.emit("error", error);
+}
 
 /**
  * Wrap postgres.js `unsafe` so a single dead-connection failure on an
  * idempotent read is retried once on a fresh pool connection.
- * Transaction clients from `begin()` are not wrapped — no write/tx retries.
+ * Transaction clients from `begin()` are not wrapped; no write/tx retries.
  */
 function wrapSqlForReadRetry(client: Sql): Sql {
   const originalUnsafe = client.unsafe.bind(client);
@@ -83,13 +135,26 @@ function wrapSqlForReadRetry(client: Sql): Sql {
 }
 
 export function createDb(connectionString: string, options?: CreateDbOptions) {
+  const emitter = new EventEmitter();
+  // Mirror node-pg Pool: always attach an 'error' listener so emits are handled.
+  emitter.on("error", (error: Error) => {
+    options?.onPoolError?.(error);
+  });
+
   const client = postgres(connectionString, {
     max: options?.max ?? DEFAULTS.max,
     prepare: false,
     connect_timeout: options?.connect_timeout ?? DEFAULTS.connect_timeout,
     idle_timeout: options?.idle_timeout ?? DEFAULTS.idle_timeout,
     max_lifetime: options?.max_lifetime ?? DEFAULTS.max_lifetime,
+    keep_alive: options?.keep_alive === undefined ? DEFAULTS.keep_alive : options.keep_alive,
+    onclose: (connId) => {
+      emitter.emit("close", connId);
+      options?.onPoolClose?.(connId);
+    },
   });
+
+  poolEmitters.set(client, emitter);
 
   const sqlClient = options?.disableReadRetry ? client : wrapSqlForReadRetry(client);
   return drizzle(sqlClient, { schema });

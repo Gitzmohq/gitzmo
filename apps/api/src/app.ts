@@ -1,5 +1,5 @@
 import { getInstanceVersion, getServerTime, productName } from "@gitzmo/core";
-import { createDb } from "@gitzmo/db";
+import { createDb, onDbPoolEvent } from "@gitzmo/db";
 import { handleMcpRequest, readTools } from "@gitzmo/mcp";
 import { createConsoleLogger } from "@gitzmo/observability";
 import { Hono } from "hono";
@@ -26,7 +26,13 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
 
   const db =
     options.db ??
-    (databaseUrl ? createDb(databaseUrl, { max: 5, connect_timeout: 10 }) : undefined);
+    (databaseUrl
+      ? createDb(databaseUrl, { max: 5, connect_timeout: 10, idle_timeout: 20, keep_alive: 30 })
+      : undefined);
+  if (db) {
+    // Shared createDb pool: keep 'error' handled so idle drops never become uncaught.
+    onDbPoolEvent(db, "error", () => {});
+  }
 
   app.get("/healthz", (c) => {
     const version = getInstanceVersion();

@@ -1,7 +1,14 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadKekFromEnv } from "@gitzmo/crypto";
-import { createDb } from "@gitzmo/db";
+import {
+  connectionErrorCode,
+  createDb,
+  emitDbPoolError,
+  isTransientConnectionError,
+  onDbPoolEvent,
+  reconnectBackoffMs,
+} from "@gitzmo/db";
 import {
   assertGitHubAppConfig,
   backfillRepo,
@@ -20,7 +27,7 @@ import {
   syncRepoPayloadSchema,
   webhookIngestPayloadSchema,
 } from "@gitzmo/jobs";
-import { createConsoleLogger } from "@gitzmo/observability";
+import { createConsoleLogger, type Logger } from "@gitzmo/observability";
 import {
   isFeatureJob,
   loadAnalyticsHandlers,
@@ -136,7 +143,17 @@ async function dispatchFeatureJob(
   log.warn("unknown feature job skipped", { name: job.name, id: job.id });
 }
 
-async function processJob(
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export type ProcessJobDeps = {
+  completeJob?: typeof completeJob;
+  failJob?: typeof failJob;
+  runJob?: () => Promise<void>;
+};
+
+export async function processJob(
   db: ReturnType<typeof createDb>,
   job: {
     id: string;
@@ -147,9 +164,16 @@ async function processJob(
   },
   githubConfig: GitHubAppConfig | null,
   kek: ReturnType<typeof loadKekFromEnv>,
+  logger: Logger = log,
+  deps: ProcessJobDeps = {},
 ) {
+  const complete = deps.completeJob ?? completeJob;
+  const fail = deps.failJob ?? failJob;
+
   try {
-    if (job.name === "webhook.ingest") {
+    if (deps.runJob) {
+      await deps.runJob();
+    } else if (job.name === "webhook.ingest") {
       const payload = webhookIngestPayloadSchema.parse(JSON.parse(job.payload));
       const result = await processWebhookDelivery(db, payload.deliveryId, {
         appSlug: githubConfig?.appSlug,
@@ -175,27 +199,72 @@ async function processJob(
         payload,
       });
     } else if (job.name === "review.post") {
-      log.warn("review.post is a no-op; posting runs with review.run", { id: job.id });
+      logger.warn("review.post is a no-op; posting runs with review.run", { id: job.id });
     } else if (job.name === "retention.sweep") {
       const result = await handleRetentionSweepJob(job.name, {
         db,
         payload: JSON.parse(job.payload),
       });
-      log.info("retention.sweep complete", result);
+      logger.info("retention.sweep complete", result);
     } else if (isFeatureJob(job.name)) {
       await dispatchFeatureJob(job, { db, githubConfig, kek });
     } else {
-      log.warn("unknown job skipped", { name: job.name, id: job.id });
+      logger.warn("unknown job skipped", { name: job.name, id: job.id });
     }
-    await completeJob(db, job.id);
+    await complete(db, job.id);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    log.error("job failed", { id: job.id, name: job.name, error: message });
-    await failJob(db, job.id, message, job.attempts < 5);
+    const message = errorMessage(error);
+    if (isTransientConnectionError(error)) {
+      emitDbPoolError(
+        db,
+        error instanceof Error
+          ? error
+          : Object.assign(new Error(message), { code: connectionErrorCode(error) }),
+      );
+      logger.warn("db reconnect", {
+        code: connectionErrorCode(error) ?? "unknown",
+        jobId: job.id,
+        name: job.name,
+        note: "job requeued after connection error",
+      });
+      try {
+        await fail(db, job.id, message, true);
+      } catch (failError) {
+        if (isTransientConnectionError(failError)) {
+          logger.warn("db reconnect", {
+            code: connectionErrorCode(failError) ?? "unknown",
+            jobId: job.id,
+            note: "failJob deferred; stuck recovery will reclaim",
+          });
+          return;
+        }
+        throw failError;
+      }
+      return;
+    }
+
+    logger.error("job failed", { id: job.id, name: job.name, error: message });
+    try {
+      await fail(db, job.id, message, job.attempts < 5);
+    } catch (failError) {
+      if (isTransientConnectionError(failError)) {
+        emitDbPoolError(
+          db,
+          failError instanceof Error ? failError : new Error(errorMessage(failError)),
+        );
+        logger.warn("db reconnect", {
+          code: connectionErrorCode(failError) ?? "unknown",
+          jobId: job.id,
+          note: "failJob deferred; stuck recovery will reclaim",
+        });
+        return;
+      }
+      throw failError;
+    }
   }
 }
 
-async function processOnce(db: ReturnType<typeof createDb>) {
+export async function processOnce(db: ReturnType<typeof createDb>) {
   const githubConfig = loadGitHubConfig();
   const kek = loadKekFromEnv({
     GITZMO_KEK: process.env.GITZMO_KEK,
@@ -217,12 +286,108 @@ async function processOnce(db: ReturnType<typeof createDb>) {
   return lightJobs.length + heavyJobs.length;
 }
 
+export type WorkerLoopOptions = {
+  db: ReturnType<typeof createDb>;
+  logger?: Logger;
+  pollMs?: number;
+  /** Return false to stop the loop (tests). */
+  shouldContinue?: () => boolean;
+  /** Override tick body (tests). */
+  tick?: (db: ReturnType<typeof createDb>) => Promise<number>;
+  sleep?: (ms: number) => Promise<void>;
+  recoverStuck?: (db: ReturnType<typeof createDb>, staleMs?: number) => Promise<number>;
+  /** Max loop iterations; omit for infinite (production). */
+  maxIterations?: number;
+  random?: () => number;
+};
+
+function defaultSleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Poll/claim loop that survives Neon idle disconnects with capped backoff.
+ * Connection errors never exit the process; genuine unexpected errors still throw.
+ */
+export async function runWorkerLoop(options: WorkerLoopOptions) {
+  const logger = options.logger ?? log;
+  const pollMs = options.pollMs ?? Number(process.env.GITZMO_WORKER_POLL_MS ?? 2000);
+  const sleep = options.sleep ?? defaultSleep;
+  const tick = options.tick ?? processOnce;
+  const recoverStuck = options.recoverStuck ?? recoverStuckJobs;
+  const shouldContinue = options.shouldContinue ?? (() => true);
+  const random = options.random ?? Math.random;
+
+  let ticks = 0;
+  let consecutiveFailures = 0;
+  let iterations = 0;
+
+  while (shouldContinue()) {
+    iterations += 1;
+    if (options.maxIterations != null && iterations > options.maxIterations) break;
+
+    ticks += 1;
+    if (ticks % 30 === 0) {
+      try {
+        const recovered = await recoverStuck(options.db);
+        if (recovered > 0) logger.warn("recovered stuck jobs", { recovered });
+      } catch (error) {
+        if (isTransientConnectionError(error)) {
+          emitDbPoolError(
+            options.db,
+            error instanceof Error ? error : new Error(errorMessage(error)),
+          );
+          consecutiveFailures += 1;
+          const backoffMs = reconnectBackoffMs(consecutiveFailures, { random });
+          logger.warn("db reconnect", {
+            code: connectionErrorCode(error) ?? "unknown",
+            backoffMs,
+          });
+          await sleep(backoffMs);
+          continue;
+        }
+        logger.error("stuck job recovery failed", { error: errorMessage(error) });
+      }
+    }
+
+    try {
+      const n = await tick(options.db);
+      consecutiveFailures = 0;
+      if (n === 0) {
+        await sleep(pollMs);
+      }
+    } catch (error) {
+      if (!isTransientConnectionError(error)) {
+        throw error;
+      }
+      emitDbPoolError(options.db, error instanceof Error ? error : new Error(errorMessage(error)));
+      consecutiveFailures += 1;
+      const backoffMs = reconnectBackoffMs(consecutiveFailures, { random });
+      logger.warn("db reconnect", {
+        code: connectionErrorCode(error) ?? "unknown",
+        backoffMs,
+      });
+      await sleep(backoffMs);
+    }
+  }
+
+  return { iterations, consecutiveFailures };
+}
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is required for worker");
   }
-  const db = createDb(databaseUrl, { max: 5, connect_timeout: 10 });
+  const db = createDb(databaseUrl, {
+    max: 5,
+    connect_timeout: 10,
+    idle_timeout: 20,
+    keep_alive: 30,
+  });
+  // Explicit listener so pool 'error' signals are never unhandled (node-pg rule).
+  onDbPoolEvent(db, "error", () => {});
+
   log.info("worker started", { queues: queueNames.length });
 
   // Any processing row left by a previous worker process is an orphan.
@@ -232,30 +397,17 @@ async function main() {
       log.warn("recovered orphaned processing jobs on start", { recovered: recoveredOnStart });
     }
   } catch (error) {
-    log.error("startup stuck job recovery failed", {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    if (isTransientConnectionError(error)) {
+      log.warn("db reconnect", {
+        code: connectionErrorCode(error) ?? "unknown",
+        note: "startup stuck recovery deferred",
+      });
+    } else {
+      log.error("startup stuck job recovery failed", { error: errorMessage(error) });
+    }
   }
 
-  const pollMs = Number(process.env.GITZMO_WORKER_POLL_MS ?? 2000);
-  let ticks = 0;
-  for (;;) {
-    ticks += 1;
-    if (ticks % 30 === 0) {
-      try {
-        const recovered = await recoverStuckJobs(db);
-        if (recovered > 0) log.warn("recovered stuck jobs", { recovered });
-      } catch (error) {
-        log.error("stuck job recovery failed", {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-    const n = await processOnce(db);
-    if (n === 0) {
-      await new Promise((r) => setTimeout(r, pollMs));
-    }
-  }
+  await runWorkerLoop({ db, logger: log });
 }
 
 log.info("worker module loaded", { queues: queueNames.length });
