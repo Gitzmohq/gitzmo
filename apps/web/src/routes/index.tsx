@@ -3,16 +3,30 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { FeatureShowcase } from "#/components/landing/feature-showcase";
 import { BetaNoticeBanner } from "#/components/shell/beta-notice";
 import { SignInActions } from "#/features/auth/sign-in-actions";
-import { getAuthStatus, getSession } from "#/lib/auth.functions";
-import { listOrganizations } from "#/lib/org.functions";
+import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
+import { getAuthStatus } from "#/lib/auth.functions";
+import {
+  clearRouteDataCache,
+  ROUTE_DATA_CACHE_TTL_MS,
+  routeCacheOwnerKey,
+  setCachedBootstrap,
+} from "#/lib/route-data-cache";
 
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
-    const session = await getSession();
-    if (!session) return;
-    const orgs = await listOrganizations();
-    if (orgs[0]?.slug) {
-      throw redirect({ to: "/$org", params: { org: orgs[0].slug } });
+    const bootstrap = await getAppBootstrap();
+    if (!bootstrap.session) return;
+
+    const ownerKey = routeCacheOwnerKey(bootstrap.session);
+    if (ownerKey) {
+      setCachedBootstrap(ownerKey, bootstrap, ROUTE_DATA_CACHE_TTL_MS);
+    } else {
+      clearRouteDataCache();
+    }
+
+    const first = bootstrap.organizations[0];
+    if (first?.slug) {
+      throw redirect({ to: "/$org", params: { org: first.slug } });
     }
     throw redirect({ to: "/onboarding" });
   },
