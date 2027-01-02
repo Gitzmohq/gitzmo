@@ -1,0 +1,12 @@
+# Opt-in: publish bundled Postgres on the host (loopback only by default).
+# Usage:
+#   POSTGRES_PORT=5432 docker compose --profile with-postgres \
+#     -f docker-compose.yml -f docker-compose.postgres-host.yml up -d
+#
+# Prefer leaving Postgres on the Compose network only. Apps auto-connect via
+# POSTGRES_* when DATABASE_URL is empty.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

@@ -16,6 +16,8 @@ import {
   resolveComposeFilePath,
   stampEnvContents,
   UPDATE_SERVICES,
+  upsertEnvValues,
+  writeEnvFileAtomic,
 } from "./lib.mjs";
 
 describe("parseComposeFiles", () => {
@@ -250,6 +252,117 @@ describe("missingRequiredEnvKeys", () => {
       "GITZMO_GIT_SHA=unknown",
     ].join("\n");
     assert.deepEqual(missingRequiredEnvKeys(contents), ["BETTER_AUTH_SECRET", "GITZMO_GIT_SHA"]);
+  });
+
+  it("allows empty DATABASE_URL when POSTGRES_PASSWORD is set", () => {
+    const contents = [
+      "DATABASE_URL=",
+      "POSTGRES_PASSWORD=generated-secret",
+      "BETTER_AUTH_SECRET=ci-boot-check-secret-32chars-min!",
+      "GITZMO_UPDATER_TOKEN=token-value-here-16",
+      "GITZMO_GIT_SHA=abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+    ].join("\n");
+    assert.deepEqual(missingRequiredEnvKeys(contents), []);
+  });
+
+  it("requires DATABASE_URL when bundled password is also missing", () => {
+    const contents = [
+      "BETTER_AUTH_SECRET=ci-boot-check-secret-32chars-min!",
+      "GITZMO_UPDATER_TOKEN=token-value-here-16",
+      "GITZMO_GIT_SHA=abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+    ].join("\n");
+    assert.deepEqual(missingRequiredEnvKeys(contents), ["DATABASE_URL"]);
+  });
+});
+
+describe("upsertEnvValues", () => {
+  it("updates existing keys and appends missing ones with safe quoting", () => {
+    const input = "FOO=1\nDATABASE_URL=postgres://old\n";
+    const out = upsertEnvValues(input, {
+      DATABASE_URL: "postgres://user:secret@host/db",
+      COMPOSE_PROFILES: "with-postgres",
+    });
+    assert.equal(
+      out,
+      'FOO=1\nDATABASE_URL="postgres://user:secret@host/db"\nCOMPOSE_PROFILES="with-postgres"\n',
+    );
+  });
+
+  it("rejects control characters and escapes dollars", () => {
+    assert.throws(
+      () => upsertEnvValues("", { DATABASE_URL: "postgres://u:p@h/db\nEVIL=1" }),
+      /control characters/,
+    );
+    const out = upsertEnvValues("", { TOKEN: "ab$cd" });
+    assert.equal(out, 'TOKEN="ab\\$cd"\n');
+  });
+});
+
+describe("writeEnvFileAtomic", () => {
+  it("preserves existing ownership and mode before rename", () => {
+    /** @type {Record<string, unknown>} */
+    const files = {
+      "/checkout/.env": { mode: 0o640, uid: 1000, gid: 1000, body: "OLD=1\n" },
+    };
+    /** @type {string | undefined} */
+    let renamedFrom;
+    /** @type {string | undefined} */
+    let renamedTo;
+    /** @type {{ uid?: number; gid?: number; path?: string }} */
+    let chownCall = {};
+
+    writeEnvFileAtomic("/checkout/.env", "NEW=1\n", {
+      dirname: (p) => p.slice(0, p.lastIndexOf("/")) || "/",
+      join: (...parts) => parts.join("/").replace(/\/+/g, "/"),
+      existsSync: (p) => Boolean(files[p]),
+      statSync: (p) => {
+        const file = files[p];
+        if (!file) throw new Error(`ENOENT ${p}`);
+        return { mode: 0o100000 | file.mode, uid: file.uid, gid: file.gid };
+      },
+      openSync: (p, _flags, mode) => {
+        files[p] = { mode, uid: 0, gid: 0, body: "", fd: 7 };
+        return 7;
+      },
+      writeSync: (fd, body) => {
+        const entry = Object.values(files).find((f) => f && f.fd === fd);
+        if (entry) entry.body = String(body);
+      },
+      fsyncSync: () => undefined,
+      fchownSync: (fd, uid, gid) => {
+        chownCall = { uid, gid, path: "fd" };
+        const entry = Object.values(files).find((f) => f && f.fd === fd);
+        if (entry) {
+          entry.uid = uid;
+          entry.gid = gid;
+        }
+      },
+      closeSync: (fd) => {
+        const entry = Object.values(files).find((f) => f && f.fd === fd);
+        if (entry) delete entry.fd;
+      },
+      renameSync: (from, to) => {
+        renamedFrom = from;
+        renamedTo = to;
+        files[to] = files[from];
+        delete files[from];
+      },
+      unlinkSync: (p) => {
+        delete files[p];
+      },
+      chmodSync: (p, mode) => {
+        if (files[p]) files[p].mode = mode;
+      },
+    });
+
+    assert.equal(chownCall.uid, 1000);
+    assert.equal(chownCall.gid, 1000);
+    assert.ok(renamedFrom && String(renamedFrom).includes(".tmp"));
+    assert.equal(renamedTo, "/checkout/.env");
+    assert.equal(files["/checkout/.env"].mode, 0o640);
+    assert.equal(files["/checkout/.env"].uid, 1000);
+    assert.equal(files["/checkout/.env"].gid, 1000);
+    assert.equal(files["/checkout/.env"].body, "NEW=1\n");
   });
 });
 

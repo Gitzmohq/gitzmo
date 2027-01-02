@@ -1,4 +1,8 @@
-import { canApplyInstanceUpdate, canViewInstanceUpdates } from "@gitzmo/auth";
+import {
+  canApplyInstanceUpdate,
+  canViewInstanceUpdates,
+  resolveIsInstanceAdmin,
+} from "@gitzmo/auth";
 import {
   checkForUpdates,
   getInstanceVersion,
@@ -10,6 +14,15 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth, isAuthConfigured } from "./auth.server";
+
+function instanceAdminFromSession(session: {
+  user: { email?: string | null; isInstanceAdmin?: boolean | null };
+}) {
+  return resolveIsInstanceAdmin({
+    email: session.user.email,
+    isInstanceAdmin: session.user.isInstanceAdmin,
+  });
+}
 
 async function requireSessionMembership(orgId: string) {
   if (!isAuthConfigured()) throw new Error("Auth is not configured");
@@ -100,12 +113,12 @@ async function fetchUpdaterStatus(): Promise<UpdaterStatus> {
   }
 }
 
-/** Lightweight shell indicator: owners/admins only; empty for everyone else. */
+/** Lightweight shell indicator: instance admins only; empty for everyone else. */
 export const getUpdateIndicator = createServerFn({ method: "GET" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewInstanceUpdates(membership.role)) {
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canViewInstanceUpdates({ isInstanceAdmin: instanceAdminFromSession(session) })) {
       return {
         visible: false as const,
         updateAvailable: false,
@@ -128,14 +141,15 @@ export const getUpdateIndicator = createServerFn({ method: "GET" })
 export const getUpdatesSettings = createServerFn({ method: "GET" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewInstanceUpdates(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    const isInstanceAdmin = instanceAdminFromSession(session);
+    if (!canViewInstanceUpdates({ isInstanceAdmin })) throw new Error("Forbidden");
 
     const checked = await checkForUpdates();
     const updater = await fetchUpdaterStatus();
     const updaterConfig = getUpdaterConfig();
     return {
-      canApply: canApplyInstanceUpdate(membership.role),
+      canApply: canApplyInstanceUpdate({ isInstanceAdmin }),
       version: checked.version,
       checksEnabled: checked.checksEnabled,
       checkIntervalMs: checked.checkIntervalMs,
@@ -149,8 +163,10 @@ export const getUpdatesSettings = createServerFn({ method: "GET" })
 export const checkUpdatesNow = createServerFn({ method: "POST" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewInstanceUpdates(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canViewInstanceUpdates({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
     if (!isUpdateCheckEnabled()) {
       throw new Error("Update checks are disabled on this instance");
     }
@@ -167,16 +183,20 @@ export const checkUpdatesNow = createServerFn({ method: "POST" })
 export const getUpdaterProgress = createServerFn({ method: "GET" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewInstanceUpdates(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canViewInstanceUpdates({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
     return fetchUpdaterStatus();
   });
 
 export const triggerInstanceUpdate = createServerFn({ method: "POST" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canApplyInstanceUpdate(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canApplyInstanceUpdate({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
 
     const config = getUpdaterConfig();
     if (!config.configured || !config.url) {

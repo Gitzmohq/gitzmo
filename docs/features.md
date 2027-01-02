@@ -5,12 +5,15 @@ Gitzmo ships optional modules as installable workspace packages. Enable only wha
 ## Feature CLI
 
 ```bash
-pnpm gitzmo setup                 # interactive: arrows, Space to toggle, Enter to confirm
+pnpm features                     # interactive: arrows, Space to toggle, Enter to confirm
+pnpm gitzmo features              # same CLI via the gitzmo entrypoint
 pnpm features --features analytics,timeline
 pnpm features --all
 pnpm features --none              # core app only (CI / Docker)
 pnpm features --features map,city,explain,mcp -y
 ```
+
+Self-host database setup is a different command: `pnpm gitzmo setup` (see [self-hosting.md](./self-hosting.md)).
 
 Selection is saved to `gitzmo.features.json`. Set `GITZMO_FEATURES` to override the file in CI or Docker (`all`, `none`, or a comma-separated list). The CLI regenerates typed registries under `apps/web|api|worker/src/generated/`.
 

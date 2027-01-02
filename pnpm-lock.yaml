@@ -47,6 +47,9 @@ importers:
       '@gitzmo/bug-detection':
         specifier: workspace:*
         version: link:../../packages/bug-detection
+      '@gitzmo/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@gitzmo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -289,6 +292,9 @@ importers:
       '@gitzmo/code-index':
         specifier: workspace:*
         version: link:../../packages/code-index
+      '@gitzmo/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@gitzmo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -488,6 +494,34 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.19.21)(vite@8.4.1(@types/node@22.19.21)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0))
 
+  packages/cli:
+    dependencies:
+      '@clack/prompts':
+        specifier: 0.11.0
+        version: 0.11.0
+      '@gitzmo/config':
+        specifier: workspace:*
+        version: link:../config
+      picocolors:
+        specifier: 1.1.1
+        version: 1.1.1
+      postgres:
+        specifier: 3.4.10
+        version: 3.4.10
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.19.21
+      tsx:
+        specifier: 4.21.0
+        version: 4.21.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.19.21)(vite@8.4.1(@types/node@22.19.21)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0))
+
   packages/code-index:
     dependencies:
       '@gitzmo/ai':
@@ -583,6 +617,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@gitzmo/config':
+        specifier: workspace:*
+        version: link:../config
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(kysely@0.29.9)(postgres@3.4.10)

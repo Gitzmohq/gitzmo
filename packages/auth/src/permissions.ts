@@ -189,16 +189,27 @@ export function canExportTimeline(role: string) {
   return authorize(principal, { resource: "timeline", action: "export" });
 }
 
-/** Org owners and admins can view instance update status. */
-export function canViewInstanceUpdates(role: string) {
-  const roles = parseRoles(role);
-  return roles.some((r) => r === "owner" || r === "admin");
+/**
+ * Instance updates and database settings require an instance admin.
+ * Org ownership alone must not grant these powers (users can create orgs freely).
+ */
+export type InstancePowerContext = {
+  isInstanceAdmin: boolean;
+};
+
+/** Instance admins can view instance update status. */
+export function canViewInstanceUpdates(ctx: InstancePowerContext) {
+  return Boolean(ctx.isInstanceAdmin);
 }
 
-/** Only org owners can trigger a one-click instance update. */
-export function canApplyInstanceUpdate(role: string) {
-  const roles = parseRoles(role);
-  return roles.some((r) => r === "owner");
+/** Instance admins can trigger a one-click instance update. */
+export function canApplyInstanceUpdate(ctx: InstancePowerContext) {
+  return Boolean(ctx.isInstanceAdmin);
+}
+
+/** Instance admins can view and update the instance database URL. */
+export function canManageDatabaseSettings(ctx: InstancePowerContext) {
+  return Boolean(ctx.isInstanceAdmin);
 }
 
 export function requireOrgPermission(

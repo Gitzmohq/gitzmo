@@ -16,8 +16,14 @@ import {
   isIdentityAllowed,
   parseBetaAllowlist,
 } from "./beta-access";
+import { parseInstanceAdminEmails, resolveIsInstanceAdmin } from "./instance-admin";
 import { assertNotLastOwner, countOwners, memberHasOwnerRole } from "./owners";
-import { canSignUpEmail, normalizeEmail, SIGNUP_CLOSED_MESSAGE } from "./signup-gate";
+import {
+  canSignUpEmail,
+  isFirstUserSetup,
+  normalizeEmail,
+  SIGNUP_CLOSED_MESSAGE,
+} from "./signup-gate";
 
 export type CreateAuthOptions = {
   db: Database;
@@ -163,6 +169,14 @@ export function createAuth(options: CreateAuthOptions) {
           input: false,
           returned: true,
         },
+        isInstanceAdmin: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
+          // Never accept from client payloads; set only at bootstrap / migration / ops.
+          input: false,
+          returned: true,
+        },
       },
     },
     databaseHooks: {
@@ -184,10 +198,12 @@ export function createAuth(options: CreateAuthOptions) {
             ) {
               throwPrivateBeta();
             }
+            const firstUser = await isFirstUserSetup(options.db);
             return {
               data: {
                 ...user,
                 email: normalizeEmail(email) || user.email,
+                ...(firstUser ? { isInstanceAdmin: true } : {}),
               },
             };
           },
@@ -196,10 +212,22 @@ export function createAuth(options: CreateAuthOptions) {
       session: {
         create: {
           before: async (session) => {
-            if (!allowlistEnabled) return { data: session };
             const row = await loadUserForAllowlist(options.db, session.userId);
-            if (!row || !isIdentityAllowed(identityFromUser(row), allowlist)) {
-              throwPrivateBeta();
+            if (allowlistEnabled) {
+              if (!row || !isIdentityAllowed(identityFromUser(row), allowlist)) {
+                throwPrivateBeta();
+              }
+            }
+            // Persist instance-admin when the email is listed in INSTANCE_ADMIN_EMAILS.
+            const email = row?.email || "";
+            const listed = parseInstanceAdminEmails(process.env.INSTANCE_ADMIN_EMAILS).has(
+              normalizeEmail(email),
+            );
+            if (listed && row && !row.isInstanceAdmin) {
+              await options.db
+                .update(userTable)
+                .set({ isInstanceAdmin: true, updatedAt: new Date() })
+                .where(eq(userTable.id, session.userId));
             }
             return { data: session };
           },
@@ -208,14 +236,14 @@ export function createAuth(options: CreateAuthOptions) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        // githubLogin is legacy OAuth-owned; never accept it from client update payloads.
-        if (
-          ctx.path === "/update-user" &&
-          ctx.body &&
-          typeof ctx.body === "object" &&
-          "githubLogin" in ctx.body
-        ) {
-          delete (ctx.body as { githubLogin?: unknown }).githubLogin;
+        // githubLogin / isInstanceAdmin are server-owned; never accept from client update payloads.
+        if (ctx.path === "/update-user" && ctx.body && typeof ctx.body === "object") {
+          if ("githubLogin" in ctx.body) {
+            delete (ctx.body as { githubLogin?: unknown }).githubLogin;
+          }
+          if ("isInstanceAdmin" in ctx.body) {
+            delete (ctx.body as { isInstanceAdmin?: unknown }).isInstanceAdmin;
+          }
         }
 
         if (ctx.path === "/sign-up/email") {
@@ -299,6 +327,27 @@ export function createAuth(options: CreateAuthOptions) {
         invitationExpiresIn: 60 * 60 * 48,
         requireEmailVerificationOnInvitation: true,
         cancelPendingInvitationsOnReInvite: true,
+        /**
+         * On self-hosted installs, only instance admins create organizations freely.
+         * Invited users join via invitation; org ownership must not imply instance powers.
+         * Hosted leaves GITZMO_SELF_HOST unset so existing multi-org behavior stays open.
+         */
+        allowUserToCreateOrganization: async (user) => {
+          const selfHost = String(process.env.GITZMO_SELF_HOST || "")
+            .trim()
+            .toLowerCase();
+          if (selfHost !== "1" && selfHost !== "true") {
+            return true;
+          }
+          const row = await loadUserForAllowlist(options.db, user.id);
+          return resolveIsInstanceAdmin({
+            email: user.email ?? row?.email,
+            isInstanceAdmin:
+              (user as { isInstanceAdmin?: boolean | null }).isInstanceAdmin ??
+              row?.isInstanceAdmin ??
+              false,
+          });
+        },
         teams: {
           enabled: true,
         },

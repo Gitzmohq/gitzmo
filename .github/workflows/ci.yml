@@ -101,6 +101,9 @@ jobs:
       - name: DB RLS + webhook handler tests
         run: pnpm --filter @gitzmo/db test && pnpm --filter @gitzmo/github test
 
+      - name: External reset drop + migrate recreation
+        run: pnpm --filter @gitzmo/cli exec vitest run src/drop-external.integration.test.ts
+
   docker:
     name: Build container image
     runs-on: ubuntu-latest

@@ -15,6 +15,40 @@ export const REQUIRED_ENV_KEYS = [
 ];
 
 /**
+ * @param {string} value
+ */
+function hasControlCharacters(value) {
+  const text = String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/**
+ * @param {string} value
+ * @param {string} [key]
+ */
+export function assertSafeEnvValue(value, key) {
+  if (hasControlCharacters(value)) {
+    const label = key ? ` for ${key}` : "";
+    throw new Error(`Env value${label} contains control characters`);
+  }
+}
+
+/**
+ * Quote a value for .env; escape `\`, `"`, and `$` (Compose interpolation).
+ * @param {string} value
+ * @param {string} [key]
+ */
+export function formatEnvFileValue(value, key) {
+  assertSafeEnvValue(value, key);
+  const escaped = String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\$/g, "\\$");
+  return `"${escaped}"`;
+}
+
+/**
  * @param {string} raw
  * @returns {string[]}
  */
@@ -196,7 +230,7 @@ export function readEnvValue(contents, key) {
       (value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))
     ) {
-      value = value.slice(1, -1);
+      value = value.slice(1, -1).replace(/\\\$/g, "$").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
     }
     return value;
   }
@@ -206,6 +240,7 @@ export function readEnvValue(contents, key) {
 /**
  * Return required keys that are missing, empty, or still "unknown".
  * Never includes values.
+ * DATABASE_URL may be empty when POSTGRES_PASSWORD is set (bundled auto-connect).
  *
  * @param {string} contents
  * @param {string[]} [keys]
@@ -214,7 +249,10 @@ export function readEnvValue(contents, key) {
 export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
   /** @type {string[]} */
   const missing = [];
-  for (const key of keys) {
+  const checkKeys = keys.includes("DATABASE_URL")
+    ? keys.filter((key) => key !== "DATABASE_URL")
+    : keys;
+  for (const key of checkKeys) {
     const value = readEnvValue(contents, key);
     if (value === undefined || value.trim() === "") {
       missing.push(key);
@@ -224,7 +262,151 @@ export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
       missing.push(key);
     }
   }
+  if (keys.includes("DATABASE_URL")) {
+    const databaseUrl = readEnvValue(contents, "DATABASE_URL");
+    const postgresPassword = readEnvValue(contents, "POSTGRES_PASSWORD");
+    const hasDatabaseUrl = Boolean(databaseUrl?.trim());
+    const hasBundledPassword = Boolean(postgresPassword?.trim());
+    if (!hasDatabaseUrl && !hasBundledPassword) {
+      missing.push("DATABASE_URL");
+    }
+  }
   return missing;
+}
+
+/**
+ * Update or append KEY=value lines in .env-style contents.
+ * Values are quoted safely; control characters are rejected. Never log values.
+ *
+ * @param {string} contents
+ * @param {Record<string, string>} replacements
+ * @returns {string}
+ */
+export function upsertEnvValues(contents, replacements) {
+  const keys = Object.keys(replacements);
+  if (keys.length === 0) return contents;
+
+  for (const key of keys) {
+    assertSafeEnvValue(replacements[key] ?? "", key);
+  }
+
+  const hadTrailingNewline = contents.length === 0 || contents.endsWith("\n");
+  const rawLines = contents.length === 0 ? [] : contents.split("\n");
+  const lines =
+    rawLines.length > 0 && rawLines[rawLines.length - 1] === "" ? rawLines.slice(0, -1) : rawLines;
+
+  /** @type {Set<string>} */
+  const seen = new Set();
+  const next = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) return line;
+    for (const key of keys) {
+      if (!trimmed.startsWith(`${key}=`)) continue;
+      seen.add(key);
+      return `${key}=${formatEnvFileValue(replacements[key] ?? "", key)}`;
+    }
+    return line;
+  });
+
+  for (const key of keys) {
+    if (!seen.has(key)) {
+      next.push(`${key}=${formatEnvFileValue(replacements[key] ?? "", key)}`);
+    }
+  }
+
+  const body = next.join("\n");
+  return hadTrailingNewline ? `${body}\n` : body;
+}
+
+/**
+ * Atomically write .env: temp file in the same dir, preserve ownership/mode of an
+ * existing file (so a root updater does not leave .env unreadable to the host user),
+ * fsync, then rename. New files default to mode 0600.
+ *
+ * @param {string} envPath
+ * @param {string} contents
+ * @param {{
+ *   openSync: typeof import("node:fs").openSync;
+ *   writeSync: typeof import("node:fs").writeSync;
+ *   fsyncSync: typeof import("node:fs").fsyncSync;
+ *   closeSync: typeof import("node:fs").closeSync;
+ *   renameSync: typeof import("node:fs").renameSync;
+ *   unlinkSync: typeof import("node:fs").unlinkSync;
+ *   chmodSync: typeof import("node:fs").chmodSync;
+ *   fchownSync?: typeof import("node:fs").fchownSync;
+ *   chownSync?: typeof import("node:fs").chownSync;
+ *   statSync?: typeof import("node:fs").statSync;
+ *   existsSync?: typeof import("node:fs").existsSync;
+ *   join: typeof import("node:path").join;
+ *   dirname: typeof import("node:path").dirname;
+ * }} fsApi
+ */
+export function writeEnvFileAtomic(envPath, contents, fsApi) {
+  const body = contents.endsWith("\n") ? contents : `${contents}\n`;
+  const dir = fsApi.dirname(envPath);
+  const tmpPath = fsApi.join(
+    dir,
+    `.env.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`,
+  );
+
+  /** @type {{ mode: number; uid?: number; gid?: number }} */
+  let ownership = { mode: 0o600 };
+  try {
+    if (fsApi.statSync && (!fsApi.existsSync || fsApi.existsSync(envPath))) {
+      const st = fsApi.statSync(envPath);
+      ownership = {
+        mode: st.mode & 0o777,
+        uid: st.uid,
+        gid: st.gid,
+      };
+    }
+  } catch {
+    ownership = { mode: 0o600 };
+  }
+
+  let fd;
+  try {
+    fd = fsApi.openSync(tmpPath, "wx", ownership.mode);
+    fsApi.writeSync(fd, body, undefined, "utf8");
+    fsApi.fsyncSync(fd);
+    if (
+      ownership.uid !== undefined &&
+      ownership.gid !== undefined &&
+      typeof fsApi.fchownSync === "function"
+    ) {
+      fsApi.fchownSync(fd, ownership.uid, ownership.gid);
+    }
+    fsApi.closeSync(fd);
+    fd = undefined;
+    if (
+      ownership.uid !== undefined &&
+      ownership.gid !== undefined &&
+      typeof fsApi.fchownSync !== "function" &&
+      typeof fsApi.chownSync === "function"
+    ) {
+      fsApi.chownSync(tmpPath, ownership.uid, ownership.gid);
+    }
+    fsApi.renameSync(tmpPath, envPath);
+    try {
+      fsApi.chmodSync(envPath, ownership.mode);
+    } catch {
+      // Best-effort on platforms that ignore mode.
+    }
+  } catch (error) {
+    if (fd !== undefined) {
+      try {
+        fsApi.closeSync(fd);
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      fsApi.unlinkSync(tmpPath);
+    } catch {
+      // ignore
+    }
+    throw error;
+  }
 }
 
 /**

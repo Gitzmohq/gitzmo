@@ -4,6 +4,7 @@ import {
   canApplyInstanceUpdate,
   canChangeRoles,
   canInvite,
+  canManageDatabaseSettings,
   canUpdateOrganization,
   canViewInstanceUpdates,
   principalFromMembership,
@@ -64,11 +65,15 @@ describe("access-control matrix", () => {
     expect(canUpdateOrganization("owner")).toBe(true);
   });
 
-  it("maps instance update helpers", () => {
-    expect(canViewInstanceUpdates("member")).toBe(false);
-    expect(canViewInstanceUpdates("admin")).toBe(true);
-    expect(canViewInstanceUpdates("owner")).toBe(true);
-    expect(canApplyInstanceUpdate("admin")).toBe(false);
-    expect(canApplyInstanceUpdate("owner")).toBe(true);
+  it("maps instance update helpers to instance admins only", () => {
+    expect(canViewInstanceUpdates({ isInstanceAdmin: false })).toBe(false);
+    expect(canViewInstanceUpdates({ isInstanceAdmin: true })).toBe(true);
+    expect(canApplyInstanceUpdate({ isInstanceAdmin: false })).toBe(false);
+    expect(canApplyInstanceUpdate({ isInstanceAdmin: true })).toBe(true);
+  });
+
+  it("maps database settings helpers to instance admins only", () => {
+    expect(canManageDatabaseSettings({ isInstanceAdmin: false })).toBe(false);
+    expect(canManageDatabaseSettings({ isInstanceAdmin: true })).toBe(true);
   });
 });

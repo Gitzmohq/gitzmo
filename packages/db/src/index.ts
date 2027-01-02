@@ -17,3 +17,4 @@ export {
 } from "./errors";
 export * from "./schema/index";
 export { andForOrg, assertOrgScope, forOrg, type OrgScope } from "./scoped";
+export { testDatabaseConnection } from "./test-connection";

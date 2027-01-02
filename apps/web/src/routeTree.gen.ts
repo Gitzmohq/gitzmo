@@ -29,6 +29,7 @@ import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
 import { Route as UiGalleryAnalyticsRouteImport } from './routes/ui-gallery/analytics'
 import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
+import { Route as UiGalleryDatabaseRouteImport } from './routes/ui-gallery/database'
 import { Route as UiGalleryErrorRouteImport } from './routes/ui-gallery/error'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryGeneralRouteImport } from './routes/ui-gallery/general'
@@ -70,6 +71,7 @@ import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/i
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
 import { Route as AppOrgSettingsAiRouteImport } from './routes/_app/$org/settings/ai'
 import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$org/settings/connections'
+import { Route as AppOrgSettingsDatabaseRouteImport } from './routes/_app/$org/settings/database'
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
 import { Route as AppOrgSettingsMcpRouteImport } from './routes/_app/$org/settings/mcp'
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
@@ -180,6 +182,11 @@ const UiGalleryBugsRoute = UiGalleryBugsRouteImport.update({
 const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
   id: '/city',
   path: '/city',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryDatabaseRoute = UiGalleryDatabaseRouteImport.update({
+  id: '/database',
+  path: '/database',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryErrorRoute = UiGalleryErrorRouteImport.update({
@@ -392,6 +399,11 @@ const AppOrgSettingsConnectionsRoute =
     path: '/connections',
     getParentRoute: () => AppOrgSettingsRoute,
   } as any)
+const AppOrgSettingsDatabaseRoute = AppOrgSettingsDatabaseRouteImport.update({
+  id: '/database',
+  path: '/database',
+  getParentRoute: () => AppOrgSettingsRoute,
+} as any)
 const AppOrgSettingsGeneralRoute = AppOrgSettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
@@ -476,6 +488,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/database': typeof UiGalleryDatabaseRoute
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
@@ -517,6 +530,7 @@ export interface FileRoutesByFullPath {
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
+  '/$org/settings/database': typeof AppOrgSettingsDatabaseRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
@@ -548,6 +562,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/database': typeof UiGalleryDatabaseRoute
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
@@ -588,6 +603,7 @@ export interface FileRoutesByTo {
   '/$org': typeof AppOrgIndexRoute
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
+  '/$org/settings/database': typeof AppOrgSettingsDatabaseRoute
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
@@ -623,6 +639,7 @@ export interface FileRoutesById {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/database': typeof UiGalleryDatabaseRoute
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
@@ -664,6 +681,7 @@ export interface FileRoutesById {
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
   '/_app/$org/settings/ai': typeof AppOrgSettingsAiRoute
   '/_app/$org/settings/connections': typeof AppOrgSettingsConnectionsRoute
+  '/_app/$org/settings/database': typeof AppOrgSettingsDatabaseRoute
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/_app/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
@@ -699,6 +717,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/database'
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
@@ -740,6 +759,7 @@ export interface FileRouteTypes {
     | '/$org/repos/$repoId'
     | '/$org/settings/ai'
     | '/$org/settings/connections'
+    | '/$org/settings/database'
     | '/$org/settings/general'
     | '/$org/settings/mcp'
     | '/$org/settings/members'
@@ -771,6 +791,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/database'
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
@@ -811,6 +832,7 @@ export interface FileRouteTypes {
     | '/$org'
     | '/$org/settings/ai'
     | '/$org/settings/connections'
+    | '/$org/settings/database'
     | '/$org/settings/general'
     | '/$org/settings/mcp'
     | '/$org/settings/members'
@@ -845,6 +867,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/database'
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
@@ -886,6 +909,7 @@ export interface FileRouteTypes {
     | '/_app/$org/repos/$repoId'
     | '/_app/$org/settings/ai'
     | '/_app/$org/settings/connections'
+    | '/_app/$org/settings/database'
     | '/_app/$org/settings/general'
     | '/_app/$org/settings/mcp'
     | '/_app/$org/settings/members'
@@ -1062,6 +1086,13 @@ declare module '@tanstack/react-router' {
       path: '/city'
       fullPath: '/ui-gallery/city'
       preLoaderRoute: typeof UiGalleryCityRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/database': {
+      id: '/ui-gallery/database'
+      path: '/database'
+      fullPath: '/ui-gallery/database'
+      preLoaderRoute: typeof UiGalleryDatabaseRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/error': {
@@ -1351,6 +1382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSettingsConnectionsRouteImport
       parentRoute: typeof AppOrgSettingsRoute
     }
+    '/_app/$org/settings/database': {
+      id: '/_app/$org/settings/database'
+      path: '/database'
+      fullPath: '/$org/settings/database'
+      preLoaderRoute: typeof AppOrgSettingsDatabaseRouteImport
+      parentRoute: typeof AppOrgSettingsRoute
+    }
     '/_app/$org/settings/general': {
       id: '/_app/$org/settings/general'
       path: '/general'
@@ -1441,6 +1479,7 @@ declare module '@tanstack/react-router' {
 interface AppOrgSettingsRouteChildren {
   AppOrgSettingsAiRoute: typeof AppOrgSettingsAiRoute
   AppOrgSettingsConnectionsRoute: typeof AppOrgSettingsConnectionsRoute
+  AppOrgSettingsDatabaseRoute: typeof AppOrgSettingsDatabaseRoute
   AppOrgSettingsGeneralRoute: typeof AppOrgSettingsGeneralRoute
   AppOrgSettingsMcpRoute: typeof AppOrgSettingsMcpRoute
   AppOrgSettingsMembersRoute: typeof AppOrgSettingsMembersRoute
@@ -1450,6 +1489,7 @@ interface AppOrgSettingsRouteChildren {
 const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
   AppOrgSettingsAiRoute: AppOrgSettingsAiRoute,
   AppOrgSettingsConnectionsRoute: AppOrgSettingsConnectionsRoute,
+  AppOrgSettingsDatabaseRoute: AppOrgSettingsDatabaseRoute,
   AppOrgSettingsGeneralRoute: AppOrgSettingsGeneralRoute,
   AppOrgSettingsMcpRoute: AppOrgSettingsMcpRoute,
   AppOrgSettingsMembersRoute: AppOrgSettingsMembersRoute,
@@ -1532,6 +1572,7 @@ interface UiGalleryRouteChildren {
   UiGalleryAnalyticsRoute: typeof UiGalleryAnalyticsRoute
   UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
+  UiGalleryDatabaseRoute: typeof UiGalleryDatabaseRoute
   UiGalleryErrorRoute: typeof UiGalleryErrorRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryGeneralRoute: typeof UiGalleryGeneralRoute
@@ -1563,6 +1604,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryAnalyticsRoute: UiGalleryAnalyticsRoute,
   UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
+  UiGalleryDatabaseRoute: UiGalleryDatabaseRoute,
   UiGalleryErrorRoute: UiGalleryErrorRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryGeneralRoute: UiGalleryGeneralRoute,

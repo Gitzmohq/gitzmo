@@ -5,6 +5,6 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://gitzmo:gitzmo@localhost:5432/gitzmo",
+    url: process.env.DATABASE_URL ?? "postgres://gitzmo:replace-me@localhost:5432/gitzmo",
   },
 });

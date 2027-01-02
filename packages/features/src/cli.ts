@@ -23,8 +23,8 @@ function printHelp() {
 ${pc.bold("gitzmo features")} - choose optional installable modules
 
 Usage:
-  pnpm gitzmo setup
   pnpm features
+  pnpm gitzmo features
   pnpm features --features analytics,timeline
   pnpm features --all
   pnpm features --none
@@ -37,6 +37,9 @@ Options:
   --root <dir>        Repository root (defaults to monorepo root)
   -h, --help          Show this help
 
+Self-host database setup uses a different command:
+  pnpm gitzmo setup
+
 Environment:
   ${FEATURES_ENV_VAR}   Overrides gitzmo.features.json when set (CI / Docker)
 
@@ -48,8 +51,8 @@ function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = { all: false, none: false, yes: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    // `pnpm gitzmo setup` forwards "setup" as a positional alias for the interactive CLI.
-    if (arg === "setup" || arg === "features") continue;
+    // `pnpm gitzmo features` / `pnpm features` may forward the subcommand name.
+    if (arg === "features") continue;
     if (arg === "--help" || arg === "-h") args.help = true;
     else if (arg === "--all") args.all = true;
     else if (arg === "--none") args.none = true;
