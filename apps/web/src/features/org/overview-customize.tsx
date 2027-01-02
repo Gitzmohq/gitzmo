@@ -106,7 +106,7 @@ export function OverviewCustomizeBar(props: {
       <div className="overview-customize-bar-copy">
         <p className="overview-customize-bar-title">Customizing overview</p>
         <p className="muted tiny">
-          Drag widgets to reorder. Drag the right edge to resize across 1 to 3 columns.
+          Drag widgets to reorder. Drag the right edge for columns, or the bottom edge for height.
         </p>
       </div>
       <div className="overview-customize-bar-actions">

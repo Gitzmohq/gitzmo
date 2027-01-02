@@ -28,17 +28,25 @@ import {
   useState,
 } from "react";
 import {
+  defaultMinRowSpan,
   moveOverviewWidget,
   normalizeColSpan,
   type OverviewColSpan,
   type OverviewWidgetPreference,
+  setOverviewWidgetRowSpan,
   setOverviewWidgetSpan,
 } from "./overview-layout";
 import {
+  clampOverviewRowSpan,
   measureOverviewWidgetCellHeight,
+  OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
   OVERVIEW_MASONRY_ROW_UNIT_PX,
+  overviewMasonryRowPitch,
   overviewMasonryRowSpan,
+  resolveOverviewTileRowSpan,
 } from "./overview-masonry";
+
+type HeightMode = "auto" | "manual";
 
 function useOverviewMasonryLayout(
   enabled: boolean,
@@ -49,7 +57,7 @@ function useOverviewMasonryLayout(
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
-  // depsKey remounts packing when widget order or column spans change.
+  // depsKey remounts packing when widget order, spans, or height prefs change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: depsKey is the layout signal
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -66,17 +74,46 @@ function useOverviewMasonryLayout(
       const cells = grid.querySelectorAll<HTMLElement>(".overview-widget-cell");
       for (const cell of cells) {
         if (cell.classList.contains("is-dragging")) continue;
-        // Clear the previous span so scrollHeight reflects natural content height.
+        // Live height-resize preview owns gridRowEnd until pointer-up commits.
+        if (cell.classList.contains("is-resizing") && cell.dataset.rowSpan !== "auto") {
+          const preview = Number(cell.dataset.rowSpan);
+          if (Number.isFinite(preview) && preview > 0) {
+            cell.style.gridRowEnd = `span ${clampOverviewRowSpan(preview)}`;
+            cell.dataset.heightMode = "manual";
+            continue;
+          }
+        }
+
+        const widgetId = cell.dataset.widgetId ?? "";
+        const minSpan = clampOverviewRowSpan(defaultMinRowSpan(widgetId));
+        const userRaw = cell.dataset.rowSpan;
+        const userRowSpan =
+          userRaw && userRaw !== "auto"
+            ? clampOverviewRowSpan(Number(userRaw), OVERVIEW_ABSOLUTE_MIN_ROW_SPAN)
+            : null;
+
+        // Clear the previous span so content can report its natural height.
+        // align-items:start on the cell prevents stretch-to-8px measurement collapse.
         const previousSpan = cell.style.gridRowEnd;
         cell.style.gridRowEnd = "span 1";
         const height = measureOverviewWidgetCellHeight(cell);
-        const span = overviewMasonryRowSpan(height, rowGap, OVERVIEW_MASONRY_ROW_UNIT_PX);
+        const measuredSpan = overviewMasonryRowSpan(height, rowGap, OVERVIEW_MASONRY_ROW_UNIT_PX);
+        const span = resolveOverviewTileRowSpan({
+          measuredSpan,
+          minSpan,
+          userRowSpan,
+        });
         const next = `span ${span}`;
-        if (previousSpan !== next || cell.dataset.masonrySpan !== String(span)) {
-          cell.dataset.masonrySpan = String(span);
+        const mode: HeightMode = userRowSpan == null ? "auto" : "manual";
+        const contentOverflows = userRowSpan != null && measuredSpan > span;
+        cell.dataset.heightMode = mode;
+        cell.dataset.contentOverflow = contentOverflows ? "true" : "false";
+        cell.dataset.masonrySpan = String(span);
+        cell.dataset.measuredSpan = String(measuredSpan);
+        if (previousSpan !== next) {
           cell.style.gridRowEnd = next;
         } else {
-          cell.style.gridRowEnd = previousSpan;
+          cell.style.gridRowEnd = previousSpan || next;
         }
       }
     };
@@ -89,8 +126,12 @@ function useOverviewMasonryLayout(
     schedule();
     const observer = new ResizeObserver(schedule);
     observer.observe(grid);
-    for (const cell of grid.querySelectorAll(".overview-widget-cell")) {
+    for (const cell of grid.querySelectorAll<HTMLElement>(".overview-widget-cell")) {
       observer.observe(cell);
+      const host = cell.querySelector(".overview-widget-span-host");
+      if (host) observer.observe(host);
+      const body = cell.querySelector(".overview-widget-body");
+      if (body) observer.observe(body);
     }
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
@@ -103,6 +144,11 @@ function useOverviewMasonryLayout(
 
 function spanLabel(span: OverviewColSpan): string {
   return span === 1 ? "1 col" : `${span} cols`;
+}
+
+function rowSpanLabel(span: number | null): string {
+  if (span == null) return "auto height";
+  return `${span} rows`;
 }
 
 function reorderVisibleLayout(
@@ -125,7 +171,29 @@ function reorderVisibleLayout(
   });
 }
 
-function OverviewResizeHandle(props: {
+function readGridMetrics(grid: Element): {
+  columnCount: number;
+  columnWidth: number;
+  rowPitch: number;
+  rowGap: number;
+} | null {
+  const gridRect = grid.getBoundingClientRect();
+  const styles = window.getComputedStyle(grid);
+  const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
+  const rowGap = Number.parseFloat(styles.rowGap || styles.gap || "0") || 0;
+  const template = styles.gridTemplateColumns.split(" ").filter(Boolean);
+  const columnCount = Math.max(1, template.length || 3);
+  const columnWidth = (gridRect.width - gap * Math.max(0, columnCount - 1)) / columnCount;
+  if (columnWidth <= 0) return null;
+  return {
+    columnCount,
+    columnWidth,
+    rowGap,
+    rowPitch: overviewMasonryRowPitch(rowGap, OVERVIEW_MASONRY_ROW_UNIT_PX),
+  };
+}
+
+function OverviewColResizeHandle(props: {
   label: string;
   colSpan: OverviewColSpan;
   onPreview: (span: OverviewColSpan | null) => void;
@@ -138,13 +206,29 @@ function OverviewResizeHandle(props: {
     return () => onPreview(null);
   }, [onPreview]);
 
+  const nudge = (delta: number) => {
+    const next = normalizeColSpan(Math.min(3, Math.max(1, props.colSpan + delta)));
+    props.onCommit(next);
+  };
+
   return (
     <button
       ref={handleRef}
       type="button"
       className="overview-resize-handle"
-      aria-label={`Resize ${props.label}. Currently ${spanLabel(props.colSpan)}. Drag horizontally to change column span.`}
+      aria-label={`Resize columns for ${props.label}. Currently ${spanLabel(props.colSpan)}. Drag horizontally or use arrow keys to change column span.`}
       title="Drag to resize columns"
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudge(1);
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudge(-1);
+        }
+      }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -153,14 +237,8 @@ function OverviewResizeHandle(props: {
         if (!handle) return;
         const grid = handle.closest(".overview-widget-grid");
         if (!grid) return;
-
-        const gridRect = grid.getBoundingClientRect();
-        const styles = window.getComputedStyle(grid);
-        const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
-        const template = styles.gridTemplateColumns.split(" ").filter(Boolean);
-        const columnCount = Math.max(1, template.length || 3);
-        const columnWidth = (gridRect.width - gap * Math.max(0, columnCount - 1)) / columnCount;
-        if (columnWidth <= 0) return;
+        const metrics = readGridMetrics(grid);
+        if (!metrics) return;
 
         const startX = event.clientX;
         const startSpan = props.colSpan;
@@ -171,7 +249,7 @@ function OverviewResizeHandle(props: {
         props.onPreview(startSpan);
 
         const onMove = (moveEvent: PointerEvent) => {
-          const deltaCols = Math.round((moveEvent.clientX - startX) / columnWidth);
+          const deltaCols = Math.round((moveEvent.clientX - startX) / metrics.columnWidth);
           const next = normalizeColSpan(Math.min(3, Math.max(1, startSpan + deltaCols)));
           latest = next;
           props.onPreview(next);
@@ -197,12 +275,150 @@ function OverviewResizeHandle(props: {
   );
 }
 
+function OverviewRowResizeHandle(props: {
+  label: string;
+  rowSpan: number | null;
+  measuredSpan: number;
+  minSpan: number;
+  variant: "y" | "corner";
+  colSpan: OverviewColSpan;
+  onPreviewRow: (span: number | null) => void;
+  onCommitRow: (span: number) => void;
+  onPreviewCol?: (span: OverviewColSpan | null) => void;
+  onCommitCol?: (span: OverviewColSpan) => void;
+}) {
+  const handleRef = useRef<HTMLButtonElement>(null);
+  const onPreviewRow = props.onPreviewRow;
+  const onPreviewCol = props.onPreviewCol;
+
+  useEffect(() => {
+    return () => {
+      onPreviewRow(null);
+      onPreviewCol?.(null);
+    };
+  }, [onPreviewRow, onPreviewCol]);
+
+  const currentRows = props.rowSpan ?? Math.max(props.measuredSpan, props.minSpan);
+  const resizeMin = OVERVIEW_ABSOLUTE_MIN_ROW_SPAN;
+
+  const nudgeRow = (delta: number) => {
+    props.onCommitRow(clampOverviewRowSpan(currentRows + delta, resizeMin));
+  };
+
+  const nudgeCol = (delta: number) => {
+    if (!props.onCommitCol) return;
+    props.onCommitCol(normalizeColSpan(Math.min(3, Math.max(1, props.colSpan + delta))));
+  };
+
+  const className =
+    props.variant === "corner" ? "overview-resize-handle-corner" : "overview-resize-handle-y";
+  const aria =
+    props.variant === "corner"
+      ? `Resize width and height for ${props.label}. Currently ${spanLabel(props.colSpan)}, ${rowSpanLabel(props.rowSpan)}. Drag or use arrow keys.`
+      : `Resize height for ${props.label}. Currently ${rowSpanLabel(props.rowSpan)}. Drag vertically or use arrow keys to change row span.`;
+
+  return (
+    <button
+      ref={handleRef}
+      type="button"
+      className={className}
+      aria-label={aria}
+      title={
+        props.variant === "corner" ? "Drag to resize columns and height" : "Drag to resize height"
+      }
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudgeRow(1);
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudgeRow(-1);
+        } else if (props.variant === "corner" && event.key === "ArrowRight") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudgeCol(1);
+        } else if (props.variant === "corner" && event.key === "ArrowLeft") {
+          event.preventDefault();
+          event.stopPropagation();
+          nudgeCol(-1);
+        }
+      }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const handle = handleRef.current;
+        if (!handle) return;
+        const grid = handle.closest(".overview-widget-grid");
+        const cell = handle.closest(".overview-widget-cell");
+        if (!grid || !cell) return;
+        const metrics = readGridMetrics(grid);
+        if (!metrics || metrics.rowPitch <= 0) return;
+
+        const startX = event.clientX;
+        const startClientY = event.clientY;
+        const startSpan = currentRows;
+        const startCol = props.colSpan;
+        let latestRow = startSpan;
+        let latestCol = startCol;
+        const pointerId = event.pointerId;
+        handle.setPointerCapture(pointerId);
+        handle.classList.add("is-resizing");
+        cell.classList.add("is-resizing");
+        props.onPreviewRow(startSpan);
+        if (props.variant === "corner") props.onPreviewCol?.(startCol);
+
+        const onMove = (moveEvent: PointerEvent) => {
+          const deltaRows = Math.round((moveEvent.clientY - startClientY) / metrics.rowPitch);
+          latestRow = clampOverviewRowSpan(startSpan + deltaRows, resizeMin);
+          props.onPreviewRow(latestRow);
+          if (props.variant === "corner" && props.onPreviewCol) {
+            const deltaCols = Math.round((moveEvent.clientX - startX) / metrics.columnWidth);
+            latestCol = normalizeColSpan(Math.min(3, Math.max(1, startCol + deltaCols)));
+            props.onPreviewCol(latestCol);
+          }
+        };
+
+        const onUp = () => {
+          handle.releasePointerCapture(pointerId);
+          handle.classList.remove("is-resizing");
+          cell.classList.remove("is-resizing");
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          handle.removeEventListener("pointercancel", onUp);
+          props.onPreviewRow(null);
+          props.onPreviewCol?.(null);
+          props.onCommitRow(latestRow);
+          if (props.variant === "corner" && props.onCommitCol && latestCol !== startCol) {
+            props.onCommitCol(latestCol);
+          }
+        };
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+      }}
+    >
+      <span
+        className={
+          props.variant === "corner" ? "overview-resize-grip-corner" : "overview-resize-grip-y"
+        }
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 function OverviewWidgetFrame(props: {
   widgetId: string;
   label: string;
   colSpan: OverviewColSpan;
+  rowSpan: number | null;
   editing: boolean;
   previewSpan?: OverviewColSpan | null;
+  previewRowSpan?: number | null;
   dragging?: boolean;
   overlay?: boolean;
   style?: CSSProperties;
@@ -212,19 +428,51 @@ function OverviewWidgetFrame(props: {
   cellRef?: (node: HTMLElement | null) => void;
   onPreviewSpan?: (span: OverviewColSpan | null) => void;
   onSpanChange?: (span: OverviewColSpan) => void;
+  onPreviewRowSpan?: (span: number | null) => void;
+  onRowSpanChange?: (span: number) => void;
   children: ReactNode;
 }) {
   const displaySpan = props.previewSpan ?? props.colSpan;
+  const displayRowSpan = props.previewRowSpan ?? props.rowSpan;
+  const minSpan = defaultMinRowSpan(props.widgetId);
+  const [measuredSpan, setMeasuredSpan] = useState(minSpan);
+  const frameRef = useRef<HTMLLIElement | null>(null);
+  const mergedStyle: CSSProperties = {
+    ...props.style,
+    ...(props.previewRowSpan != null ? { gridRowEnd: `span ${props.previewRowSpan}` } : null),
+  };
+
+  useEffect(() => {
+    const node = frameRef.current;
+    if (!node) return;
+    const sync = () => {
+      const raw = Number(node.dataset.measuredSpan || node.dataset.masonrySpan || minSpan);
+      if (Number.isFinite(raw) && raw > 0) setMeasuredSpan(raw);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: ["data-measured-span", "data-masonry-span"],
+    });
+    return () => observer.disconnect();
+  }, [minSpan]);
+
+  const setRefs = (node: HTMLElement | null) => {
+    frameRef.current = node as HTMLLIElement | null;
+    props.cellRef?.(node);
+  };
 
   return (
     <li
-      ref={props.cellRef}
+      ref={setRefs}
       className={`overview-widget-cell${props.dragging ? " is-dragging" : ""}${
         props.overlay ? " is-drag-overlay" : ""
-      }${props.previewSpan ? " is-resizing" : ""}`}
+      }${props.previewSpan || props.previewRowSpan != null ? " is-resizing" : ""}`}
       data-span={displaySpan}
+      data-row-span={displayRowSpan == null ? "auto" : String(displayRowSpan)}
       data-widget-id={props.widgetId}
-      style={props.style}
+      style={mergedStyle}
       aria-roledescription={props.editing ? "sortable widget" : undefined}
       {...(props.cellProps ?? {})}
     >
@@ -241,10 +489,12 @@ function OverviewWidgetFrame(props: {
           </button>
           <span className="overview-widget-toolbar-label muted tiny">{props.label}</span>
           <span
-            className={`overview-span-badge${props.previewSpan ? " is-live" : ""}`}
+            className={`overview-span-badge${props.previewSpan || props.previewRowSpan != null ? " is-live" : ""}`}
             aria-live="polite"
           >
             {spanLabel(displaySpan)}
+            {" · "}
+            {rowSpanLabel(displayRowSpan)}
           </span>
         </div>
       ) : null}
@@ -255,12 +505,38 @@ function OverviewWidgetFrame(props: {
         </div>
       </div>
       {props.editing && !props.overlay && props.onSpanChange && props.onPreviewSpan ? (
-        <OverviewResizeHandle
+        <OverviewColResizeHandle
           label={props.label}
           colSpan={props.colSpan}
           onPreview={props.onPreviewSpan}
           onCommit={props.onSpanChange}
         />
+      ) : null}
+      {props.editing && !props.overlay && props.onRowSpanChange && props.onPreviewRowSpan ? (
+        <>
+          <OverviewRowResizeHandle
+            label={props.label}
+            rowSpan={props.rowSpan}
+            measuredSpan={measuredSpan}
+            minSpan={minSpan}
+            variant="y"
+            colSpan={props.colSpan}
+            onPreviewRow={props.onPreviewRowSpan}
+            onCommitRow={props.onRowSpanChange}
+          />
+          <OverviewRowResizeHandle
+            label={props.label}
+            rowSpan={props.rowSpan}
+            measuredSpan={measuredSpan}
+            minSpan={minSpan}
+            variant="corner"
+            colSpan={props.colSpan}
+            onPreviewRow={props.onPreviewRowSpan}
+            onCommitRow={props.onRowSpanChange}
+            onPreviewCol={props.onPreviewSpan}
+            onCommitCol={props.onSpanChange}
+          />
+        </>
       ) : null}
     </li>
   );
@@ -270,10 +546,13 @@ function SortableOverviewWidget(props: {
   widgetId: string;
   label: string;
   colSpan: OverviewColSpan;
+  rowSpan: number | null;
   onSpanChange: (span: OverviewColSpan) => void;
+  onRowSpanChange: (span: number) => void;
   children: ReactNode;
 }) {
   const [previewSpan, setPreviewSpan] = useState<OverviewColSpan | null>(null);
+  const [previewRowSpan, setPreviewRowSpan] = useState<number | null>(null);
   const {
     attributes,
     listeners,
@@ -298,8 +577,10 @@ function SortableOverviewWidget(props: {
       widgetId={props.widgetId}
       label={props.label}
       colSpan={props.colSpan}
+      rowSpan={props.rowSpan}
       editing
       previewSpan={previewSpan}
+      previewRowSpan={previewRowSpan}
       dragging={isDragging}
       style={style}
       cellRef={setNodeRef}
@@ -308,6 +589,8 @@ function SortableOverviewWidget(props: {
       dragHandleProps={{ ...attributes, ...listeners }}
       onPreviewSpan={setPreviewSpan}
       onSpanChange={props.onSpanChange}
+      onPreviewRowSpan={setPreviewRowSpan}
+      onRowSpanChange={props.onRowSpanChange}
     >
       {props.children}
     </OverviewWidgetFrame>
@@ -325,7 +608,9 @@ export function OverviewDashboardGrid(props: {
   const [overlaySize, setOverlaySize] = useState<{ width: number; height: number } | null>(null);
   const dndId = useId();
   const visible = props.layout.filter((item) => item.visible);
-  const masonryKey = visible.map((item) => `${item.id}:${item.colSpan}`).join("|");
+  const masonryKey = visible
+    .map((item) => `${item.id}:${item.colSpan}:${item.rowSpan ?? "auto"}`)
+    .join("|");
   const { gridRef } = useOverviewMasonryLayout(
     true,
     `${props.editing ? "edit" : "view"}:${masonryKey}`,
@@ -377,6 +662,7 @@ export function OverviewDashboardGrid(props: {
             widgetId={item.id}
             label={props.labelFor(item.id)}
             colSpan={item.colSpan}
+            rowSpan={item.rowSpan}
             editing={false}
           >
             {props.renderWidget(item)}
@@ -403,8 +689,12 @@ export function OverviewDashboardGrid(props: {
               widgetId={item.id}
               label={props.labelFor(item.id)}
               colSpan={item.colSpan}
+              rowSpan={item.rowSpan}
               onSpanChange={(span) =>
                 props.onLayoutChange(setOverviewWidgetSpan(props.layout, item.id, span))
+              }
+              onRowSpanChange={(span) =>
+                props.onLayoutChange(setOverviewWidgetRowSpan(props.layout, item.id, span))
               }
             >
               {props.renderWidget(item)}
@@ -426,6 +716,7 @@ export function OverviewDashboardGrid(props: {
               widgetId={activeItem.id}
               label={props.labelFor(activeItem.id)}
               colSpan={activeItem.colSpan}
+              rowSpan={activeItem.rowSpan}
               editing
               overlay
             >

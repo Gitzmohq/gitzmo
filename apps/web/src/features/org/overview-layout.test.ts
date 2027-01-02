@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   buildOverviewCatalog,
+  defaultMinRowSpan,
   defaultOverviewLayout,
   normalizeColSpan,
+  normalizeRowSpan,
   parseWidgetsJson,
   reorderOverviewLayout,
   resolveOverviewLayout,
+  setOverviewWidgetRowSpan,
   setOverviewWidgetSpan,
 } from "./overview-layout";
 
@@ -32,6 +35,7 @@ describe("overview layout", () => {
       "quick-links",
     ]);
     expect(layout.every((item) => item.visible)).toBe(true);
+    expect(layout.every((item) => item.rowSpan === null)).toBe(true);
     expect(layout.find((item) => item.id === "pr-activity")?.colSpan).toBe(2);
     expect(layout.find((item) => item.id === "ai-verdicts")?.colSpan).toBe(1);
     expect(layout.find((item) => item.id === "quick-links")?.colSpan).toBe(3);
@@ -40,11 +44,11 @@ describe("overview layout", () => {
   it("drops disabled feature widgets and keeps core order", () => {
     const catalog = buildOverviewCatalog([]);
     const saved = [
-      { id: "quick-links", visible: true, colSpan: 3 as const },
-      { id: "analytics-snapshot", visible: true, colSpan: 2 as const },
-      { id: "needs-attention", visible: false, colSpan: 2 as const },
-      { id: "recent-ai-reviews", visible: true, colSpan: 1 as const },
-      { id: "ci-health", visible: true, colSpan: 1 as const },
+      { id: "quick-links", visible: true, colSpan: 3 as const, rowSpan: null },
+      { id: "analytics-snapshot", visible: true, colSpan: 2 as const, rowSpan: null },
+      { id: "needs-attention", visible: false, colSpan: 2 as const, rowSpan: null },
+      { id: "recent-ai-reviews", visible: true, colSpan: 1 as const, rowSpan: null },
+      { id: "ci-health", visible: true, colSpan: 1 as const, rowSpan: null },
     ];
     const resolved = resolveOverviewLayout(saved, catalog);
     expect(resolved.map((item) => item.id).slice(0, 5)).toEqual([
@@ -62,10 +66,10 @@ describe("overview layout", () => {
   it("appends newly available feature widgets with default visibility and spans", () => {
     const catalog = buildOverviewCatalog(featureWidgets);
     const saved = [
-      { id: "needs-attention", visible: true, colSpan: 2 as const },
-      { id: "recent-ai-reviews", visible: true, colSpan: 1 as const },
-      { id: "ci-health", visible: true, colSpan: 1 as const },
-      { id: "quick-links", visible: false, colSpan: 3 as const },
+      { id: "needs-attention", visible: true, colSpan: 2 as const, rowSpan: null },
+      { id: "recent-ai-reviews", visible: true, colSpan: 1 as const, rowSpan: null },
+      { id: "ci-health", visible: true, colSpan: 1 as const, rowSpan: null },
+      { id: "quick-links", visible: false, colSpan: 3 as const, rowSpan: null },
     ];
     const resolved = resolveOverviewLayout(saved, catalog);
     expect(resolved.map((item) => item.id)).toContain("analytics-snapshot");
@@ -73,6 +77,7 @@ describe("overview layout", () => {
     expect(resolved.map((item) => item.id)).toContain("pr-activity");
     expect(resolved.find((item) => item.id === "analytics-snapshot")?.visible).toBe(true);
     expect(resolved.find((item) => item.id === "analytics-snapshot")?.colSpan).toBe(2);
+    expect(resolved.find((item) => item.id === "analytics-snapshot")?.rowSpan).toBeNull();
     expect(resolved.find((item) => item.id === "quick-links")?.visible).toBe(false);
   });
 
@@ -81,18 +86,45 @@ describe("overview layout", () => {
     expect(layout.find((item) => item.id === "bugs-snapshot")?.colSpan).toBe(2);
   });
 
-  it("parses widgets json with optional colSpan safely", () => {
+  it("parses widgets json with optional colSpan and migrates missing rowSpan to auto", () => {
     expect(parseWidgetsJson('[{"id":"ci-health","visible":false}]')).toEqual([
-      { id: "ci-health", visible: false, colSpan: 1 },
+      { id: "ci-health", visible: false, colSpan: 1, rowSpan: null },
     ]);
     expect(parseWidgetsJson('[{"id":"pr-activity","visible":true,"colSpan":2}]')).toEqual([
-      { id: "pr-activity", visible: true, colSpan: 2 },
+      { id: "pr-activity", visible: true, colSpan: 2, rowSpan: null },
     ]);
+    expect(
+      parseWidgetsJson('[{"id":"analytics-snapshot","visible":true,"colSpan":2,"rowSpan":24}]'),
+    ).toEqual([{ id: "analytics-snapshot", visible: true, colSpan: 2, rowSpan: 24 }]);
     expect(parseWidgetsJson("not-json")).toBeNull();
     expect(parseWidgetsJson("[]")).toEqual([]);
   });
 
-  it("normalizes spans and supports reorder helpers", () => {
+  it("preserves saved rowSpan through resolve and clamps invalid values", () => {
+    const catalog = buildOverviewCatalog(featureWidgets);
+    const saved = [
+      { id: "analytics-snapshot", visible: true, colSpan: 2 as const, rowSpan: 30 },
+      { id: "pr-activity", visible: true, colSpan: 2 as const, rowSpan: 2 },
+    ];
+    const resolved = resolveOverviewLayout(saved, catalog);
+    expect(resolved.find((item) => item.id === "analytics-snapshot")?.rowSpan).toBe(30);
+    // Below absolute min clamps up.
+    expect(resolved.find((item) => item.id === "pr-activity")?.rowSpan).toBe(normalizeRowSpan(2));
+    expect(normalizeRowSpan(undefined)).toBeNull();
+    expect(normalizeRowSpan(null)).toBeNull();
+    expect(normalizeRowSpan("auto")).toBeNull();
+    expect(normalizeRowSpan(12)).toBe(12);
+  });
+
+  it("exposes per-widget minimum row spans so chart tiles cannot clip by default", () => {
+    expect(defaultMinRowSpan("analytics-snapshot")).toBeGreaterThanOrEqual(18);
+    expect(defaultMinRowSpan("bugs-snapshot")).toBeGreaterThanOrEqual(18);
+    expect(defaultMinRowSpan("code-health-snapshot")).toBeGreaterThanOrEqual(12);
+    expect(defaultMinRowSpan("findings-severity")).toBeGreaterThanOrEqual(18);
+    expect(defaultMinRowSpan("unknown-widget")).toBeGreaterThanOrEqual(6);
+  });
+
+  it("normalizes spans and supports reorder and height helpers", () => {
     expect(normalizeColSpan(3)).toBe(3);
     expect(normalizeColSpan("2")).toBe(2);
     expect(normalizeColSpan(99)).toBe(1);
@@ -103,5 +135,11 @@ describe("overview layout", () => {
 
     const resized = setOverviewWidgetSpan(layout, "ai-verdicts", 3);
     expect(resized.find((item) => item.id === "ai-verdicts")?.colSpan).toBe(3);
+
+    const taller = setOverviewWidgetRowSpan(layout, "ai-verdicts", 28);
+    expect(taller.find((item) => item.id === "ai-verdicts")?.rowSpan).toBe(28);
+
+    const auto = setOverviewWidgetRowSpan(taller, "ai-verdicts", null);
+    expect(auto.find((item) => item.id === "ai-verdicts")?.rowSpan).toBeNull();
   });
 });
