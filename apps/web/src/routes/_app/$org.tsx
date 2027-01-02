@@ -36,6 +36,17 @@ export const Route = createFileRoute("/_app/$org")({
 function OrgShell() {
   const { organization, organizations, session, betaNotice, instanceVersion } =
     Route.useRouteContext();
+  // Prefer the active org's logo/name so the switcher updates as soon as settings invalidate.
+  const sidebarOrganizations = organizations.map((org) =>
+    org.id === organization.id
+      ? {
+          ...org,
+          name: organization.name,
+          slug: organization.slug,
+          logo: organization.logo ?? null,
+        }
+      : org,
+  );
 
   return (
     <SidebarProvider
@@ -53,7 +64,7 @@ function OrgShell() {
       </a>
       <div className="app-shell">
         <AppSidebar
-          organizations={organizations}
+          organizations={sidebarOrganizations}
           activeSlug={organization.slug}
           userEmail={session.user.email}
           userName={session.user.name}

@@ -9,13 +9,10 @@ import { cn } from "#/lib/utils";
 
 type Org = { id: string; name: string; slug: string; logo?: string | null };
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "G";
-  const first = parts[0] ?? "";
-  const second = parts[1] ?? "";
-  if (!second) return first.slice(0, 2).toUpperCase();
-  return `${first.slice(0, 1)}${second.slice(0, 1)}`.toUpperCase();
+function firstCharacter(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return "G";
+  return trimmed.slice(0, 1).toUpperCase();
 }
 
 function OrgAvatar(props: { name: string; logo?: string | null; compact?: boolean }) {
@@ -27,9 +24,11 @@ function OrgAvatar(props: { name: string; logo?: string | null; compact?: boolea
     );
   }
   return (
-    <span className={cn("org-switcher-avatar has-logo", props.compact && "is-compact")}>
-      <img src="/brand/gitzmo-mark-light.svg" alt="" width={16} height={16} />
-      <span className="sr-only">{initials(props.name)}</span>
+    <span
+      className={cn("org-switcher-avatar has-initial", props.compact && "is-compact")}
+      aria-hidden="true"
+    >
+      {firstCharacter(props.name)}
     </span>
   );
 }

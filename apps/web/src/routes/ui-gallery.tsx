@@ -25,7 +25,7 @@ export const mockOrgs = [
     id: "org_1",
     name: "My Organization",
     slug: "acme",
-    logo: "/brand/gitzmo-mark-light.svg",
+    logo: "/brand/gitzmo-mark.svg",
   },
   { id: "org_2", name: "Gitzmo Labs", slug: "gitzmo-labs" },
 ];

@@ -142,6 +142,34 @@ export function AppSidebar(props: {
         <SidebarGroup label="Work">
           <nav aria-label="Work">
             <SidebarItem
+              label="Repositories"
+              icon={<BookMarked size={16} aria-hidden="true" />}
+              active={reposActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/repos"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/repos"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
+            <SidebarItem
               label="Pull requests"
               icon={<GitPullRequest size={16} aria-hidden="true" />}
               active={pullsActive}
@@ -230,34 +258,6 @@ export function AppSidebar(props: {
                 }
               />
             ) : null}
-            <SidebarItem
-              label="Repositories"
-              icon={<BookMarked size={16} aria-hidden="true" />}
-              active={reposActive}
-              renderLink={({ className, children, ...rest }) =>
-                isGallery ? (
-                  <Link
-                    to="/ui-gallery/repos"
-                    search={{ collapsed: false }}
-                    className={className}
-                    onClick={() => setMobileOpen(false)}
-                    {...rest}
-                  >
-                    {children}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/$org/repos"
-                    params={{ org: props.activeSlug }}
-                    className={className}
-                    onClick={() => setMobileOpen(false)}
-                    {...rest}
-                  >
-                    {children}
-                  </Link>
-                )
-              }
-            />
           </nav>
         </SidebarGroup>
 
