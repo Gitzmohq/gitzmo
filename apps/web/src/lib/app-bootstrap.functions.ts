@@ -4,11 +4,14 @@ import { getInstanceVersion } from "@gitzmo/core";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth, isAuthConfigured } from "./auth.server";
+import { sanitizeSessionForClient } from "./sanitize-session";
 
 /**
  * Single round-trip for the authenticated app shell: session + organizations.
  * Avoids the previous getSession → listOrganizations waterfall (and the nested
  * getSession inside listOrganizations).
+ *
+ * Session tokens are stripped before the payload leaves the server.
  */
 export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async () => {
   const betaNotice = isBetaNoticeEnabled(parseEnv(process.env).BETA_NOTICE_ENABLED);
@@ -33,5 +36,10 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
     };
   }
   const organizations = (await getAuth().api.listOrganizations({ headers })) ?? [];
-  return { session, organizations, betaNotice, instanceVersion };
+  return {
+    session: sanitizeSessionForClient(session),
+    organizations,
+    betaNotice,
+    instanceVersion,
+  };
 });
