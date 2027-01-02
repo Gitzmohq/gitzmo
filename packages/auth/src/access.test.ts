@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { type AppRole, type AuthAction, authorize } from "./access";
 import {
+  canApplyInstanceUpdate,
   canChangeRoles,
   canInvite,
   canUpdateOrganization,
+  canViewInstanceUpdates,
   principalFromMembership,
 } from "./permissions";
 
@@ -60,5 +62,13 @@ describe("access-control matrix", () => {
     expect(canChangeRoles("member")).toBe(false);
     expect(canChangeRoles("admin")).toBe(true);
     expect(canUpdateOrganization("owner")).toBe(true);
+  });
+
+  it("maps instance update helpers", () => {
+    expect(canViewInstanceUpdates("member")).toBe(false);
+    expect(canViewInstanceUpdates("admin")).toBe(true);
+    expect(canViewInstanceUpdates("owner")).toBe(true);
+    expect(canApplyInstanceUpdate("admin")).toBe(false);
+    expect(canApplyInstanceUpdate("owner")).toBe(true);
   });
 });

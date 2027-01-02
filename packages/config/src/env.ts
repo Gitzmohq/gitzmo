@@ -51,6 +51,27 @@ export const envSchema = z.object({
   BETA_ALLOWED_EMAILS: z.string().optional(),
   /** Show an invite-only beta notice in the web UI when truthy (1/true/yes/on). */
   BETA_NOTICE_ENABLED: z.string().optional(),
+  /** Package/semver version baked at image build time. */
+  GITZMO_VERSION: z.string().optional(),
+  /** Git commit SHA baked at image build time. */
+  GITZMO_GIT_SHA: z.string().optional(),
+  /** ISO build timestamp baked at image build time. */
+  GITZMO_BUILD_TIME: z.string().optional(),
+  /** Upstream GitHub repo for update checks (owner/name). Default Gitzmohq/gitzmo. */
+  GITZMO_GITHUB_REPO: z.string().optional(),
+  /** Branch tracked for updates. Default main. */
+  GITZMO_GITHUB_REF: z.string().optional(),
+  /**
+   * Periodic GitHub update checks (default on). Set 0/false/off to disable.
+   * Owners/admins can still open Settings → Updates; Check now stays off when disabled.
+   */
+  GITZMO_UPDATE_CHECK_ENABLED: z.string().optional(),
+  /** Cache TTL for update checks in ms (default 6h, minimum 1m). */
+  GITZMO_UPDATE_CHECK_INTERVAL_MS: z.string().optional(),
+  /** Internal URL for the optional updater sidecar (e.g. http://updater:9090). */
+  GITZMO_UPDATER_URL: z.string().url().optional(),
+  /** Shared secret between web and the updater sidecar. */
+  GITZMO_UPDATER_TOKEN: z.string().min(16).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

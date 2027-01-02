@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_app/$org")({
 });
 
 function OrgShell() {
-  const { organization, organizations, session, betaNotice } = Route.useRouteContext();
+  const { organization, organizations, session, betaNotice, instanceVersion } =
+    Route.useRouteContext();
 
   return (
     <SidebarProvider
@@ -42,10 +43,12 @@ function OrgShell() {
           activeSlug={organization.slug}
           userEmail={session.user.email}
           userName={session.user.name}
+          version={instanceVersion}
         />
         <SidebarInset>
           <ShellHeader
             orgSlug={organization.slug}
+            orgId={organization.id}
             orgName={organization.name}
             betaNotice={betaNotice}
           />

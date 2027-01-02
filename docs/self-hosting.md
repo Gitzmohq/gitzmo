@@ -69,6 +69,11 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 | `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access.  |
 | `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI              |
 | `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)     |
+| `GITZMO_VERSION` / `GITZMO_GIT_SHA` / `GITZMO_BUILD_TIME`      | no                 | Baked at image build (Compose build args). Shown in Settings → Updates              |
+| `GITZMO_GITHUB_REPO` / `GITZMO_GITHUB_REF`                     | no                 | Upstream for update checks (default `Gitzmohq/gitzmo` / `main`)                     |
+| `GITZMO_UPDATE_CHECK_ENABLED`                                  | no                 | Default on. Set `0` / `false` to disable periodic GitHub checks                     |
+| `GITZMO_UPDATE_CHECK_INTERVAL_MS`                              | no                 | Cache TTL for checks (default 6h)                                                   |
+| `GITZMO_UPDATER_URL` / `GITZMO_UPDATER_TOKEN`                  | for one-click      | Internal updater URL + shared secret (min 16 chars). Owners only can trigger        |
 
 ### `api`
 
@@ -151,6 +156,46 @@ BETA_NOTICE_ENABLED=1
 
 - **`?error=email_not_found` after GitHub sign-in:** The GitHub App is missing Account permissions → Email addresses (Read-only). Add it in the app settings (or recreate from `app-manifest.template.json`), then try again. Users must also have a public/visible email on their GitHub account (or grant the email scope when prompted).
 - **`?error=private_beta` after GitHub sign-in:** The private-beta allowlist is enabled and this identity is not listed in `BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`.
+
+## In-app updates
+
+Org **owners** and **admins** see an update-available indicator and **Settings → Updates**. The page shows the baked version/commit, latest main (and latest GitHub release when present), new commit titles with links, last-checked time, and **Check now**.
+
+Update checks use the unauthenticated GitHub API, are cached (default 6 hours), and can be turned off with `GITZMO_UPDATE_CHECK_ENABLED=0`.
+
+### One-click updater (optional)
+
+The web container never mounts the Docker socket. One-click **Update now** (owners only) talks to an optional **updater** sidecar on the Compose network.
+
+Enable:
+
+```bash
+# In .env
+GITZMO_UPDATER_URL=http://updater:9090
+GITZMO_UPDATER_TOKEN=$(openssl rand -base64 32)
+
+# Bake the running commit so the UI can compare against GitHub
+export GITZMO_GIT_SHA=$(git rev-parse HEAD)
+export GITZMO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+docker compose --profile with-updater -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+The updater:
+
+1. Authenticates with `Authorization: Bearer <GITZMO_UPDATER_TOKEN>` (no arbitrary command input).
+2. Runs a fixed sequence: `git fetch` / checkout / `pull --ff-only` on `GITZMO_GITHUB_REF`, then `docker compose … up -d --build`.
+3. Exposes `/status` so the UI can stream progress until services restart.
+
+**Security tradeoff:** the updater mounts `/var/run/docker.sock` and the Compose project directory. Anyone who can call the updater with the shared secret can rebuild and restart the stack. Keep the token long and random, do not publish updater ports to the host, and only enable `with-updater` when you accept that risk. If the updater is not configured, Settings → Updates shows copyable manual steps for Compose and git-checkout installs instead.
+
+### Manual update (always available)
+
+```bash
+cd /opt/gitzmo
+git pull --ff-only origin main
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
 
 ## Reverse proxy notes
 

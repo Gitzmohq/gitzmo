@@ -26,6 +26,7 @@ const ORG_TITLES: Array<{ suffix: string; label: string }> = [
   { suffix: "/settings/connections", label: "Connections" },
   { suffix: "/settings/members", label: "Members" },
   { suffix: "/settings/mcp", label: "MCP" },
+  { suffix: "/settings/updates", label: "Updates" },
   { suffix: "/settings/general", label: "Settings" },
   { suffix: "/settings", label: "Settings" },
 ];

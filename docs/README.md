@@ -1,6 +1,6 @@
 # Gitzmo docs
 
-- [Self-hosting (Compose, env, GitHub App, reverse proxy)](./self-hosting.md)
+- [Self-hosting (Compose, env, GitHub App, reverse proxy, in-app updates)](./self-hosting.md)
 - [VPS deploy (Docker Compose + Caddy + Neon)](./deploy-vps.md)
 - [Optional features (CLI, Overview customization, maps, Code City, Explain, Bug Detection, MCP)](./features.md)
 

@@ -104,11 +104,15 @@ Always migrate with the **direct/owner** `DATABASE_URL` (not a restricted app ro
 
 ## 6. Updating
 
+Manual:
+
 ```bash
 cd /opt/gitzmo
-git pull
+git pull --ff-only origin main
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
+
+Optional in-app updates (Settings → Updates): bake `GITZMO_GIT_SHA` / `GITZMO_VERSION` at build time, set `GITZMO_UPDATER_URL` + `GITZMO_UPDATER_TOKEN`, and start with `--profile with-updater`. See [self-hosting.md](./self-hosting.md#in-app-updates) for the Docker socket security tradeoff.
 
 ## 7. Logs
 

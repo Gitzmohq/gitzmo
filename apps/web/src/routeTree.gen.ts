@@ -40,6 +40,7 @@ import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
+import { Route as UiGalleryUpdatesRouteImport } from './routes/ui-gallery/updates'
 import { Route as UiGalleryWorkspaceBugsRouteImport } from './routes/ui-gallery/workspace-bugs'
 import { Route as UiGalleryWorkspaceHealthRouteImport } from './routes/ui-gallery/workspace-health'
 import { Route as UiGalleryWorkspacePeopleRouteImport } from './routes/ui-gallery/workspace-people'
@@ -64,6 +65,7 @@ import { Route as AppOrgSettingsConnectionsRouteImport } from './routes/_app/$or
 import { Route as AppOrgSettingsGeneralRouteImport } from './routes/_app/$org/settings/general'
 import { Route as AppOrgSettingsMcpRouteImport } from './routes/_app/$org/settings/mcp'
 import { Route as AppOrgSettingsMembersRouteImport } from './routes/_app/$org/settings/members'
+import { Route as AppOrgSettingsUpdatesRouteImport } from './routes/_app/$org/settings/updates'
 import { Route as AppOrgReposRepoIdIndexRouteImport } from './routes/_app/$org/repos/$repoId/index'
 import { Route as AppOrgReposRepoIdAnalyticsRouteImport } from './routes/_app/$org/repos/$repoId/analytics'
 import { Route as AppOrgReposRepoIdBugsRouteImport } from './routes/_app/$org/repos/$repoId/bugs'
@@ -226,6 +228,11 @@ const UiGalleryReposSkeletonRoute = UiGalleryReposSkeletonRouteImport.update({
   path: '/repos-skeleton',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryUpdatesRoute = UiGalleryUpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryWorkspaceBugsRoute = UiGalleryWorkspaceBugsRouteImport.update({
   id: '/workspace-bugs',
   path: '/workspace-bugs',
@@ -350,6 +357,11 @@ const AppOrgSettingsMembersRoute = AppOrgSettingsMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppOrgSettingsRoute,
 } as any)
+const AppOrgSettingsUpdatesRoute = AppOrgSettingsUpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
+  getParentRoute: () => AppOrgSettingsRoute,
+} as any)
 const AppOrgReposRepoIdIndexRoute = AppOrgReposRepoIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -419,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
   '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
@@ -443,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/$org/settings/updates': typeof AppOrgSettingsUpdatesRoute
   '/$org/repos/': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
   '/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
@@ -480,6 +494,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
   '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
@@ -503,6 +518,7 @@ export interface FileRoutesByTo {
   '/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/$org/settings/updates': typeof AppOrgSettingsUpdatesRoute
   '/$org/repos': typeof AppOrgReposIndexRoute
   '/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
   '/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
@@ -544,6 +560,7 @@ export interface FileRoutesById {
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
+  '/ui-gallery/updates': typeof UiGalleryUpdatesRoute
   '/ui-gallery/workspace-bugs': typeof UiGalleryWorkspaceBugsRoute
   '/ui-gallery/workspace-health': typeof UiGalleryWorkspaceHealthRoute
   '/ui-gallery/workspace-people': typeof UiGalleryWorkspacePeopleRoute
@@ -568,6 +585,7 @@ export interface FileRoutesById {
   '/_app/$org/settings/general': typeof AppOrgSettingsGeneralRoute
   '/_app/$org/settings/mcp': typeof AppOrgSettingsMcpRoute
   '/_app/$org/settings/members': typeof AppOrgSettingsMembersRoute
+  '/_app/$org/settings/updates': typeof AppOrgSettingsUpdatesRoute
   '/_app/$org/repos/': typeof AppOrgReposIndexRoute
   '/_app/$org/repos/$repoId/analytics': typeof AppOrgReposRepoIdAnalyticsRoute
   '/_app/$org/repos/$repoId/bugs': typeof AppOrgReposRepoIdBugsRoute
@@ -609,6 +627,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
     | '/ui-gallery/workspace-people'
@@ -633,6 +652,7 @@ export interface FileRouteTypes {
     | '/$org/settings/general'
     | '/$org/settings/mcp'
     | '/$org/settings/members'
+    | '/$org/settings/updates'
     | '/$org/repos/'
     | '/$org/repos/$repoId/analytics'
     | '/$org/repos/$repoId/bugs'
@@ -670,6 +690,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
     | '/ui-gallery/workspace-people'
@@ -693,6 +714,7 @@ export interface FileRouteTypes {
     | '/$org/settings/general'
     | '/$org/settings/mcp'
     | '/$org/settings/members'
+    | '/$org/settings/updates'
     | '/$org/repos'
     | '/$org/repos/$repoId/analytics'
     | '/$org/repos/$repoId/bugs'
@@ -733,6 +755,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
+    | '/ui-gallery/updates'
     | '/ui-gallery/workspace-bugs'
     | '/ui-gallery/workspace-health'
     | '/ui-gallery/workspace-people'
@@ -757,6 +780,7 @@ export interface FileRouteTypes {
     | '/_app/$org/settings/general'
     | '/_app/$org/settings/mcp'
     | '/_app/$org/settings/members'
+    | '/_app/$org/settings/updates'
     | '/_app/$org/repos/'
     | '/_app/$org/repos/$repoId/analytics'
     | '/_app/$org/repos/$repoId/bugs'
@@ -1006,6 +1030,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryReposSkeletonRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/updates': {
+      id: '/ui-gallery/updates'
+      path: '/updates'
+      fullPath: '/ui-gallery/updates'
+      preLoaderRoute: typeof UiGalleryUpdatesRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/workspace-bugs': {
       id: '/ui-gallery/workspace-bugs'
       path: '/workspace-bugs'
@@ -1174,6 +1205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSettingsMembersRouteImport
       parentRoute: typeof AppOrgSettingsRoute
     }
+    '/_app/$org/settings/updates': {
+      id: '/_app/$org/settings/updates'
+      path: '/updates'
+      fullPath: '/$org/settings/updates'
+      preLoaderRoute: typeof AppOrgSettingsUpdatesRouteImport
+      parentRoute: typeof AppOrgSettingsRoute
+    }
     '/_app/$org/repos/$repoId/': {
       id: '/_app/$org/repos/$repoId/'
       path: '/'
@@ -1232,6 +1270,7 @@ interface AppOrgSettingsRouteChildren {
   AppOrgSettingsGeneralRoute: typeof AppOrgSettingsGeneralRoute
   AppOrgSettingsMcpRoute: typeof AppOrgSettingsMcpRoute
   AppOrgSettingsMembersRoute: typeof AppOrgSettingsMembersRoute
+  AppOrgSettingsUpdatesRoute: typeof AppOrgSettingsUpdatesRoute
 }
 
 const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
@@ -1240,6 +1279,7 @@ const AppOrgSettingsRouteChildren: AppOrgSettingsRouteChildren = {
   AppOrgSettingsGeneralRoute: AppOrgSettingsGeneralRoute,
   AppOrgSettingsMcpRoute: AppOrgSettingsMcpRoute,
   AppOrgSettingsMembersRoute: AppOrgSettingsMembersRoute,
+  AppOrgSettingsUpdatesRoute: AppOrgSettingsUpdatesRoute,
 }
 
 const AppOrgSettingsRouteWithChildren = AppOrgSettingsRoute._addFileChildren(
@@ -1327,6 +1367,7 @@ interface UiGalleryRouteChildren {
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
   UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
+  UiGalleryUpdatesRoute: typeof UiGalleryUpdatesRoute
   UiGalleryWorkspaceBugsRoute: typeof UiGalleryWorkspaceBugsRoute
   UiGalleryWorkspaceHealthRoute: typeof UiGalleryWorkspaceHealthRoute
   UiGalleryWorkspacePeopleRoute: typeof UiGalleryWorkspacePeopleRoute
@@ -1350,6 +1391,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
   UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
+  UiGalleryUpdatesRoute: UiGalleryUpdatesRoute,
   UiGalleryWorkspaceBugsRoute: UiGalleryWorkspaceBugsRoute,
   UiGalleryWorkspaceHealthRoute: UiGalleryWorkspaceHealthRoute,
   UiGalleryWorkspacePeopleRoute: UiGalleryWorkspacePeopleRoute,

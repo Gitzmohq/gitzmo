@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { BetaNoticeBadge } from "./beta-notice";
 import { ServerTimeBadge } from "./server-time-badge";
 import { resolveShellPageTitle } from "./shell-page-title";
+import { UpdateAvailableBadge } from "./update-available-badge";
 
 function useRepoPageTitle(): string | null {
   return useRouterState({
@@ -92,6 +93,17 @@ function pageCrumb(pathname: string, orgSlug: string, label: string): ReactNode 
     return (
       <Link
         to="/$org/settings/members"
+        params={{ org: orgSlug }}
+        className="gz-breadcrumb-link gz-topbar-title"
+      >
+        {label}
+      </Link>
+    );
+  }
+  if (pathname.startsWith(`${base}/settings/updates`)) {
+    return (
+      <Link
+        to="/$org/settings/updates"
         params={{ org: orgSlug }}
         className="gz-breadcrumb-link gz-topbar-title"
       >
@@ -199,7 +211,12 @@ function pageCrumb(pathname: string, orgSlug: string, label: string): ReactNode 
   );
 }
 
-export function ShellHeader(props: { orgSlug: string; orgName: string; betaNotice?: boolean }) {
+export function ShellHeader(props: {
+  orgSlug: string;
+  orgId?: string;
+  orgName: string;
+  betaNotice?: boolean;
+}) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const repoTitle = useRepoPageTitle();
   const { label } = resolveShellPageTitle(pathname, props.orgSlug, repoTitle);
@@ -216,6 +233,7 @@ export function ShellHeader(props: { orgSlug: string; orgName: string; betaNotic
         </nav>
       </div>
       <div className="gz-topbar-right">
+        {props.orgId ? <UpdateAvailableBadge orgId={props.orgId} orgSlug={props.orgSlug} /> : null}
         {props.betaNotice ? <BetaNoticeBadge /> : null}
         <ServerTimeBadge />
       </div>

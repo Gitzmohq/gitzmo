@@ -78,4 +78,21 @@ describe("parseEnv empty optional vars", () => {
     expect(env.BETA_ALLOWED_EMAILS).toBeUndefined();
     expect(env.BETA_NOTICE_ENABLED).toBe("1");
   });
+
+  it("accepts optional update/version vars and drops empties", () => {
+    const env = parseEnv({
+      GITZMO_VERSION: "0.2.0",
+      GITZMO_GIT_SHA: "abc1234",
+      GITZMO_BUILD_TIME: "",
+      GITZMO_UPDATE_CHECK_ENABLED: "0",
+      GITZMO_UPDATER_URL: "http://updater:9090",
+      GITZMO_UPDATER_TOKEN: "super-secret-token-32",
+    });
+    expect(env.GITZMO_VERSION).toBe("0.2.0");
+    expect(env.GITZMO_GIT_SHA).toBe("abc1234");
+    expect(env.GITZMO_BUILD_TIME).toBeUndefined();
+    expect(env.GITZMO_UPDATE_CHECK_ENABLED).toBe("0");
+    expect(env.GITZMO_UPDATER_URL).toBe("http://updater:9090");
+    expect(env.GITZMO_UPDATER_TOKEN).toBe("super-secret-token-32");
+  });
 });
