@@ -12,6 +12,11 @@ export const user = pgTable("user", {
   image: text("image"),
   /** GitHub login captured at OAuth time for private-beta allowlisting. */
   githubLogin: text("github_login"),
+  /**
+   * Instance-level admin (self-host). First user is promoted; also grant via INSTANCE_ADMIN_EMAILS.
+   * Org ownership alone must not imply these powers.
+   */
+  isInstanceAdmin: boolean("is_instance_admin").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

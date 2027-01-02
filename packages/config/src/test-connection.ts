@@ -9,6 +9,10 @@ export type SqlClientFactory = (url: string) => {
   end: (options?: { timeout?: number }) => Promise<void>;
 };
 
+/** Generic message for UI / API consumers (does not distinguish refused, timeout, or non-Postgres). */
+export const GENERIC_DATABASE_CONNECTION_ERROR =
+  "Could not connect to the database. Check the URL and try again.";
+
 /**
  * Validate URL format then run SELECT 1.
  * Pass a postgres.js-compatible factory so this package stays free of a hard DB dependency.
@@ -16,6 +20,7 @@ export type SqlClientFactory = (url: string) => {
 export async function testDatabaseConnectionWithClient(
   url: string,
   createClient: SqlClientFactory,
+  options?: { genericErrors?: boolean },
 ): Promise<DatabaseConnectionTestResult> {
   const format = validateDatabaseUrlFormat(url);
   if (!format.ok) {
@@ -28,6 +33,13 @@ export async function testDatabaseConnectionWithClient(
     await client.unsafe("select 1 as ok");
     return { ok: true };
   } catch (error) {
+    if (options?.genericErrors) {
+      return {
+        ok: false,
+        error: GENERIC_DATABASE_CONNECTION_ERROR,
+        reason: "connection",
+      };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return {
       ok: false,

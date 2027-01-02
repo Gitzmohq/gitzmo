@@ -11,7 +11,8 @@ import {
   readEnvValue,
   writeEnvFile,
 } from "./env-file";
-import { runSetup } from "./setup";
+import { GITZMO_PUBLIC_TABLES } from "./gitzmo-tables";
+import { type DbMode, runSetup } from "./setup";
 
 export type ResetArgs = {
   yes: boolean;
@@ -20,9 +21,14 @@ export type ResetArgs = {
   clearSecrets: boolean;
   backup: boolean | "ask";
   dropExternalSchema: boolean;
+  /** Required with --drop-external-schema when non-interactive; must match the DB name. */
+  confirmDropExternal?: string;
   projectName?: string;
   /** Skip interactive setup after teardown. */
   noSetup: boolean;
+  /** Passed through to setup after teardown (required with --yes unless --no-setup). */
+  db?: DbMode;
+  databaseUrl?: string;
 };
 
 export function parseResetArgs(argv: string[]): ResetArgs {
@@ -42,12 +48,27 @@ export function parseResetArgs(argv: string[]): ResetArgs {
     else if (arg === "--backup") args.backup = true;
     else if (arg === "--no-backup") args.backup = false;
     else if (arg === "--drop-external-schema") args.dropExternalSchema = true;
-    else if (arg === "--no-setup") args.noSetup = true;
+    else if (arg === "--confirm-drop-external") {
+      args.confirmDropExternal = argv[i + 1];
+      i += 1;
+    } else if (arg?.startsWith("--confirm-drop-external=")) {
+      args.confirmDropExternal = arg.slice("--confirm-drop-external=".length);
+    } else if (arg === "--no-setup") args.noSetup = true;
     else if (arg === "--project-name") {
       args.projectName = argv[i + 1];
       i += 1;
     } else if (arg?.startsWith("--project-name=")) {
       args.projectName = arg.slice("--project-name=".length);
+    } else if (arg === "--db") {
+      args.db = parseDbMode(argv[i + 1]);
+      i += 1;
+    } else if (arg?.startsWith("--db=")) {
+      args.db = parseDbMode(arg.slice("--db=".length));
+    } else if (arg === "--database-url") {
+      args.databaseUrl = argv[i + 1];
+      i += 1;
+    } else if (arg?.startsWith("--database-url=")) {
+      args.databaseUrl = arg.slice("--database-url=".length);
     } else if (arg === "--root") {
       args.rootDir = argv[i + 1];
       i += 1;
@@ -58,24 +79,31 @@ export function parseResetArgs(argv: string[]): ResetArgs {
   return args;
 }
 
+function parseDbMode(value: string | undefined): DbMode {
+  if (value === "bundled" || value === "external") return value;
+  throw new Error(`Invalid --db value '${value ?? ""}' (expected bundled or external)`);
+}
+
 export function printResetHelp() {
   console.log(`
 ${pc.bold("gitzmo reset")} - stop the stack, remove local containers/images/volumes, then set up fresh
 
 Usage:
   pnpm gitzmo reset
-  pnpm gitzmo reset --yes --project-name=gitzmo --no-backup --clear-secrets
+  pnpm gitzmo reset --yes --project-name=gitzmo --db=bundled --no-backup --clear-secrets
 
 Options:
-  --project-name <name>     Confirmation string (defaults to directory name)
-  --backup / --no-backup    pg_dump the bundled database before wipe
-  --clear-secrets           Blank secret keys in .env after teardown
-  --drop-external-schema    Also DROP SCHEMA public CASCADE on an external DB
-                            (requires a second typed confirmation)
-  --no-setup                Tear down only; do not run setup afterward
-  -y, --yes                 Non-interactive (requires --project-name)
-  --root <dir>              Repository root
-  -h, --help                Show this help
+  --project-name <name>              Must match the actual Compose project for this checkout
+  --backup / --no-backup             pg_dump the bundled database before wipe
+  --clear-secrets                    Blank secret keys in .env after teardown
+  --drop-external-schema             Drop Gitzmo tables on an external DB (not the whole schema)
+  --confirm-drop-external=<dbname>   Required with --drop-external-schema in non-interactive mode
+  --db=bundled|external              Database mode for setup after teardown (required with --yes)
+  --database-url <url>               Required with --db=external after teardown
+  --no-setup                         Tear down only; do not run setup afterward
+  -y, --yes                          Non-interactive (requires --project-name and usually --db)
+  --root <dir>                       Repository root
+  -h, --help                         Show this help
 
 Bundled Postgres volume gitzmo_pg is removed. An external database is never wiped
 unless you pass --drop-external-schema and confirm again.
@@ -94,8 +122,69 @@ function docker(args: string[], rootDir: string, options?: { allowFail?: boolean
   return result;
 }
 
+/** Default Compose project name when COMPOSE_PROJECT_NAME is unset (directory basename). */
 export function detectComposeProjectName(rootDir: string): string {
   return path.basename(path.resolve(rootDir));
+}
+
+/**
+ * Resolve the Compose project that belongs to this checkout.
+ * Prefers COMPOSE_PROJECT_NAME (process env, then .env), then containers labeled with this
+ * working directory, then the directory basename.
+ */
+export function resolveActualComposeProjectName(rootDir: string, envContents?: string): string {
+  const fromProcess = process.env.COMPOSE_PROJECT_NAME?.trim();
+  if (fromProcess) return fromProcess;
+
+  const contents = envContents ?? readEnvFile(envPathForRoot(rootDir));
+  const fromFile = readEnvValue(contents, "COMPOSE_PROJECT_NAME")?.trim();
+  if (fromFile) return fromFile;
+
+  const resolvedRoot = path.resolve(rootDir);
+  const labeled = spawnSync(
+    "docker",
+    [
+      "ps",
+      "-a",
+      "--filter",
+      `label=com.docker.compose.project.working_dir=${resolvedRoot}`,
+      "--format",
+      '{{.Label "com.docker.compose.project"}}',
+    ],
+    { encoding: "utf8" },
+  );
+  if (labeled.status === 0) {
+    const names = new Set(
+      String(labeled.stdout || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    );
+    if (names.size === 1) {
+      const [only] = [...names];
+      if (only) return only;
+    }
+  }
+
+  return detectComposeProjectName(rootDir);
+}
+
+/**
+ * Ensure the typed / flagged project name matches the actual project for this checkout.
+ */
+export function assertProjectNameMatches(actual: string, provided: string | undefined): string {
+  const name = provided?.trim();
+  if (!name) {
+    throw new Error(
+      `--project-name is required and must match the Compose project for this checkout (${actual})`,
+    );
+  }
+  if (name !== actual) {
+    throw new Error(
+      `--project-name=${name} does not match the Compose project for this checkout (${actual}). Refusing to tear down another project.`,
+    );
+  }
+  return actual;
 }
 
 export function backupBundledDatabase(options: {
@@ -108,7 +197,6 @@ export function backupBundledDatabase(options: {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outFile = path.join(outDir, `gitzmo-pg-${stamp}.sql`);
 
-  // Prefer dumping from a running postgres container; fall back to a one-shot.
   const ps = spawnSync("docker", ["compose", "-p", options.projectName, "ps", "-q", "postgres"], {
     cwd: options.rootDir,
     encoding: "utf8",
@@ -138,14 +226,36 @@ export function backupBundledDatabase(options: {
   return outFile;
 }
 
+function quoteIdent(identifier: string): string {
+  return `"${identifier.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Drop Gitzmo tables (and drizzle migrations) only. Does not DROP SCHEMA public.
+ * Documented behavior: only known Gitzmo objects are removed.
+ */
 export async function dropExternalGitzmoSchema(databaseUrl: string) {
   const { default: postgres } = await import("postgres");
   const client = postgres(databaseUrl, { max: 1, connect_timeout: 10 });
   try {
-    await client.unsafe("DROP SCHEMA IF EXISTS public CASCADE");
-    await client.unsafe("CREATE SCHEMA public");
+    const dropped: string[] = [];
+    for (const table of GITZMO_PUBLIC_TABLES) {
+      await client.unsafe(`DROP TABLE IF EXISTS ${quoteIdent(table)} CASCADE`);
+      dropped.push(table);
+    }
+    return dropped;
   } finally {
     await client.end({ timeout: 2 }).catch(() => undefined);
+  }
+}
+
+export function databaseNameFromUrl(databaseUrl: string): string | null {
+  try {
+    const parsed = new URL(databaseUrl.trim());
+    const name = parsed.pathname.replace(/^\//, "");
+    return name || null;
+  } catch {
+    return null;
   }
 }
 
@@ -160,40 +270,74 @@ export async function runReset(argv: string[], rootDir: string) {
     throw new Error(`docker-compose.yml not found under ${rootDir}`);
   }
 
+  const envPath = envPathForRoot(rootDir);
+  const envContents = readEnvFile(envPath);
+  const actualProject = resolveActualComposeProjectName(rootDir, envContents);
+
+  // Validate destructive flags BEFORE any teardown.
+  if (args.yes) {
+    assertProjectNameMatches(actualProject, args.projectName);
+    if (!args.noSetup && !args.db) {
+      throw new Error(
+        "Non-interactive reset requires --db=bundled|external (or --no-setup) before teardown",
+      );
+    }
+    if (!args.noSetup && args.db === "external" && !args.databaseUrl?.trim()) {
+      throw new Error("--database-url is required with --db=external");
+    }
+  }
+
+  const databaseUrl = readEnvValue(envContents, "DATABASE_URL")?.trim();
+  const hasBundledPassword = Boolean(readEnvValue(envContents, "POSTGRES_PASSWORD")?.trim());
+  const usingBundled =
+    hasBundledPassword &&
+    (!databaseUrl || /@postgres:5432\//.test(databaseUrl) || databaseUrl.length === 0);
+
+  if (args.dropExternalSchema && databaseUrl && !usingBundled) {
+    const dbName = databaseNameFromUrl(databaseUrl);
+    if (!process.stdin.isTTY || args.yes) {
+      if (!args.confirmDropExternal?.trim()) {
+        throw new Error(
+          "--confirm-drop-external=<dbname> is required for non-interactive external drops",
+        );
+      }
+      if (!dbName || args.confirmDropExternal.trim() !== dbName) {
+        throw new Error(
+          `--confirm-drop-external must match the database name (${dbName ?? "unknown"})`,
+        );
+      }
+    }
+  }
+
   p.intro(pc.bgRed(pc.white(" gitzmo reset ")));
   p.log.warn(
     "This stops the Compose stack and removes Gitzmo containers, images, and local volumes (including gitzmo_pg).",
   );
+  p.log.message(`Compose project for this checkout: ${actualProject}`);
 
-  const expectedName = args.projectName || detectComposeProjectName(rootDir);
   let confirmed = args.yes;
   if (!confirmed) {
     if (!process.stdin.isTTY) {
-      throw new Error("Non-interactive reset requires --yes and --project-name=<name>");
+      throw new Error(
+        "Non-interactive reset requires --yes and --project-name matching this checkout",
+      );
     }
     const typed = await p.text({
-      message: `Type ${expectedName} to confirm reset`,
+      message: `Type ${actualProject} to confirm reset`,
       validate: (value) =>
-        value.trim() === expectedName ? undefined : `Type exactly: ${expectedName}`,
+        value.trim() === actualProject ? undefined : `Type exactly: ${actualProject}`,
     });
     if (p.isCancel(typed)) {
       p.cancel("Reset cancelled.");
       process.exit(0);
     }
     confirmed = true;
-  } else if (args.projectName !== expectedName && args.projectName) {
-    // allow explicit project-name override with --yes
-  } else if (!args.projectName) {
-    throw new Error("--project-name is required with --yes");
   }
 
-  const envPath = envPathForRoot(rootDir);
-  const envContents = readEnvFile(envPath);
-  const databaseUrl = readEnvValue(envContents, "DATABASE_URL")?.trim();
-  const hasBundledPassword = Boolean(readEnvValue(envContents, "POSTGRES_PASSWORD")?.trim());
-  const usingBundled =
-    hasBundledPassword &&
-    (!databaseUrl || /@postgres:5432\//.test(databaseUrl) || databaseUrl.length === 0);
+  const projectName = assertProjectNameMatches(
+    actualProject,
+    args.yes ? args.projectName : actualProject,
+  );
 
   let doBackup = args.backup === true;
   if (args.backup === "ask" && usingBundled && process.stdin.isTTY) {
@@ -210,7 +354,7 @@ export async function runReset(argv: string[], rootDir: string) {
 
   if (doBackup && usingBundled) {
     p.log.step("Backing up bundled Postgres...");
-    const file = backupBundledDatabase({ rootDir, projectName: expectedName });
+    const file = backupBundledDatabase({ rootDir, projectName });
     if (file) p.log.success(`Backup written to ${file}`);
     else p.log.warn("No running postgres container found; skipped backup.");
   }
@@ -220,9 +364,12 @@ export async function runReset(argv: string[], rootDir: string) {
     p.log.message(
       `External database detected (${maskDatabaseUrl(databaseUrl).masked}). It will not be wiped by default.`,
     );
+    p.log.message(
+      `Drop would remove Gitzmo tables only (${GITZMO_PUBLIC_TABLES.length} known tables), not the whole public schema.`,
+    );
     if (!dropExternal && process.stdin.isTTY && !args.yes) {
       const wantDrop = await p.confirm({
-        message: "Also DROP SCHEMA public on the external database? (destructive)",
+        message: "Also drop Gitzmo tables on the external database? (destructive)",
         initialValue: false,
       });
       if (p.isCancel(wantDrop)) {
@@ -232,41 +379,35 @@ export async function runReset(argv: string[], rootDir: string) {
       dropExternal = Boolean(wantDrop);
     }
     if (dropExternal) {
-      if (!process.stdin.isTTY && !args.yes) {
-        throw new Error("External schema drop requires confirmation");
-      }
-      if (process.stdin.isTTY) {
+      const dbName = databaseNameFromUrl(databaseUrl);
+      if (process.stdin.isTTY && !args.yes) {
         const typed = await p.text({
-          message: "Type DROP EXTERNAL SCHEMA to confirm wiping the external database",
+          message: `Type the database name (${dbName ?? "dbname"}) to confirm dropping Gitzmo tables`,
           validate: (value) =>
-            value.trim() === "DROP EXTERNAL SCHEMA"
+            dbName && value.trim() === dbName
               ? undefined
-              : "Type exactly: DROP EXTERNAL SCHEMA",
+              : `Type exactly: ${dbName ?? "(database name from URL)"}`,
         });
         if (p.isCancel(typed)) {
           p.cancel("Reset cancelled.");
           process.exit(0);
         }
       }
-      p.log.step("Dropping external public schema...");
-      await dropExternalGitzmoSchema(databaseUrl);
-      p.log.success("External schema dropped and recreated empty.");
+      p.log.step("Dropping Gitzmo tables on external database...");
+      const dropped = await dropExternalGitzmoSchema(databaseUrl);
+      p.log.success(`Dropped ${dropped.length} Gitzmo tables (drizzle migrations included).`);
     }
   }
 
   p.log.step("Stopping Compose stack and removing volumes...");
   docker(
-    ["compose", "-p", expectedName, "down", "--volumes", "--rmi", "local", "--remove-orphans"],
+    ["compose", "-p", projectName, "down", "--volumes", "--rmi", "local", "--remove-orphans"],
     rootDir,
     { allowFail: true },
   );
-  // Also try without -p in case the project name differs.
-  docker(["compose", "down", "--volumes", "--rmi", "local", "--remove-orphans"], rootDir, {
-    allowFail: true,
-  });
 
   // Named volume may survive if project prefix differs.
-  docker(["volume", "rm", "-f", "gitzmo_pg", `${expectedName}_gitzmo_pg`], rootDir, {
+  docker(["volume", "rm", "-f", "gitzmo_pg", `${projectName}_gitzmo_pg`], rootDir, {
     allowFail: true,
   });
 
@@ -284,5 +425,7 @@ export async function runReset(argv: string[], rootDir: string) {
 
   p.log.step("Starting fresh setup...");
   const setupArgv = ["--reinstall", ...(args.yes ? ["-y"] : [])];
+  if (args.db) setupArgv.push(`--db=${args.db}`);
+  if (args.databaseUrl) setupArgv.push(`--database-url=${args.databaseUrl}`);
   await runSetup(setupArgv, rootDir);
 }

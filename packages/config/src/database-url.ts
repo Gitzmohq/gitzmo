@@ -30,10 +30,10 @@ export function encodeDatabasePassword(password: string): string {
   return encodeURIComponent(password);
 }
 
-/** Build postgres://USER:PASSWORD@HOST:PORT/DB with a URL-encoded password. */
+/** Build postgres://USER:PASSWORD@HOST:PORT/DB with URL-encoded user, password, and database. */
 export function buildBundledDatabaseUrl(parts: BundledDatabaseParts): string {
-  const user = parts.user.trim() || DEFAULT_USER;
-  const database = parts.database.trim() || DEFAULT_DB;
+  const user = encodeURIComponent(parts.user.trim() || DEFAULT_USER);
+  const database = encodeURIComponent(parts.database.trim() || DEFAULT_DB);
   const host = (parts.host ?? DEFAULT_HOST).trim() || DEFAULT_HOST;
   const port = String(parts.port ?? DEFAULT_PORT).trim() || DEFAULT_PORT;
   if (!parts.password) {
@@ -61,6 +61,37 @@ export function resolveDatabaseUrl(env: BundledPostgresEnv): string | undefined 
     host: env.POSTGRES_HOST?.trim() || DEFAULT_HOST,
     port: DEFAULT_PORT,
   });
+}
+
+/** True when a DATABASE_URL host is the bundled Compose service name. */
+export function isBundledPostgresHost(hostname: string | null | undefined): boolean {
+  return (hostname || "").trim().toLowerCase() === DEFAULT_HOST;
+}
+
+/**
+ * Extract the password from a bundled DATABASE_URL (host `postgres`).
+ * Used to upgrade old installs that only had DATABASE_URL=postgres://gitzmo:gitzmo@postgres/...
+ */
+export function extractBundledPostgresPassword(databaseUrl: string): string | undefined {
+  try {
+    const parsed = new URL(databaseUrl.trim());
+    if (!isBundledPostgresHost(parsed.hostname)) return undefined;
+    if (!parsed.password) return undefined;
+    return decodeURIComponent(parsed.password);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * When POSTGRES_PASSWORD is missing but DATABASE_URL points at bundled postgres,
+ * return the password to write into .env. Otherwise undefined.
+ */
+export function deriveMissingBundledPostgresPassword(env: BundledPostgresEnv): string | undefined {
+  if (env.POSTGRES_PASSWORD?.trim()) return undefined;
+  const url = env.DATABASE_URL?.trim();
+  if (!url) return undefined;
+  return extractBundledPostgresPassword(url);
 }
 
 export type MaskedDatabaseUrl = {
@@ -114,9 +145,24 @@ const DATABASE_URL_PATTERN = /^(postgres|postgresql):\/\//i;
  * Validate that a value looks like a Postgres connection URL.
  * Does not open a connection.
  */
+function hasControlCharacters(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function validateDatabaseUrlFormat(
   url: string,
 ): { ok: true } | { ok: false; error: string } {
+  // Reject before trim so trailing CR/LF cannot be silently discarded.
+  if (hasControlCharacters(url)) {
+    return {
+      ok: false,
+      error: "Database URL must not contain control characters",
+    };
+  }
   const trimmed = url.trim();
   if (!trimmed) {
     return { ok: false, error: "Database URL is required" };

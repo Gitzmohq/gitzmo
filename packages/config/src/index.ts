@@ -3,8 +3,11 @@ export {
   type BundledDatabaseParts,
   type BundledPostgresEnv,
   buildBundledDatabaseUrl,
+  deriveMissingBundledPostgresPassword,
   encodeDatabasePassword,
+  extractBundledPostgresPassword,
   generatePostgresPassword,
+  isBundledPostgresHost,
   type MaskedDatabaseUrl,
   maskDatabaseUrl,
   removeComposeProfile,
@@ -25,7 +28,13 @@ export {
   safeParseEnv,
 } from "./env";
 export {
+  assertSafeEnvValue,
+  envValueHasControlCharacters,
+  formatEnvFileValue,
+} from "./env-value";
+export {
   type DatabaseConnectionTestResult,
+  GENERIC_DATABASE_CONNECTION_ERROR,
   type SqlClientFactory,
   testDatabaseConnectionWithClient,
 } from "./test-connection";

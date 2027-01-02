@@ -48,9 +48,31 @@ One-liner without pnpm prompts: `sh scripts/install.sh` (bundled Postgres).
 
 ```bash
 pnpm gitzmo reset
+pnpm gitzmo reset --yes --project-name=gitzmo --db=bundled --no-backup
 ```
 
-Stops the stack, removes Gitzmo containers/images/volumes (including `gitzmo_pg`), optionally clears `.env` secrets, then runs setup again. Requires typing the project name. Offers a `pg_dump` of the bundled database first. An external database is never wiped unless you explicitly choose to drop the Gitzmo schema there (second confirmation: `DROP EXTERNAL SCHEMA`).
+Stops the stack, removes Gitzmo containers/images/volumes (including `gitzmo_pg`), optionally clears `.env` secrets, then runs setup again. `--project-name` must match the Compose project for this checkout (from `COMPOSE_PROJECT_NAME`, `.env`, or Compose labels). Non-interactive resets require `--db` (or `--no-setup`) before any teardown. Offers a `pg_dump` of the bundled database first. An external database is never wiped unless you pass `--drop-external-schema` and confirm the database name (`--confirm-drop-external=<dbname>` when non-interactive). That drops known Gitzmo tables only, not the whole `public` schema.
+
+### Upgrading older bundled installs
+
+Older `scripts/install.sh` installs used `DATABASE_URL=postgres://gitzmo:gitzmo@postgres:5432/gitzmo` with no `POSTGRES_PASSWORD`. After upgrading this Compose file, run:
+
+```bash
+pnpm gitzmo migrate-env
+docker compose --profile with-postgres up -d
+```
+
+`migrate-env` copies the password out of the bundled `DATABASE_URL` into `POSTGRES_PASSWORD`. The postgres service also derives a password from that URL (or starts an already-initialized volume) so containers do not crash-loop during the upgrade. To rotate the bundled password later:
+
+```bash
+pnpm gitzmo rotate-db-password
+```
+
+That runs `ALTER USER`, updates `.env`, and recreates app services.
+
+### Instance admin
+
+Database settings and one-click updates require an **instance admin**, not merely an organization owner. The first user on a fresh install is promoted automatically (`user.is_instance_admin`). You can also set `INSTANCE_ADMIN_EMAILS` (comma-separated). On self-hosted installs (`GITZMO_SELF_HOST=1`, written by setup), only instance admins may create additional organizations; invited users join via invitation.
 
 ## Compose (local / generic)
 
@@ -77,9 +99,11 @@ Health:
 | `DATABASE_URL`      | yes\*    | Owner/direct URL used by **migrate** and apps unless `DATABASE_APP_URL` is set for runtime           |
 | `DATABASE_APP_URL`  | no       | Least-privilege `gitzmo_app` role URL                                                                |
 | `POSTGRES_USER`     | no       | Bundled only; default `gitzmo`                                                                       |
-| `POSTGRES_PASSWORD` | bundled  | **Required** when `with-postgres` is on. No default password. Setup generates a strong random value. |
+| `POSTGRES_PASSWORD` | bundled  | **Required** when `with-postgres` is on. No default password. Setup generates a strong random value (kept on re-run unless reset). |
 | `POSTGRES_DB`       | no       | Bundled only; default `gitzmo`                                                                       |
 | `COMPOSE_PROFILES`  | no       | e.g. `with-postgres`, `with-updater`, or `with-postgres,with-updater`                                |
+| `GITZMO_SELF_HOST`  | no       | `1` on CLI self-host setup; restricts free org creation to instance admins                           |
+| `INSTANCE_ADMIN_EMAILS` | no   | Extra instance admins (comma/whitespace emails) for database settings and updates                    |
 
 \* When `DATABASE_URL` is empty and `POSTGRES_PASSWORD` is set, the container entrypoint derives:
 
@@ -116,7 +140,7 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 | `GITZMO_GITHUB_REPO` / `GITZMO_GITHUB_REF`                     | no                 | Upstream for update checks (default `Gitzmohq/gitzmo` / `main`)                                      |
 | `GITZMO_UPDATE_CHECK_ENABLED`                                  | no                 | Default on. Set `0` / `false` to disable periodic GitHub checks                                      |
 | `GITZMO_UPDATE_CHECK_INTERVAL_MS`                              | no                 | Cache TTL for checks (default 6h)                                                                    |
-| `GITZMO_UPDATER_URL` / `GITZMO_UPDATER_TOKEN`                  | for one-click      | Internal updater URL + shared secret (min 16 chars). Owners only can trigger                         |
+| `GITZMO_UPDATER_URL` / `GITZMO_UPDATER_TOKEN`                  | for one-click      | Internal updater URL + shared secret (min 16 chars). Instance admins only can trigger                |
 | `GITZMO_COMPOSE_FILES`                                         | no                 | Comma-separated Compose files for the updater (default `docker-compose.yml,docker-compose.prod.yml`) |
 | `COMPOSE_PROFILES`                                             | no                 | Profiles to keep active during one-click updates (e.g. `with-updater`)                               |
 | `GITZMO_COMPOSE_PROJECT_NAME`                                  | no                 | Compose project name (`-p`). Auto-detected from the updater container labels                         |

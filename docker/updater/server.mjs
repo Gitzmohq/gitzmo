@@ -7,9 +7,19 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeSync,
+} from "node:fs";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   buildConfigArgs,
   buildUpdaterRefreshHelperArgs,
@@ -23,9 +33,31 @@ import {
   readEnvValue,
   stampEnvContents,
   upsertEnvValues,
+  writeEnvFileAtomic,
 } from "./lib.mjs";
 
 const DATABASE_URL_PATTERN = /^(postgres|postgresql):\/\//i;
+
+function hasControlCharacters(value) {
+  const text = String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+const envFsApi = {
+  openSync,
+  writeSync,
+  fsyncSync,
+  closeSync,
+  renameSync,
+  unlinkSync,
+  chmodSync,
+  join,
+  dirname,
+};
 
 function maskDatabaseUrl(url) {
   try {
@@ -41,7 +73,11 @@ function maskDatabaseUrl(url) {
 }
 
 function validateDatabaseUrlFormat(url) {
-  const trimmed = String(url || "").trim();
+  const raw = String(url || "");
+  if (hasControlCharacters(raw)) {
+    return { ok: false, error: "Database URL must not contain control characters" };
+  }
+  const trimmed = raw.trim();
   if (!trimmed) return { ok: false, error: "Database URL is required" };
   if (!DATABASE_URL_PATTERN.test(trimmed)) {
     return { ok: false, error: "Database URL must start with postgres:// or postgresql://" };
@@ -343,7 +379,7 @@ async function stampVersionEnv(checkoutDir) {
   const buildTime = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const existing = readFileSync(envPath, "utf8");
   const next = stampEnvContents(existing, { gitSha: sha, buildTime });
-  writeFileSync(envPath, next, "utf8");
+  writeEnvFileAtomic(envPath, next, envFsApi);
   appendLog("stamped GITZMO_GIT_SHA and GITZMO_BUILD_TIME in .env");
   return { gitSha: sha, buildTime };
 }
@@ -472,7 +508,7 @@ async function runDatabaseUrlApply(input) {
     setPhase("env", `Writing DATABASE_URL (${maskDatabaseUrl(databaseUrl)})`);
     const existing = readFileSync(envPath, "utf8");
     const next = upsertEnvValues(existing, { DATABASE_URL: databaseUrl });
-    writeFileSync(envPath, next, "utf8");
+    writeEnvFileAtomic(envPath, next, envFsApi);
     appendLog("DATABASE_URL updated in .env (value not logged)");
     assertEnvFileReady(checkoutDir);
 

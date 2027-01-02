@@ -27,6 +27,11 @@ export {
 } from "./beta-access";
 export { createGitzmoAuthClient, type GitzmoAuthClient } from "./client";
 export {
+  type InstanceAdminIdentity,
+  parseInstanceAdminEmails,
+  resolveIsInstanceAdmin,
+} from "./instance-admin";
+export {
   assertNotLastOwner,
   countOwners,
   memberHasOwnerRole,
@@ -58,6 +63,7 @@ export {
   canViewRepos,
   canViewReview,
   canViewTimeline,
+  type InstancePowerContext,
   principalFromMembership,
   requireOrgPermission,
 } from "./permissions";

@@ -4,11 +4,9 @@ import { describe, expect, it } from "vitest";
 import { manualDatabaseUrlCommand } from "./database-settings-shared";
 
 describe("database settings authorization helpers", () => {
-  it("allows admins and owners only", () => {
-    expect(canManageDatabaseSettings("member")).toBe(false);
-    expect(canManageDatabaseSettings("reviewer")).toBe(false);
-    expect(canManageDatabaseSettings("admin")).toBe(true);
-    expect(canManageDatabaseSettings("owner")).toBe(true);
+  it("allows instance admins only", () => {
+    expect(canManageDatabaseSettings({ isInstanceAdmin: false })).toBe(false);
+    expect(canManageDatabaseSettings({ isInstanceAdmin: true })).toBe(true);
   });
 });
 

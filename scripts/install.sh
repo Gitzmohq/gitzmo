@@ -51,6 +51,10 @@ EOF
   echo "Wrote $ENV_FILE (secrets not printed)."
 else
   echo "Using existing $ENV_FILE"
+  # Upgrade path: old installs had DATABASE_URL=postgres://gitzmo:gitzmo@postgres/... and no POSTGRES_PASSWORD.
+  if command -v pnpm >/dev/null 2>&1; then
+    pnpm gitzmo migrate-env || true
+  fi
 fi
 
 echo "Starting: docker compose --profile with-postgres up --build -d"

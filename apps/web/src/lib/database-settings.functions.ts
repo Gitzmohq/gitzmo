@@ -1,5 +1,10 @@
-import { canManageDatabaseSettings } from "@gitzmo/auth";
-import { maskDatabaseUrl, resolveDatabaseUrl, validateDatabaseUrlFormat } from "@gitzmo/config";
+import { canManageDatabaseSettings, resolveIsInstanceAdmin } from "@gitzmo/auth";
+import {
+  GENERIC_DATABASE_CONNECTION_ERROR,
+  maskDatabaseUrl,
+  resolveDatabaseUrl,
+  validateDatabaseUrlFormat,
+} from "@gitzmo/config";
 import { createId, getUpdaterConfig, type UpdaterStatus } from "@gitzmo/core";
 import { auditLog, testDatabaseConnection } from "@gitzmo/db";
 import { createServerFn } from "@tanstack/react-start";
@@ -7,6 +12,31 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth, isAuthConfigured } from "./auth.server";
 import { manualDatabaseUrlCommand } from "./database-settings-shared";
 import { getDb } from "./db.server";
+
+const connectionTestBuckets = new Map<string, { count: number; resetAt: number }>();
+const CONNECTION_TEST_WINDOW_MS = 60_000;
+const CONNECTION_TEST_MAX = 10;
+
+function allowConnectionTest(userId: string): boolean {
+  const now = Date.now();
+  const bucket = connectionTestBuckets.get(userId);
+  if (!bucket || bucket.resetAt <= now) {
+    connectionTestBuckets.set(userId, { count: 1, resetAt: now + CONNECTION_TEST_WINDOW_MS });
+    return true;
+  }
+  if (bucket.count >= CONNECTION_TEST_MAX) return false;
+  bucket.count += 1;
+  return true;
+}
+
+function instanceAdminFromSession(session: {
+  user: { email?: string | null; isInstanceAdmin?: boolean | null };
+}) {
+  return resolveIsInstanceAdmin({
+    email: session.user.email,
+    isInstanceAdmin: session.user.isInstanceAdmin,
+  });
+}
 
 async function requireSessionMembership(orgId: string) {
   if (!isAuthConfigured()) throw new Error("Auth is not configured");
@@ -131,8 +161,10 @@ async function writeAudit(options: {
 export const getDatabaseSettings = createServerFn({ method: "GET" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canManageDatabaseSettings(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canManageDatabaseSettings({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
 
     const url = currentDatabaseUrl();
     const masked = url ? maskDatabaseUrl(url) : null;
@@ -159,8 +191,13 @@ export const getDatabaseSettings = createServerFn({ method: "GET" })
 export const testDatabaseSettingsUrl = createServerFn({ method: "POST" })
   .validator((input: { orgId: string; databaseUrl: string }) => input)
   .handler(async ({ data }) => {
-    const { membership, session, headers } = await requireSessionMembership(data.orgId);
-    if (!canManageDatabaseSettings(membership.role)) throw new Error("Forbidden");
+    const { session, headers } = await requireSessionMembership(data.orgId);
+    if (!canManageDatabaseSettings({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
+    if (!allowConnectionTest(session.user.id)) {
+      return { ok: false as const, error: "Too many connection tests. Try again shortly." };
+    }
 
     const format = validateDatabaseUrlFormat(data.databaseUrl);
     if (!format.ok) {
@@ -186,7 +223,7 @@ export const testDatabaseSettingsUrl = createServerFn({ method: "POST" })
     });
 
     if (!tested.ok) {
-      return { ok: false as const, error: tested.error };
+      return { ok: false as const, error: GENERIC_DATABASE_CONNECTION_ERROR };
     }
     return {
       ok: true as const,
@@ -197,8 +234,10 @@ export const testDatabaseSettingsUrl = createServerFn({ method: "POST" })
 export const applyDatabaseSettingsUrl = createServerFn({ method: "POST" })
   .validator((input: { orgId: string; databaseUrl: string }) => input)
   .handler(async ({ data }) => {
-    const { membership, session, headers } = await requireSessionMembership(data.orgId);
-    if (!canManageDatabaseSettings(membership.role)) throw new Error("Forbidden");
+    const { session, headers } = await requireSessionMembership(data.orgId);
+    if (!canManageDatabaseSettings({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
 
     const format = validateDatabaseUrlFormat(data.databaseUrl);
     if (!format.ok) throw new Error(format.error);
@@ -212,7 +251,7 @@ export const applyDatabaseSettingsUrl = createServerFn({ method: "POST" })
         result: "failure",
         headers,
       });
-      throw new Error(tested.error);
+      throw new Error(GENERIC_DATABASE_CONNECTION_ERROR);
     }
 
     const masked = maskDatabaseUrl(data.databaseUrl);
@@ -287,7 +326,9 @@ export const applyDatabaseSettingsUrl = createServerFn({ method: "POST" })
 export const getDatabaseUpdaterProgress = createServerFn({ method: "GET" })
   .validator((input: { orgId: string }) => input)
   .handler(async ({ data }) => {
-    const { membership } = await requireSessionMembership(data.orgId);
-    if (!canManageDatabaseSettings(membership.role)) throw new Error("Forbidden");
+    const { session } = await requireSessionMembership(data.orgId);
+    if (!canManageDatabaseSettings({ isInstanceAdmin: instanceAdminFromSession(session) })) {
+      throw new Error("Forbidden");
+    }
     return fetchUpdaterStatus();
   });

@@ -42,7 +42,17 @@ describe("setup plans", () => {
     expect(password.length).toBeGreaterThan(16);
     expect(password).not.toBe("gitzmo");
     expect(plan.composeProfiles).toBe("with-updater,with-postgres");
+    expect(plan.replacements.GITZMO_SELF_HOST).toBe("1");
     expect(plan.summary.join("\n")).not.toContain(password);
+  });
+
+  it("keeps an existing POSTGRES_PASSWORD unless forceNewPassword", () => {
+    const kept = buildBundledSetupPlan("POSTGRES_PASSWORD=existing-secret-value\n");
+    expect(kept.replacements.POSTGRES_PASSWORD).toBe("existing-secret-value");
+    const forced = buildBundledSetupPlan("POSTGRES_PASSWORD=existing-secret-value\n", {
+      forceNewPassword: true,
+    });
+    expect(forced.replacements.POSTGRES_PASSWORD).not.toBe("existing-secret-value");
   });
 
   it("writes an external URL and removes with-postgres from profiles", () => {

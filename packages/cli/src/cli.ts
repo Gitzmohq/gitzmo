@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pc from "picocolors";
+import { migrateBundledEnvFile } from "./migrate-env";
 import { printResetHelp, runReset } from "./reset";
+import { printRotatePasswordHelp, runRotatePassword } from "./rotate-password";
 import { printSetupHelp, runSetup } from "./setup";
 
 function printHelp() {
@@ -11,17 +13,21 @@ function printHelp() {
 ${pc.bold("gitzmo")} - self-host setup and maintenance
 
 Commands:
-  setup     Configure database + .env, optionally start Compose
-  reset     Wipe local Compose resources and set up fresh
+  setup                 Configure database + .env, optionally start Compose
+  reset                 Wipe local Compose resources and set up fresh
+  migrate-env           Derive POSTGRES_PASSWORD from an old bundled DATABASE_URL
+  rotate-db-password    Rotate the bundled Postgres password safely
 
-  features  Optional modules (alias: pnpm features)
+  features              Optional modules (alias: pnpm features)
 
 Usage:
   pnpm gitzmo setup
   pnpm gitzmo setup --db=bundled -y
   pnpm gitzmo setup --db=external --database-url=postgres://...
   pnpm gitzmo reset
-  pnpm gitzmo reset --yes --project-name=gitzmo --no-backup
+  pnpm gitzmo reset --yes --project-name=gitzmo --db=bundled --no-backup
+  pnpm gitzmo migrate-env
+  pnpm gitzmo rotate-db-password -y
 
 Run a command with --help for details.
 `);
@@ -110,12 +116,42 @@ export async function runCli(argv = process.argv.slice(2)) {
     return;
   }
 
+  if (command === "migrate-env") {
+    if (rest.includes("--help") || rest.includes("-h")) {
+      console.log(`
+${pc.bold("gitzmo migrate-env")} - upgrade helper for old bundled installs
+
+Adds POSTGRES_PASSWORD from DATABASE_URL when the URL points at the bundled
+postgres host and POSTGRES_PASSWORD is missing. Safe to re-run.
+`);
+      return;
+    }
+    const result = migrateBundledEnvFile(rootDir);
+    if (result.migratedPassword) {
+      console.log(`Updated ${result.envPath}: added POSTGRES_PASSWORD from bundled DATABASE_URL.`);
+    } else {
+      console.log(`No migration needed for ${result.envPath}.`);
+    }
+    return;
+  }
+
+  if (command === "rotate-db-password") {
+    if (rest.includes("--help") || rest.includes("-h")) {
+      printRotatePasswordHelp();
+      return;
+    }
+    await runRotatePassword(rest, rootDir);
+    return;
+  }
+
   if (command === "features") {
     await runFeaturesPassthrough(rest);
     return;
   }
 
-  console.error(`Unknown command '${command}'. Try: gitzmo setup | gitzmo reset`);
+  console.error(
+    `Unknown command '${command}'. Try: gitzmo setup | reset | migrate-env | rotate-db-password`,
+  );
   printHelp();
   process.exit(1);
 }

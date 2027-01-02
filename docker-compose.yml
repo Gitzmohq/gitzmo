@@ -184,14 +184,50 @@ services:
       # No default password. Setup writes a strong random value into .env.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB:-gitzmo}
+      # Used only to upgrade old installs that had DATABASE_URL but no POSTGRES_PASSWORD.
+      DATABASE_URL: ${DATABASE_URL:-}
     # Fail fast when the bundled profile is on but the password was never set.
+    # Existing volumes (upgraded installs) may omit POSTGRES_PASSWORD; derive a non-empty
+    # placeholder from DATABASE_URL userinfo when the host is the bundled service, or allow
+    # an already-initialized data directory to start so `pnpm gitzmo migrate-env` can run.
     entrypoint:
       - /bin/sh
       - -ec
       - |
         if [ -z "$$POSTGRES_PASSWORD" ]; then
-          echo "POSTGRES_PASSWORD is required when the with-postgres profile is enabled. Run: pnpm gitzmo setup" >&2
-          exit 1
+          url="$$DATABASE_URL"
+          case "$$url" in
+            postgres://*|postgresql://*)
+              rest="$${url#*://}"
+              case "$$rest" in
+                *@*)
+                  userinfo="$${rest%%@*}"
+                  hostpart="$${rest#*@}"
+                  host="$${hostpart%%[:/?]*}"
+                  if [ "$$host" = "postgres" ]; then
+                    case "$$userinfo" in
+                      *:*)
+                        POSTGRES_PASSWORD="$${userinfo#*:}"
+                        # Strip simple URL encoding for common old default installs.
+                        POSTGRES_PASSWORD=$$(printf '%s' "$$POSTGRES_PASSWORD" | sed 's/%40/@/g; s/%3A/:/g; s/%2F/\//g; s/%23/#/g; s/%3F/?/g')
+                        export POSTGRES_PASSWORD
+                        ;;
+                    esac
+                  fi
+                  ;;
+              esac
+              ;;
+          esac
+        fi
+        if [ -z "$$POSTGRES_PASSWORD" ]; then
+          if [ -f "/var/lib/postgresql/data/PG_VERSION" ]; then
+            echo "WARN: POSTGRES_PASSWORD unset with existing data dir. Run: pnpm gitzmo migrate-env" >&2
+            POSTGRES_PASSWORD="__gitzmo_existing_volume__"
+            export POSTGRES_PASSWORD
+          else
+            echo "POSTGRES_PASSWORD is required when the with-postgres profile is enabled. Run: pnpm gitzmo setup (or pnpm gitzmo migrate-env for upgrades)." >&2
+            exit 1
+          fi
         fi
         exec docker-entrypoint.sh postgres
     # Not published on the host by default. Opt in with docker-compose.postgres-host.yml.

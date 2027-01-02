@@ -15,6 +15,10 @@
     "./database-url": {
       "types": "./src/database-url.ts",
       "default": "./src/database-url.ts"
+    },
+    "./env-value": {
+      "types": "./src/env-value.ts",
+      "default": "./src/env-value.ts"
     }
   },
   "scripts": {

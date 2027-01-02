@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addComposeProfile,
   buildBundledDatabaseUrl,
+  deriveMissingBundledPostgresPassword,
   encodeDatabasePassword,
   generatePostgresPassword,
   maskDatabaseUrl,
@@ -100,6 +101,44 @@ describe("validateDatabaseUrlFormat", () => {
     expect(validateDatabaseUrlFormat("mysql://u:p@h/db").ok).toBe(false);
     expect(validateDatabaseUrlFormat("postgres://u:p@/db").ok).toBe(false);
     expect(validateDatabaseUrlFormat("postgres://u:p@host").ok).toBe(false);
+  });
+
+  it("rejects control characters including newlines", () => {
+    expect(validateDatabaseUrlFormat("postgres://u:p@host/db\nEVIL=1").ok).toBe(false);
+    expect(validateDatabaseUrlFormat("postgres://u:p@host/db\r").ok).toBe(false);
+  });
+});
+
+describe("encode user and database in bundled URL", () => {
+  it("URL-encodes user and database names", () => {
+    expect(
+      buildBundledDatabaseUrl({
+        user: "git@zmo",
+        password: "x",
+        database: "db/name",
+      }),
+    ).toBe("postgres://git%40zmo:x@postgres:5432/db%2Fname");
+  });
+});
+
+describe("deriveMissingBundledPostgresPassword", () => {
+  it("pulls the password from an old bundled DATABASE_URL", () => {
+    expect(
+      deriveMissingBundledPostgresPassword({
+        DATABASE_URL: "postgres://gitzmo:gitzmo@postgres:5432/gitzmo",
+      }),
+    ).toBe("gitzmo");
+    expect(
+      deriveMissingBundledPostgresPassword({
+        DATABASE_URL: "postgres://gitzmo:gitzmo@postgres:5432/gitzmo",
+        POSTGRES_PASSWORD: "already",
+      }),
+    ).toBeUndefined();
+    expect(
+      deriveMissingBundledPostgresPassword({
+        DATABASE_URL: "postgres://u:p@neon.example/db",
+      }),
+    ).toBeUndefined();
   });
 });
 

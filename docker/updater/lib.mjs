@@ -14,12 +14,39 @@ export const REQUIRED_ENV_KEYS = [
   "GITZMO_GIT_SHA",
 ];
 
-/** Keys that are always required (DATABASE_URL may be satisfied by POSTGRES_PASSWORD). */
-export const ALWAYS_REQUIRED_ENV_KEYS = [
-  "BETTER_AUTH_SECRET",
-  "GITZMO_UPDATER_TOKEN",
-  "GITZMO_GIT_SHA",
-];
+/**
+ * @param {string} value
+ */
+function hasControlCharacters(value) {
+  const text = String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/**
+ * @param {string} value
+ * @param {string} [key]
+ */
+export function assertSafeEnvValue(value, key) {
+  if (hasControlCharacters(value)) {
+    const label = key ? ` for ${key}` : "";
+    throw new Error(`Env value${label} contains control characters`);
+  }
+}
+
+/**
+ * Quote a value for .env; escape `\`, `"`, and `$` (Compose interpolation).
+ * @param {string} value
+ * @param {string} [key]
+ */
+export function formatEnvFileValue(value, key) {
+  assertSafeEnvValue(value, key);
+  const escaped = String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\$/g, "\\$");
+  return `"${escaped}"`;
+}
 
 /**
  * @param {string} raw
@@ -203,7 +230,7 @@ export function readEnvValue(contents, key) {
       (value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))
     ) {
-      value = value.slice(1, -1);
+      value = value.slice(1, -1).replace(/\\\$/g, "$").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
     }
     return value;
   }
@@ -249,8 +276,7 @@ export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
 
 /**
  * Update or append KEY=value lines in .env-style contents.
- * Values are written as-is (caller must not log them). Existing keys are replaced
- * on the first uncommented match; other lines stay intact.
+ * Values are quoted safely; control characters are rejected. Never log values.
  *
  * @param {string} contents
  * @param {Record<string, string>} replacements
@@ -259,6 +285,10 @@ export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
 export function upsertEnvValues(contents, replacements) {
   const keys = Object.keys(replacements);
   if (keys.length === 0) return contents;
+
+  for (const key of keys) {
+    assertSafeEnvValue(replacements[key] ?? "", key);
+  }
 
   const hadTrailingNewline = contents.length === 0 || contents.endsWith("\n");
   const rawLines = contents.length === 0 ? [] : contents.split("\n");
@@ -273,19 +303,73 @@ export function upsertEnvValues(contents, replacements) {
     for (const key of keys) {
       if (!trimmed.startsWith(`${key}=`)) continue;
       seen.add(key);
-      return `${key}=${replacements[key]}`;
+      return `${key}=${formatEnvFileValue(replacements[key] ?? "", key)}`;
     }
     return line;
   });
 
   for (const key of keys) {
     if (!seen.has(key)) {
-      next.push(`${key}=${replacements[key]}`);
+      next.push(`${key}=${formatEnvFileValue(replacements[key] ?? "", key)}`);
     }
   }
 
   const body = next.join("\n");
   return hadTrailingNewline ? `${body}\n` : body;
+}
+
+/**
+ * Atomically write .env: temp file in the same dir with mode 0600, fsync, rename.
+ *
+ * @param {string} envPath
+ * @param {string} contents
+ * @param {{
+ *   openSync: typeof import("node:fs").openSync;
+ *   writeSync: typeof import("node:fs").writeSync;
+ *   fsyncSync: typeof import("node:fs").fsyncSync;
+ *   closeSync: typeof import("node:fs").closeSync;
+ *   renameSync: typeof import("node:fs").renameSync;
+ *   unlinkSync: typeof import("node:fs").unlinkSync;
+ *   chmodSync: typeof import("node:fs").chmodSync;
+ *   join: typeof import("node:path").join;
+ *   dirname: typeof import("node:path").dirname;
+ * }} fsApi
+ */
+export function writeEnvFileAtomic(envPath, contents, fsApi) {
+  const body = contents.endsWith("\n") ? contents : `${contents}\n`;
+  const dir = fsApi.dirname(envPath);
+  const tmpPath = fsApi.join(
+    dir,
+    `.env.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`,
+  );
+  let fd;
+  try {
+    fd = fsApi.openSync(tmpPath, "wx", 0o600);
+    fsApi.writeSync(fd, body, undefined, "utf8");
+    fsApi.fsyncSync(fd);
+    fsApi.closeSync(fd);
+    fd = undefined;
+    fsApi.renameSync(tmpPath, envPath);
+    try {
+      fsApi.chmodSync(envPath, 0o600);
+    } catch {
+      // Best-effort on platforms that ignore mode.
+    }
+  } catch (error) {
+    if (fd !== undefined) {
+      try {
+        fsApi.closeSync(fd);
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      fsApi.unlinkSync(tmpPath);
+    } catch {
+      // ignore
+    }
+    throw error;
+  }
 }
 
 /**

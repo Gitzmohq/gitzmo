@@ -275,7 +275,7 @@ describe("missingRequiredEnvKeys", () => {
 });
 
 describe("upsertEnvValues", () => {
-  it("updates existing keys and appends missing ones without logging values", () => {
+  it("updates existing keys and appends missing ones with safe quoting", () => {
     const input = "FOO=1\nDATABASE_URL=postgres://old\n";
     const out = upsertEnvValues(input, {
       DATABASE_URL: "postgres://user:secret@host/db",
@@ -283,8 +283,17 @@ describe("upsertEnvValues", () => {
     });
     assert.equal(
       out,
-      "FOO=1\nDATABASE_URL=postgres://user:secret@host/db\nCOMPOSE_PROFILES=with-postgres\n",
+      'FOO=1\nDATABASE_URL="postgres://user:secret@host/db"\nCOMPOSE_PROFILES="with-postgres"\n',
     );
+  });
+
+  it("rejects control characters and escapes dollars", () => {
+    assert.throws(
+      () => upsertEnvValues("", { DATABASE_URL: "postgres://u:p@h/db\nEVIL=1" }),
+      /control characters/,
+    );
+    const out = upsertEnvValues("", { TOKEN: "ab$cd" });
+    assert.equal(out, 'TOKEN="ab\\$cd"\n');
   });
 });
 

@@ -16,8 +16,9 @@ import {
   readEnvFile,
   readEnvValue,
   upsertEnvValues,
-  writeEnvFile,
+  writeEnvFileAtomic,
 } from "./env-file";
+import { migrateBundledEnvContents } from "./migrate-env";
 import { generateAuthSecret, generateKek } from "./secrets";
 
 export type DbMode = "bundled" | "external";
@@ -95,8 +96,15 @@ export type SetupPlan = {
   summary: string[];
 };
 
-export function buildBundledSetupPlan(existingContents: string): SetupPlan {
-  const password = generatePostgresPassword();
+export function buildBundledSetupPlan(
+  existingContents: string,
+  options?: { forceNewPassword?: boolean },
+): SetupPlan {
+  const existingPassword = readEnvValue(existingContents, "POSTGRES_PASSWORD")?.trim();
+  // Keep the existing password unless the volume is being wiped (reset --reinstall)
+  // or the operator explicitly rotates via rotate-db-password.
+  const password =
+    options?.forceNewPassword || !existingPassword ? generatePostgresPassword() : existingPassword;
   const existingProfiles = readEnvValue(existingContents, "COMPOSE_PROFILES");
   const composeProfiles = addComposeProfile(existingProfiles, "with-postgres");
   const replacements: Record<string, string> = {
@@ -106,6 +114,7 @@ export function buildBundledSetupPlan(existingContents: string): SetupPlan {
     // Leave empty so the entrypoint derives the URL from POSTGRES_*.
     DATABASE_URL: "",
     COMPOSE_PROFILES: composeProfiles,
+    GITZMO_SELF_HOST: "1",
   };
   return {
     mode: "bundled",
@@ -113,6 +122,9 @@ export function buildBundledSetupPlan(existingContents: string): SetupPlan {
     composeProfiles,
     summary: [
       "Database: bundled Postgres (with-postgres profile)",
+      existingPassword && !options?.forceNewPassword
+        ? "POSTGRES_PASSWORD: kept existing value (volume data stays reachable)"
+        : "POSTGRES_PASSWORD: generated a new strong value",
       "DATABASE_URL: derived at runtime from POSTGRES_* (left empty in .env)",
       `COMPOSE_PROFILES: ${composeProfiles}`,
     ],
@@ -127,6 +139,7 @@ export function buildExternalSetupPlan(existingContents: string, databaseUrl: st
   const replacements: Record<string, string> = {
     DATABASE_URL: databaseUrl.trim(),
     COMPOSE_PROFILES: composeProfiles,
+    GITZMO_SELF_HOST: "1",
   };
   const masked = maskDatabaseUrl(databaseUrl).masked;
   return {
@@ -185,7 +198,7 @@ export async function applySetupPlan(options: {
     ...base,
     ...options.plan.replacements,
   });
-  writeEnvFile(envPath, next);
+  writeEnvFileAtomic(envPath, next);
   return { envPath };
 }
 
@@ -252,9 +265,17 @@ export async function runSetup(argv: string[], rootDir: string) {
   p.log.message(`Repo: ${rootDir}`);
 
   const envPath = envPathForRoot(rootDir);
-  const existing = readEnvFile(envPath);
+  let existing = readEnvFile(envPath);
   if (existsSync(envPath)) {
     p.log.message(`Using existing ${envPath}`);
+    const migrated = migrateBundledEnvContents(existing);
+    if (migrated.migratedPassword) {
+      existing = migrated.contents;
+      writeEnvFileAtomic(envPath, existing);
+      p.log.success(
+        "Migrated POSTGRES_PASSWORD from existing bundled DATABASE_URL (upgrade compatibility).",
+      );
+    }
   } else {
     p.log.message(`Will create ${envPath}`);
   }
@@ -290,7 +311,7 @@ export async function runSetup(argv: string[], rootDir: string) {
 
   let plan: SetupPlan;
   if (mode === "bundled") {
-    plan = buildBundledSetupPlan(existing);
+    plan = buildBundledSetupPlan(existing, { forceNewPassword: args.reinstall });
   } else {
     let databaseUrl = args.databaseUrl?.trim();
     if (!databaseUrl) {
