@@ -8,6 +8,7 @@ import { getOrganizationBySlug } from "#/lib/org.functions";
 import {
   getCachedOrganizationBySlug,
   ROUTE_DATA_CACHE_TTL_MS,
+  routeCacheOwnerKey,
   setCachedOrganizationBySlug,
 } from "#/lib/route-data-cache";
 
@@ -15,11 +16,14 @@ type OrganizationBySlug = Awaited<ReturnType<typeof getOrganizationBySlug>>;
 
 export const Route = createFileRoute("/_app/$org")({
   beforeLoad: async ({ params, context }) => {
-    let organization = getCachedOrganizationBySlug<OrganizationBySlug>(params.org);
+    const ownerKey = routeCacheOwnerKey(context.session) ?? "";
+    let organization = ownerKey
+      ? getCachedOrganizationBySlug<OrganizationBySlug>(ownerKey, params.org)
+      : undefined;
     if (!organization) {
       organization = await getOrganizationBySlug({ data: params.org });
-      if (organization) {
-        setCachedOrganizationBySlug(params.org, organization, ROUTE_DATA_CACHE_TTL_MS);
+      if (organization && ownerKey) {
+        setCachedOrganizationBySlug(ownerKey, params.org, organization, ROUTE_DATA_CACHE_TTL_MS);
       }
     }
     if (!organization) {

@@ -3,6 +3,7 @@ import { useStore } from "@tanstack/react-store";
 import { ChevronsUpDown, LogOut, Moon, Sun } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { authClient } from "#/lib/auth-browser";
+import { clearRouteDataCache } from "#/lib/route-data-cache";
 import { setTheme, type ThemeMode, uiStore } from "#/stores/ui";
 
 export function UserMenu(props: { email: string; name?: string | null }) {
@@ -86,6 +87,7 @@ export function UserMenu(props: { email: string; name?: string | null }) {
             className="gz-user-menu-item"
             onClick={() => {
               setOpen(false);
+              clearRouteDataCache();
               void authClient.signOut({
                 fetchOptions: {
                   onSuccess: () => {
