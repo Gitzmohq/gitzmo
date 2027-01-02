@@ -41,13 +41,39 @@ import {
   clampOverviewRowSpan,
   measureOverviewWidgetCellHeight,
   OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
+  OVERVIEW_GRID_GAP_PX,
   OVERVIEW_MASONRY_ROW_UNIT_PX,
   overviewMasonryRowPitch,
   overviewMasonryRowSpan,
+  packOverviewMasonry,
+  resolveOverviewTileHeightPx,
   resolveOverviewTileRowSpan,
+  tightenOverviewMasonryColumnGaps,
 } from "./overview-masonry";
 
 type HeightMode = "auto" | "manual";
+
+function readOverviewColumnCount(grid: Element): number {
+  const styles = window.getComputedStyle(grid);
+  const template = styles.gridTemplateColumns.split(" ").filter(Boolean);
+  return Math.max(1, template.length || 3);
+}
+
+function readOverviewPackGapPx(grid: Element): number {
+  const styles = window.getComputedStyle(grid);
+  // Row gap is 0 for pixel packing; the configured visual gap lives on column-gap.
+  const columnGap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
+  return columnGap > 0 ? columnGap : OVERVIEW_GRID_GAP_PX;
+}
+
+function clearOverviewCellPlacement(cell: HTMLElement) {
+  cell.style.gridColumn = "";
+  cell.style.gridRow = "";
+  cell.style.gridRowStart = "";
+  cell.style.gridRowEnd = "";
+  cell.style.gridColumnStart = "";
+  cell.style.gridColumnEnd = "";
+}
 
 function useOverviewMasonryLayout(
   enabled: boolean,
@@ -68,24 +94,17 @@ function useOverviewMasonryLayout(
     let frame = 0;
     const pack = () => {
       frame = 0;
-      // Keep row spans stable while a tile is dragged so the placeholder does not collapse.
+      // Keep placements stable while a tile is dragged so the placeholder does not collapse.
       if (pausedRef.current) return;
-      const styles = window.getComputedStyle(grid);
-      const rowGap = Number.parseFloat(styles.rowGap || styles.gap || "0") || 0;
-      const cells = grid.querySelectorAll<HTMLElement>(".overview-widget-cell");
+      const gapPx = readOverviewPackGapPx(grid);
+      const columnCount = readOverviewColumnCount(grid);
+      const cells = Array.from(grid.querySelectorAll<HTMLElement>(".overview-widget-cell"));
+      const inputs: { id: string; colSpan: number; heightPx: number; cell: HTMLElement }[] = [];
+
       for (const cell of cells) {
         if (cell.classList.contains("is-dragging")) continue;
-        // Live height-resize preview owns gridRowEnd until pointer-up commits.
-        if (cell.classList.contains("is-resizing") && cell.dataset.rowSpan !== "auto") {
-          const preview = Number(cell.dataset.rowSpan);
-          if (Number.isFinite(preview) && preview > 0) {
-            cell.style.gridRowEnd = `span ${clampOverviewRowSpan(preview)}`;
-            cell.dataset.heightMode = "manual";
-            continue;
-          }
-        }
 
-        const widgetId = cell.dataset.widgetId ?? "";
+        const widgetId = cell.dataset.widgetId || `cell-${inputs.length}`;
         const minSpan = clampOverviewRowSpan(defaultMinRowSpan(widgetId));
         const userRaw = cell.dataset.rowSpan;
         const userRowSpan =
@@ -93,29 +112,74 @@ function useOverviewMasonryLayout(
             ? clampOverviewRowSpan(Number(userRaw), OVERVIEW_ABSOLUTE_MIN_ROW_SPAN)
             : null;
 
-        // Clear the previous span so content can report its natural height.
-        // align-items:start on the cell prevents stretch-to-8px measurement collapse.
-        const previousSpan = cell.style.gridRowEnd;
-        cell.style.gridRowEnd = "span 1";
-        const height = measureOverviewWidgetCellHeight(cell);
-        const measuredSpan = overviewMasonryRowSpan(height, rowGap, OVERVIEW_MASONRY_ROW_UNIT_PX);
-        const span = resolveOverviewTileRowSpan({
+        // Clear placement and force auto sizing so content reports natural height,
+        // not a previously stretched manual card or packed track. Use a tall
+        // temporary span so overflow:hidden cannot clip tables during measure.
+        clearOverviewCellPlacement(cell);
+        cell.dataset.heightMode = "auto";
+        cell.dataset.contentOverflow = "false";
+        cell.style.overflow = "visible";
+        cell.style.gridRow = "span 10000";
+
+        const measuredHeight = measureOverviewWidgetCellHeight(cell);
+        cell.style.overflow = "";
+        const measuredSpan = overviewMasonryRowSpan(
+          measuredHeight,
+          gapPx,
+          OVERVIEW_MASONRY_ROW_UNIT_PX,
+        );
+        const heightPx = resolveOverviewTileHeightPx({
+          measuredHeightPx: measuredHeight,
+          gapPx,
+          userRowSpan,
+          minSpan,
+        });
+        const logicalSpan = resolveOverviewTileRowSpan({
           measuredSpan,
           minSpan,
           userRowSpan,
         });
-        const next = `span ${span}`;
         const mode: HeightMode = userRowSpan == null ? "auto" : "manual";
-        const contentOverflows = userRowSpan != null && measuredSpan > span;
+        const contentOverflows = userRowSpan != null && measuredHeight > heightPx + 0.5;
+        const declaredSpan = Number(cell.dataset.span || "1");
+        const colSpan = Math.min(
+          columnCount,
+          Math.max(1, Number.isFinite(declaredSpan) ? declaredSpan : 1),
+        );
+
         cell.dataset.heightMode = mode;
         cell.dataset.contentOverflow = contentOverflows ? "true" : "false";
-        cell.dataset.masonrySpan = String(span);
+        cell.dataset.masonrySpan = String(logicalSpan);
         cell.dataset.measuredSpan = String(measuredSpan);
-        if (previousSpan !== next) {
-          cell.style.gridRowEnd = next;
-        } else {
-          cell.style.gridRowEnd = previousSpan || next;
+        cell.dataset.packedHeight = String(heightPx);
+
+        inputs.push({ id: widgetId, colSpan, heightPx, cell });
+      }
+
+      const packed = packOverviewMasonry(
+        inputs.map(({ id, colSpan, heightPx }) => ({ id, colSpan, heightPx })),
+        columnCount,
+        gapPx,
+      );
+      // Stretch tiles that sit above a hole created by a wider neighbor so column
+      // gaps never exceed the configured grid gap.
+      const placements = tightenOverviewMasonryColumnGaps(packed, columnCount, gapPx);
+      const byId = new Map(placements.map((item) => [item.id, item]));
+
+      for (const input of inputs) {
+        const placement = byId.get(input.id);
+        if (!placement) continue;
+        const cell = input.cell;
+        const packedHeight = Math.max(1, Math.ceil(placement.heightPx));
+        // Auto tiles that were stretched to close a hole need the same fill styles
+        // as a taller manual resize so the card absorbs the extra height.
+        if (cell.dataset.heightMode === "auto" && packedHeight > input.heightPx + 0.5) {
+          cell.dataset.heightMode = "manual";
+          cell.dataset.contentOverflow = "false";
         }
+        cell.dataset.packedHeight = String(packedHeight);
+        cell.style.gridColumn = `${placement.columnStart + 1} / span ${placement.colSpan}`;
+        cell.style.gridRow = `${Math.floor(placement.topPx) + 1} / span ${packedHeight}`;
       }
     };
 
@@ -126,20 +190,33 @@ function useOverviewMasonryLayout(
 
     schedule();
     // Observe content hosts (and the grid width), not the cell box: cell size is
-    // derived from the span we set, so watching it can only feedback-grow.
+    // derived from the placement we set, so watching it can only feedback-grow.
     const observer = new ResizeObserver(schedule);
     observer.observe(grid);
+    const mutationObserver = new MutationObserver(schedule);
     for (const cell of grid.querySelectorAll<HTMLElement>(".overview-widget-cell")) {
       const host = cell.querySelector(".overview-widget-span-host");
-      if (host) observer.observe(host);
+      if (host) {
+        observer.observe(host);
+        // Async widget bodies (tables/lists) can arrive after the first pack.
+        mutationObserver.observe(host, { childList: true, subtree: true, characterData: true });
+      }
       const body = cell.querySelector(".overview-widget-body");
       if (body) observer.observe(body);
       const panel = cell.querySelector(".overview-widget, .gz-overview-panel, .gitzmo-panel");
       if (panel) observer.observe(panel);
+      const table = cell.querySelector("table, .data-table-wrap, .overview-list");
+      if (table) observer.observe(table);
+      // Height/width preview updates data attributes before content resizes.
+      mutationObserver.observe(cell, {
+        attributes: true,
+        attributeFilter: ["data-row-span", "data-span"],
+      });
     }
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
+      mutationObserver.disconnect();
     };
   }, [enabled, depsKey]);
 
@@ -184,7 +261,8 @@ function readGridMetrics(grid: Element): {
   const gridRect = grid.getBoundingClientRect();
   const styles = window.getComputedStyle(grid);
   const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
-  const rowGap = Number.parseFloat(styles.rowGap || styles.gap || "0") || 0;
+  // Visual gap is the column-gap; row-gap is 0 so packing owns vertical spacing.
+  const rowGap = gap > 0 ? gap : OVERVIEW_GRID_GAP_PX;
   const template = styles.gridTemplateColumns.split(" ").filter(Boolean);
   const columnCount = Math.max(1, template.length || 3);
   const columnWidth = (gridRect.width - gap * Math.max(0, columnCount - 1)) / columnCount;
@@ -444,10 +522,8 @@ function OverviewWidgetFrame(props: {
   const minSpan = defaultMinRowSpan(props.widgetId);
   const [measuredSpan, setMeasuredSpan] = useState(minSpan);
   const frameRef = useRef<HTMLLIElement | null>(null);
-  const mergedStyle: CSSProperties = {
-    ...props.style,
-    ...(props.previewRowSpan != null ? { gridRowEnd: `span ${props.previewRowSpan}` } : null),
-  };
+  // Packing owns grid-column / grid-row; preview only updates data-row-span / data-span.
+  const mergedStyle: CSSProperties = { ...props.style };
 
   useEffect(() => {
     const node = frameRef.current;

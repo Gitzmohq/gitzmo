@@ -38,7 +38,7 @@ The org Overview is a customizable 3-column daily command center:
 - Core widgets always available (including `--none`): stats, setup checklist, needs attention, recent AI reviews, CI health, quick links
 - Chart widgets (ECharts): PR and review activity, AI review verdicts, CI check health trend, top active repositories, findings by severity, contributor activity
 - Feature widgets appear when modules are enabled (analytics, timeline, code-index, bug-detection)
-- Enter **Customize** to edit the layout in place: drag and drop widgets on the grid to reorder them, drag any widget's right edge to resize across 1, 2, or 3 columns, and drag the bottom edge (or bottom-right corner) to resize height on the masonry grid
+- Enter **Customize** to edit the layout in place: drag and drop widgets on the grid to reorder them, drag any widget's right edge to resize across 1, 2, or 3 columns, and drag the bottom edge (or bottom-right corner) to resize height. Stacked tiles keep the default grid gap; taller tiles grow the card itself (content top-aligned), and shorter tiles scroll inside the card
 - Open **Manage widgets** from the Customize edit bar to toggle visibility or reorder the full list; use **Reset to default** when you want the stock layout back
 - Layout (`order`, `visible`, `colSpan`, `rowSpan`) persists per user per org (`org_overview_preference` under FORCE RLS). Missing `rowSpan` on older saves means auto height.
 

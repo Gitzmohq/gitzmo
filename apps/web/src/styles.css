@@ -2357,9 +2357,14 @@ html[data-theme="dark"] .text-button.danger {
   margin: 0;
   padding: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  /* Short auto-rows + JS row spans pack unequal tiles without row gaps. */
-  grid-auto-rows: 8px;
-  grid-auto-flow: dense;
+  /*
+   * 1px tracks + row-gap:0 let JS place tiles at exact pixel tops so stacked
+   * cards in a column keep the configured gap (column-gap), not unit rounding.
+   */
+  grid-auto-rows: 1px;
+  row-gap: 0;
+  column-gap: 1rem;
+  grid-auto-flow: row;
   align-items: stretch;
 }
 
@@ -2368,11 +2373,11 @@ html[data-theme="dark"] .text-button.danger {
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
-  align-content: start;
-  /* Keep children at natural height while measuring a temporary span-1 track. */
-  align-items: start;
+  align-items: stretch;
+  /* Card fills the packed cell; empty space stays inside the panel, never below it. */
   grid-column: span 1;
 }
 
@@ -2671,42 +2676,84 @@ html[data-theme="dark"] .text-button.danger {
   min-width: 0;
   max-width: 100%;
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+.overview-widget-span-host {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.overview-widget-body .overview-widget,
+.overview-widget-body .gz-overview-panel {
+  max-width: 100%;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/*
+ * Auto tiles must NOT flex-shrink: a temporary 1px measure track (or a short
+ * pack) would otherwise collapse tables/lists to the heading and clip them.
+ */
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-body,
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-span-host {
+  flex: 0 0 auto;
+  min-height: auto;
+  height: auto;
+  overflow: visible;
+}
+
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-body .overview-widget,
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-body .gz-overview-panel {
+  height: auto;
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
 }
 
 .overview-widget-cell[data-content-overflow="true"] .overview-widget-body {
   /* User shrunk below content: scroll instead of silently clipping. */
   overflow: auto;
-  max-height: 100%;
-  align-self: stretch;
-  min-height: 0;
-}
-
-.overview-widget-cell[data-height-mode="manual"] {
-  align-items: stretch;
-}
-
-.overview-widget-body .overview-widget,
-.overview-widget-body .gz-overview-panel {
-  height: auto;
-  max-width: 100%;
-  overflow: hidden;
 }
 
 .overview-widget-cell[data-content-overflow="true"] .overview-widget-body .overview-widget,
 .overview-widget-cell[data-content-overflow="true"] .overview-widget-body .gz-overview-panel {
+  height: auto;
+  flex: 0 0 auto;
   overflow: visible;
 }
 
-.overview-widget-body .analytics-chart,
-.overview-widget-span-host {
+.overview-widget-body .analytics-chart {
   max-width: 100%;
   min-width: 0;
   overflow: hidden;
 }
 
+.overview-widget-cell[data-height-mode="manual"]:not([data-content-overflow="true"])
+  .overview-widget-body
+  .analytics-chart {
+  /* Taller manual tiles: charts absorb extra height inside the card. */
+  flex: 1 1 auto;
+  min-height: 12rem;
+}
+
 .overview-widget-cell[data-content-overflow="true"] .overview-widget-span-host {
   overflow: visible;
+  flex: 0 0 auto;
 }
 
 .overview-customize-main {
