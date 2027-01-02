@@ -94,16 +94,16 @@ Health:
 
 ### Shared / Postgres
 
-| Variable            | Required | Notes                                                                                                |
-| ------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`      | yes\*    | Owner/direct URL used by **migrate** and apps unless `DATABASE_APP_URL` is set for runtime           |
-| `DATABASE_APP_URL`  | no       | Least-privilege `gitzmo_app` role URL                                                                |
-| `POSTGRES_USER`     | no       | Bundled only; default `gitzmo`                                                                       |
-| `POSTGRES_PASSWORD` | bundled  | **Required** when `with-postgres` is on. No default password. Setup generates a strong random value (kept on re-run unless reset). |
-| `POSTGRES_DB`       | no       | Bundled only; default `gitzmo`                                                                       |
-| `COMPOSE_PROFILES`  | no       | e.g. `with-postgres`, `with-updater`, or `with-postgres,with-updater`                                |
-| `GITZMO_SELF_HOST`  | no       | `1` on CLI self-host setup; restricts free org creation to instance admins                           |
-| `INSTANCE_ADMIN_EMAILS` | no   | Extra instance admins (comma/whitespace emails) for database settings and updates                    |
+| Variable                | Required | Notes                                                                                                                              |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes\*    | Owner/direct URL used by **migrate** and apps unless `DATABASE_APP_URL` is set for runtime                                         |
+| `DATABASE_APP_URL`      | no       | Least-privilege `gitzmo_app` role URL                                                                                              |
+| `POSTGRES_USER`         | no       | Bundled only; default `gitzmo`                                                                                                     |
+| `POSTGRES_PASSWORD`     | bundled  | **Required** when `with-postgres` is on. No default password. Setup generates a strong random value (kept on re-run unless reset). |
+| `POSTGRES_DB`           | no       | Bundled only; default `gitzmo`                                                                                                     |
+| `COMPOSE_PROFILES`      | no       | e.g. `with-postgres`, `with-updater`, or `with-postgres,with-updater`                                                              |
+| `GITZMO_SELF_HOST`      | no       | `1` on CLI self-host setup; restricts free org creation to instance admins                                                         |
+| `INSTANCE_ADMIN_EMAILS` | no       | Extra instance admins (comma/whitespace emails) for database settings and updates                                                  |
 
 \* When `DATABASE_URL` is empty and `POSTGRES_PASSWORD` is set, the container entrypoint derives:
 
