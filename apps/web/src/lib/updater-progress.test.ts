@@ -6,6 +6,7 @@ import {
   backoffDelayMs,
   clearReloadedFor,
   clearStartingSha,
+  clearStartingShaIfUpdateEnded,
   consumeReloadIfReady,
   createUpdatePollSession,
   fetchRunningGitSha,
@@ -382,6 +383,42 @@ describe("succeeded reload watch", () => {
     expect(session.watchingVersion).toBe(true);
     expect(session.lastGood.state).toBe("succeeded");
     expect(session.statusMessage).toContain("reload when the new version is live");
+  });
+});
+
+describe("clear starting SHA when update ends without a new version", () => {
+  it("clears the starting SHA marker when the updater reports failed", () => {
+    const storage = memoryStorage();
+    rememberStartingSha("aaaaaaa", storage);
+
+    const failed = applyUpdaterPoll(
+      createUpdatePollSession(status({ state: "running", log: ["build"] }), 1_000, {
+        forceActivity: true,
+      }),
+      { ok: true, updater: status({ state: "failed", message: "Compose failed", log: ["error"] }) },
+      2_000,
+    );
+
+    expect(failed.failedMessage).toBe("Compose failed");
+    clearStartingShaIfUpdateEnded(failed, storage);
+    expect(readStartingSha(storage)).toBeNull();
+
+    const revisit = resolveInitialUpdateUi({
+      pageSha: "aaaaaaa",
+      updater: status({ state: "failed", message: "Compose failed", log: ["error"] }),
+      liveSha: "aaaaaaa",
+      storage,
+    });
+    expect(revisit.shouldPoll).toBe(false);
+  });
+
+  it("clears the starting SHA marker when the version watch times out", () => {
+    const storage = memoryStorage();
+    rememberStartingSha("aaaaaaa", storage);
+    const watching = createUpdatePollSession(status({ state: "succeeded", log: ["done"] }), 0);
+    const timedOut = applyVersionWatchTimeout(watching);
+    clearStartingShaIfUpdateEnded(timedOut, storage);
+    expect(readStartingSha(storage)).toBeNull();
   });
 });
 

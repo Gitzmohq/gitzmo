@@ -294,6 +294,19 @@ export function applyVersionWatchTimeout(session: UpdatePollSession): UpdatePoll
   };
 }
 
+/**
+ * When an update fails or times out without a new live version, drop the starting-SHA
+ * marker so a later visit does not keep polling for a reload.
+ */
+export function clearStartingShaIfUpdateEnded(
+  session: UpdatePollSession,
+  storage: StorageLike = defaultStorage(),
+): void {
+  if (session.failedMessage || session.timedOut) {
+    clearStartingSha(storage);
+  }
+}
+
 /** Reload once the live SHA differs from the SHA that was running when the update started. */
 export function shouldReloadForLiveVersion(options: {
   liveSha: string | null;

@@ -6,6 +6,7 @@ import {
   applyVersionWatchTimeout,
   clearReloadedFor,
   clearStartingSha,
+  clearStartingShaIfUpdateEnded,
   consumeReloadIfReady,
   createUpdatePollSession,
   delay,
@@ -116,6 +117,7 @@ export function UpdatesPanel(props: {
         setData((prev) => ({ ...prev, updater: next.lastGood }));
 
         if (next.failedMessage) {
+          clearStartingShaIfUpdateEnded(next);
           setError(next.failedMessage);
           return;
         }
@@ -127,7 +129,9 @@ export function UpdatesPanel(props: {
           const reloaded = await maybeReloadForNewVersion();
           if (cancelled || reloaded) return;
           if (isVersionWatchTimedOut(next)) {
-            sessionRef.current = applyVersionWatchTimeout(next);
+            const timedOut = applyVersionWatchTimeout(next);
+            sessionRef.current = timedOut;
+            clearStartingShaIfUpdateEnded(timedOut);
             setReconnecting(false);
             setReloadPrompt(true);
             setMessage(VERSION_WATCH_TIMEOUT_MESSAGE);
