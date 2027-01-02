@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { readVizThemeColors, subscribeThemeChange, type VizThemeColors } from "#/lib/theme-colors";
+import { type AnalyticsChartTheme, analyticsChartTheme } from "./chart-theme";
 
 export type LazyChartOption = Record<string, unknown>;
 
@@ -40,6 +42,20 @@ async function loadEcharts() {
   return echartsLoader;
 }
 
+export function useAnalyticsChartTheme(): AnalyticsChartTheme {
+  const [colors, setColors] = useState<VizThemeColors>(() =>
+    typeof window === "undefined" ? readVizThemeColors() : readVizThemeColors(),
+  );
+
+  useEffect(() => {
+    const refresh = () => setColors(readVizThemeColors());
+    refresh();
+    return subscribeThemeChange(refresh);
+  }, []);
+
+  return useMemo(() => analyticsChartTheme(colors), [colors]);
+}
+
 export function LazyChart(props: {
   option: LazyChartOption;
   height?: number;
@@ -71,7 +87,6 @@ export function LazyChart(props: {
           });
         });
         observer.observe(host);
-        // Also watch the parent so CSS grid span changes still trigger a redraw.
         if (host.parentElement) observer.observe(host.parentElement);
       })
       .catch(() => {
@@ -88,7 +103,6 @@ export function LazyChart(props: {
 
   useEffect(() => {
     chartRef.current?.setOption(props.option, { notMerge: true });
-    // Options can change after a layout shift; resize so canvases refill the host.
     window.requestAnimationFrame(() => {
       chartRef.current?.resize();
     });

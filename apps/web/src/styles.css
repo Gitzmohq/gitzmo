@@ -3703,6 +3703,57 @@ html[data-theme="dark"] .repo-card:hover {
   min-height: 12rem;
 }
 
+.analytics-page .analytics-filters-panel {
+  padding-block: 0.85rem;
+}
+
+.analytics-filters {
+  justify-content: space-between;
+}
+
+.analytics-date-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.analytics-date-field input[type="date"] {
+  min-height: 2.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.45rem;
+  background: var(--ui-panel-elevated);
+  color: var(--ui-text);
+  padding: 0 0.65rem;
+}
+
+.analytics-range-label {
+  margin: 0;
+}
+
+.analytics-summary-stats {
+  margin: 0;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.analytics-grid > .analytics-span-2 {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 960px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-grid > .analytics-span-2 {
+    grid-column: auto;
+  }
+}
+
 @media (max-width: 720px) {
   .timeline-filters {
     grid-template-columns: 1fr;

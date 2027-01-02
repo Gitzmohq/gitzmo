@@ -238,19 +238,34 @@ export function AppSidebar(props: {
               <SidebarItem
                 label="Analytics"
                 icon={<Activity size={16} aria-hidden="true" />}
-                active={pathname.startsWith(`/${props.activeSlug}/analytics`)}
-                renderLink={({ className, children, ...rest }) => (
-                  <Link
-                    to="/$org/analytics"
-                    params={{ org: props.activeSlug }}
-                    search={{}}
-                    className={className}
-                    onClick={() => setMobileOpen(false)}
-                    {...rest}
-                  >
-                    {children}
-                  </Link>
-                )}
+                active={
+                  pathname.startsWith(`/${props.activeSlug}/analytics`) ||
+                  pathname.startsWith("/ui-gallery/analytics")
+                }
+                renderLink={({ className, children, ...rest }) =>
+                  isGallery ? (
+                    <Link
+                      to="/ui-gallery/analytics"
+                      search={{ collapsed: false }}
+                      className={className}
+                      onClick={() => setMobileOpen(false)}
+                      {...rest}
+                    >
+                      {children}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/$org/analytics"
+                      params={{ org: props.activeSlug }}
+                      search={{}}
+                      className={className}
+                      onClick={() => setMobileOpen(false)}
+                      {...rest}
+                    >
+                      {children}
+                    </Link>
+                  )
+                }
               />
             ) : null}
             <SidebarItem

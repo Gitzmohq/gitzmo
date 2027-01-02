@@ -127,7 +127,11 @@ export const gitCommit = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("git_commit_repo_sha_uidx").on(table.repoId, table.sha)],
+  (table) => [
+    uniqueIndex("git_commit_repo_sha_uidx").on(table.repoId, table.sha),
+    index("git_commit_repo_authored_idx").on(table.repoId, table.authoredAt),
+    index("git_commit_org_authored_idx").on(table.orgId, table.authoredAt),
+  ],
 );
 
 export const pullRequestReview = pgTable(
@@ -151,7 +155,11 @@ export const pullRequestReview = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("pull_request_review_github_id_uidx").on(table.githubId)],
+  (table) => [
+    uniqueIndex("pull_request_review_github_id_uidx").on(table.githubId),
+    index("pull_request_review_org_submitted_idx").on(table.orgId, table.submittedAt),
+    index("pull_request_review_repo_submitted_idx").on(table.repoId, table.submittedAt),
+  ],
 );
 
 export const githubComment = pgTable(
@@ -178,7 +186,12 @@ export const githubComment = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("github_comment_kind_github_id_uidx").on(table.kind, table.githubId)],
+  (table) => [
+    uniqueIndex("github_comment_kind_github_id_uidx").on(table.kind, table.githubId),
+    index("github_comment_org_created_idx").on(table.orgId, table.githubCreatedAt),
+    index("github_comment_repo_created_idx").on(table.repoId, table.githubCreatedAt),
+    index("github_comment_pr_created_idx").on(table.pullRequestId, table.githubCreatedAt),
+  ],
 );
 
 export const checkRun = pgTable(
@@ -202,7 +215,11 @@ export const checkRun = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("check_run_repo_github_id_uidx").on(table.repoId, table.githubId)],
+  (table) => [
+    uniqueIndex("check_run_repo_github_id_uidx").on(table.repoId, table.githubId),
+    index("check_run_repo_head_sha_idx").on(table.repoId, table.headSha),
+    index("check_run_org_completed_idx").on(table.orgId, table.completedAt),
+  ],
 );
 
 export const workflowRun = pgTable(
@@ -228,7 +245,12 @@ export const workflowRun = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("workflow_run_repo_github_id_uidx").on(table.repoId, table.githubId)],
+  (table) => [
+    uniqueIndex("workflow_run_repo_github_id_uidx").on(table.repoId, table.githubId),
+    index("workflow_run_repo_created_idx").on(table.repoId, table.githubCreatedAt),
+    index("workflow_run_org_created_idx").on(table.orgId, table.githubCreatedAt),
+    index("workflow_run_repo_name_created_idx").on(table.repoId, table.name, table.githubCreatedAt),
+  ],
 );
 
 /** One-time signed install bridge state (also verified via HMAC). */
