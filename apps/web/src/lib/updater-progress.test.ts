@@ -1,13 +1,23 @@
 import type { UpdaterStatus } from "@gitzmo/core";
 import { describe, expect, it } from "vitest";
 import {
+  applyUpdaterPoll,
+  applyVersionWatchTimeout,
+  backoffDelayMs,
+  consumeReloadIfReady,
+  createUpdatePollSession,
   isUpdaterProgress,
+  isVersionWatchTimedOut,
+  nextPollDelayMs,
   parseHealthzGitSha,
   readUpdatedToMessage,
   readUpdaterPollResult,
   rememberUpdatedTo,
-  shouldCheckRunningVersion,
+  shouldReloadForLiveVersion,
   UPDATED_TO_STORAGE_KEY,
+  UPDATER_POLL_INTERVAL_MS,
+  VERSION_WATCH_TIMEOUT_MESSAGE,
+  VERSION_WATCH_TIMEOUT_MS,
 } from "./updater-progress";
 
 function status(partial: Partial<UpdaterStatus> & Pick<UpdaterStatus, "state">): UpdaterStatus {
@@ -19,6 +29,20 @@ function status(partial: Partial<UpdaterStatus> & Pick<UpdaterStatus, "state">):
     finishedAt: null,
     log: [],
     ...partial,
+  };
+}
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    store,
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
   };
 }
 
@@ -73,7 +97,6 @@ describe("readUpdaterPollResult", () => {
 
     const first = await readUpdaterPollResult(async () => undefined, 50);
     expect(first.ok).toBe(false);
-    // Panel keeps lastGood when invalid.
     expect(current.state).toBe("running");
 
     const recovered = status({ state: "succeeded", log: ["done"] });
@@ -84,32 +107,120 @@ describe("readUpdaterPollResult", () => {
   });
 });
 
-describe("shouldCheckRunningVersion", () => {
-  it("checks healthz when status resets to idle after update activity", () => {
-    expect(
-      shouldCheckRunningVersion(
-        status({ state: "running", log: ["x"] }),
-        status({ state: "idle", log: [] }),
-        true,
-      ),
-    ).toBe(true);
-    expect(
-      shouldCheckRunningVersion(
-        status({ state: "succeeded", log: ["x"] }),
-        status({ state: "idle", log: [] }),
-        true,
-      ),
-    ).toBe(true);
+describe("succeeded reload watch", () => {
+  it("starts watching the running version when the updater reports succeeded", () => {
+    const session = applyUpdaterPoll(
+      createUpdatePollSession(status({ state: "running", log: ["build"] }), 1_000),
+      { ok: true, updater: status({ state: "succeeded", log: ["done"] }) },
+      2_000,
+    );
+
+    expect(session.stopped).toBe(false);
+    expect(session.watchingVersion).toBe(true);
+    expect(session.lastGood.state).toBe("succeeded");
+    expect(session.statusMessage).toContain("reload when the new version is live");
   });
 
-  it("does not check when there was no update activity", () => {
+  it("does not reload while healthz still reports the previous commit", () => {
     expect(
-      shouldCheckRunningVersion(
-        status({ state: "unavailable", log: [] }),
-        status({ state: "idle", log: [] }),
-        false,
-      ),
+      shouldReloadForLiveVersion({
+        liveSha: "aaaaaaa",
+        baselineSha: "aaaaaaa",
+        targetSha: "bbbbbbb",
+      }),
     ).toBe(false);
+    expect(
+      consumeReloadIfReady({
+        liveSha: "aaaaaaa",
+        baselineSha: "aaaaaaa",
+        targetSha: "bbbbbbb",
+        storage: memoryStorage(),
+      }),
+    ).toBeNull();
+  });
+
+  it("reloads once the live SHA matches the target version", () => {
+    const storage = memoryStorage();
+    expect(
+      consumeReloadIfReady({
+        liveSha: "bbbbbbb",
+        baselineSha: "aaaaaaa",
+        targetSha: "bbbbbbb",
+        storage,
+      }),
+    ).toBe("bbbbbbb");
+    expect(readUpdatedToMessage(storage)).toBe("Updated to bbbbbbb");
+  });
+
+  it("does not reload a second time for the same target version", () => {
+    const storage = memoryStorage();
+    expect(
+      consumeReloadIfReady({
+        liveSha: "bbbbbbb",
+        baselineSha: "aaaaaaa",
+        targetSha: "bbbbbbb",
+        storage,
+      }),
+    ).toBe("bbbbbbb");
+    expect(
+      consumeReloadIfReady({
+        liveSha: "bbbbbbb",
+        baselineSha: "aaaaaaa",
+        targetSha: "bbbbbbb",
+        storage,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("unavailable during an in-progress update", () => {
+  it("keeps the last good running status and continues watching", () => {
+    const running = status({
+      state: "running",
+      phase: "compose",
+      log: ["Restarting containers"],
+    });
+    const session = applyUpdaterPoll(
+      createUpdatePollSession(running, 1_000),
+      { ok: true, updater: status({ state: "unavailable", message: "Updater unreachable" }) },
+      2_000,
+    );
+
+    expect(session.stopped).toBe(false);
+    expect(session.reconnecting).toBe(true);
+    expect(session.watchingVersion).toBe(true);
+    expect(session.lastGood).toEqual(running);
+    expect(nextPollDelayMs(session)).toBeGreaterThan(UPDATER_POLL_INTERVAL_MS);
+  });
+
+  it("backs off after repeated unavailable polls and times out with a reload prompt", () => {
+    let session = createUpdatePollSession(status({ state: "running", log: ["x"] }), 0);
+    for (let i = 0; i < 4; i += 1) {
+      session = applyUpdaterPoll(
+        session,
+        { ok: true, updater: status({ state: "unavailable" }) },
+        1_000 + i,
+      );
+    }
+    expect(session.consecutiveFailures).toBe(4);
+    expect(backoffDelayMs(session.consecutiveFailures)).toBe(16_000);
+    expect(isVersionWatchTimedOut(session, VERSION_WATCH_TIMEOUT_MS + 1_000)).toBe(true);
+
+    const timedOut = applyVersionWatchTimeout(session);
+    expect(timedOut.stopped).toBe(true);
+    expect(timedOut.timedOut).toBe(true);
+    expect(timedOut.statusMessage).toBe(VERSION_WATCH_TIMEOUT_MESSAGE);
+    expect(timedOut.statusMessage?.includes("\u2014")).toBe(false);
+  });
+
+  it("still stops when unavailable happens with no update activity", () => {
+    const session = applyUpdaterPoll(
+      createUpdatePollSession(status({ state: "idle" }), 1_000),
+      { ok: true, updater: status({ state: "unavailable" }) },
+      2_000,
+    );
+    expect(session.stopped).toBe(true);
+    expect(session.lastGood.state).toBe("unavailable");
   });
 });
 
@@ -120,21 +231,11 @@ describe("healthz + updated message", () => {
   });
 
   it("stores and reads the Updated to message without em dashes", () => {
-    const store = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        store.set(key, value);
-      },
-      removeItem: (key: string) => {
-        store.delete(key);
-      },
-    };
-
+    const storage = memoryStorage();
     rememberUpdatedTo("bbbbbbb", storage);
-    expect(store.get(UPDATED_TO_STORAGE_KEY)).toBe("bbbbbbb");
+    expect(storage.store.get(UPDATED_TO_STORAGE_KEY)).toBe("bbbbbbb");
     expect(readUpdatedToMessage(storage)).toBe("Updated to bbbbbbb");
-    expect(store.has(UPDATED_TO_STORAGE_KEY)).toBe(false);
+    expect(storage.store.has(UPDATED_TO_STORAGE_KEY)).toBe(false);
   });
 });
 
@@ -149,7 +250,6 @@ describe("polling crash regression", () => {
       if (result.ok) {
         data = { updater: result.updater };
       }
-      // The bug was data.updater becoming undefined; this must always be safe.
       expect(data.updater.state).toBeDefined();
       expect(typeof data.updater.state).toBe("string");
     }

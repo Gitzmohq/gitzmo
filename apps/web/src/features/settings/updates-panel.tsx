@@ -2,16 +2,21 @@ import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { RelativeTime } from "#/components/ui/relative-time";
 import {
+  applyUpdaterPoll,
+  applyVersionWatchTimeout,
+  clearReloadedFor,
+  consumeReloadIfReady,
+  createUpdatePollSession,
   delay,
   fetchRunningGitSha,
+  isVersionWatchTimedOut,
+  nextPollDelayMs,
   RECONNECTING_MESSAGE,
   readUpdatedToMessage,
   readUpdaterPollResult,
-  rememberUpdatedTo,
-  shouldCheckRunningVersion,
-  UPDATER_POLL_INTERVAL_MS,
   UPDATER_POLL_TIMEOUT_MS,
   updaterSawActivity,
+  VERSION_WATCH_TIMEOUT_MESSAGE,
 } from "#/lib/updater-progress";
 import {
   checkUpdatesNow,
@@ -32,16 +37,18 @@ export function UpdatesPanel(props: {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reconnecting, setReconnecting] = useState(Boolean(props.previewReconnecting));
+  const [reloadPrompt, setReloadPrompt] = useState(false);
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState<"compose" | "git" | null>(null);
+  const [pollEpoch, setPollEpoch] = useState(() =>
+    updaterSawActivity(props.initial.updater.state) ? 1 : 0,
+  );
   const baselineShaRef = useRef(props.initial.version.gitShaShort);
-  const updaterRef = useRef(data.updater);
-  const sawActivityRef = useRef(updaterSawActivity(props.initial.updater.state));
-  const watchingVersionRef = useRef(false);
-  updaterRef.current = data.updater;
+  const targetShaRef = useRef(props.initial.result.latestShaShort);
+  const sessionRef = useRef(createUpdatePollSession(props.initial.updater));
 
   const updating = data.updater.state === "running";
-  const showProgress = updating || data.updater.log.length > 0 || reconnecting;
+  const showProgress = updating || data.updater.log.length > 0 || reconnecting || reloadPrompt;
 
   useEffect(() => {
     const updated = readUpdatedToMessage();
@@ -55,71 +62,63 @@ export function UpdatesPanel(props: {
   }, [props.previewReconnecting]);
 
   useEffect(() => {
+    targetShaRef.current = data.result.latestShaShort;
+  }, [data.result.latestShaShort]);
+
+  useEffect(() => {
     if (props.previewReconnecting) return;
-    if (!updating && !watchingVersionRef.current) return;
+    if (!pollEpoch) return;
 
     let cancelled = false;
 
     const maybeReloadForNewVersion = async () => {
       const liveSha = await fetchRunningGitSha();
-      if (cancelled || !liveSha) return;
-      if (liveSha === baselineShaRef.current) return;
-      rememberUpdatedTo(liveSha);
+      if (cancelled) return false;
+      const ready = consumeReloadIfReady({
+        liveSha,
+        baselineSha: baselineShaRef.current,
+        targetSha: targetShaRef.current,
+      });
+      if (!ready) return false;
       window.location.reload();
+      return true;
     };
 
     const loop = async () => {
       while (!cancelled) {
-        const previous = updaterRef.current;
         const result = await readUpdaterPollResult(
           () => getUpdaterProgress({ data: { orgId: props.orgId } }),
           UPDATER_POLL_TIMEOUT_MS,
         );
         if (cancelled) return;
 
-        if (!result.ok) {
-          setReconnecting(true);
-          if (sawActivityRef.current) {
-            watchingVersionRef.current = true;
-            await maybeReloadForNewVersion();
-          }
-        } else {
-          const updater = result.updater;
-          if (updaterSawActivity(updater.state)) {
-            sawActivityRef.current = true;
-          }
+        const next = applyUpdaterPoll(sessionRef.current, result);
+        sessionRef.current = next;
+        setReconnecting(next.reconnecting);
+        setData((prev) => ({ ...prev, updater: next.lastGood }));
 
-          if (shouldCheckRunningVersion(previous, updater, sawActivityRef.current)) {
-            watchingVersionRef.current = true;
-            await maybeReloadForNewVersion();
-            if (cancelled) return;
-          }
+        if (next.failedMessage) {
+          setError(next.failedMessage);
+          return;
+        }
+        if (next.statusMessage) {
+          setMessage(next.statusMessage);
+        }
 
-          setReconnecting(false);
-          updaterRef.current = updater;
-          setData((prev) => ({ ...prev, updater }));
-
-          if (updater.state === "succeeded") {
-            watchingVersionRef.current = true;
-            setMessage(
-              "Update finished. The app is restarting. This page will reload when the new version is live.",
-            );
-          }
-          if (updater.state === "failed") {
-            watchingVersionRef.current = false;
-            setError(updater.message || "Update failed");
-            return;
-          }
-          if (
-            updater.state !== "running" &&
-            updater.state !== "succeeded" &&
-            !watchingVersionRef.current
-          ) {
+        if (next.watchingVersion) {
+          const reloaded = await maybeReloadForNewVersion();
+          if (cancelled || reloaded) return;
+          if (isVersionWatchTimedOut(next)) {
+            sessionRef.current = applyVersionWatchTimeout(next);
+            setReconnecting(false);
+            setReloadPrompt(true);
+            setMessage(VERSION_WATCH_TIMEOUT_MESSAGE);
             return;
           }
         }
 
-        await delay(UPDATER_POLL_INTERVAL_MS);
+        if (next.stopped) return;
+        await delay(nextPollDelayMs(next));
       }
     };
 
@@ -127,7 +126,7 @@ export function UpdatesPanel(props: {
     return () => {
       cancelled = true;
     };
-  }, [props.orgId, props.previewReconnecting, updating]);
+  }, [pollEpoch, props.orgId, props.previewReconnecting]);
 
   async function copyText(kind: "compose" | "git", text: string) {
     try {
@@ -315,9 +314,13 @@ export function UpdatesPanel(props: {
                       const started = await triggerInstanceUpdate({
                         data: { orgId: props.orgId },
                       });
-                      sawActivityRef.current = true;
+                      clearReloadedFor();
+                      sessionRef.current = createUpdatePollSession(started.updater);
+                      setReloadPrompt(false);
+                      setReconnecting(false);
                       setData((prev) => ({ ...prev, updater: started.updater }));
                       setMessage(started.message);
+                      setPollEpoch((epoch) => epoch + 1);
                     } catch (err) {
                       setError(err instanceof Error ? err.message : "Could not start update");
                     }
@@ -345,6 +348,17 @@ export function UpdatesPanel(props: {
                 ) : null}
                 {data.updater.log.length > 0 ? (
                   <pre className="updates-log">{data.updater.log.slice(-40).join("\n")}</pre>
+                ) : null}
+                {reloadPrompt ? (
+                  <Button
+                    className="sdk-button"
+                    type="button"
+                    onClick={() => {
+                      window.location.reload();
+                    }}
+                  >
+                    Reload
+                  </Button>
                 ) : null}
               </div>
             ) : null}
