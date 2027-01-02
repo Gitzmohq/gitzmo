@@ -27,10 +27,32 @@ describe("isSafeAppPath", () => {
   it("accepts same-app relative paths only", () => {
     expect(isSafeAppPath("/acme")).toBe(true);
     expect(isSafeAppPath("/acme/settings?x=1")).toBe(true);
+    expect(isSafeAppPath("/onboarding")).toBe(true);
+    expect(isSafeAppPath("/")).toBe(true);
+  });
+
+  it("rejects absolute, scheme-relative, and missing-slash paths", () => {
     expect(isSafeAppPath("https://evil.example/")).toBe(false);
+    expect(isSafeAppPath("http://evil.example/path")).toBe(false);
     expect(isSafeAppPath("//evil.example")).toBe(false);
+    expect(isSafeAppPath("///evil.example")).toBe(false);
     expect(isSafeAppPath("onboarding")).toBe(false);
     expect(isSafeAppPath("")).toBe(false);
+    expect(isSafeAppPath(null)).toBe(false);
+    expect(isSafeAppPath(undefined)).toBe(false);
+  });
+
+  it("rejects backslashes and slash-backslash open redirects", () => {
+    expect(isSafeAppPath("/\\evil.example")).toBe(false);
+    expect(isSafeAppPath("/foo\\bar")).toBe(false);
+    expect(isSafeAppPath("\\acme")).toBe(false);
+  });
+
+  it("rejects control characters", () => {
+    expect(isSafeAppPath("/acme\n/evil")).toBe(false);
+    expect(isSafeAppPath("/acme\u0000")).toBe(false);
+    expect(isSafeAppPath("/acme\tfoo")).toBe(false);
+    expect(isSafeAppPath("/acme\u007f")).toBe(false);
   });
 });
 
@@ -130,6 +152,25 @@ describe("preparePostAuthNavigation", () => {
     expect(result.destination).toEqual({ kind: "onboarding" });
     expect(getCachedBootstrap()).toBeUndefined();
     expect(getCachedBootstrap("user:old")).toBeUndefined();
+  });
+
+  it("invalidates the TanStack Router loader cache before fetching bootstrap", async () => {
+    vi.stubGlobal("window", {} as Window & typeof globalThis);
+    const order: string[] = [];
+    const invalidateRouter = vi.fn(async () => {
+      order.push("invalidate");
+    });
+
+    await preparePostAuthNavigation({
+      fetchBootstrap: async () => {
+        order.push("bootstrap");
+        return bootstrapFixture();
+      },
+      invalidateRouter,
+    });
+
+    expect(invalidateRouter).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["invalidate", "bootstrap"]);
   });
 });
 

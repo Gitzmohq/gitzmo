@@ -4,6 +4,7 @@ import { BetaNoticeBanner } from "#/components/shell/beta-notice";
 import { SignInForm } from "#/features/auth/auth-form";
 import { AuthLayout } from "#/features/auth/auth-layout";
 import { getAuthStatus, getSession } from "#/lib/auth.functions";
+import { isSafeAppPath } from "#/lib/post-auth-navigation";
 
 export const Route = createFileRoute("/sign-in")({
   validateSearch: (
@@ -14,7 +15,9 @@ export const Route = createFileRoute("/sign-in")({
     error_description?: string;
     reset?: string;
   } => ({
-    ...(typeof search.redirect === "string" ? { redirect: search.redirect } : {}),
+    ...(typeof search.redirect === "string" && isSafeAppPath(search.redirect)
+      ? { redirect: search.redirect }
+      : {}),
     ...(typeof search.error === "string" ? { error: search.error } : {}),
     ...(typeof search.error_description === "string"
       ? { error_description: search.error_description }
@@ -24,7 +27,10 @@ export const Route = createFileRoute("/sign-in")({
   beforeLoad: async ({ search }) => {
     const session = await getSession();
     if (session) {
-      throw redirect({ to: search.redirect || "/onboarding" });
+      if (isSafeAppPath(search.redirect)) {
+        throw redirect({ href: search.redirect });
+      }
+      throw redirect({ to: "/onboarding" });
     }
   },
   loader: async () => getAuthStatus(),

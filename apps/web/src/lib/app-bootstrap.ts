@@ -44,3 +44,23 @@ export function gateAppBootstrap(bootstrap: AppBootstrapData): AppBootstrapGate 
     instanceVersion: bootstrap.instanceVersion,
   };
 }
+
+export type ParallelOrgListOutcome<T> = { ok: true; orgs: T[] } | { ok: false; error: unknown };
+
+/**
+ * After a parallel session + listOrganizations fetch: empty orgs are fine when
+ * there is no session, but a signed-in user must not treat a list failure as
+ * "no organizations" (that incorrectly sends them to onboarding).
+ */
+export function organizationsFromParallelBootstrap<T>(
+  session: unknown,
+  outcome: ParallelOrgListOutcome<T>,
+): T[] {
+  if (!session) return [];
+  if (!outcome.ok) {
+    throw outcome.error instanceof Error
+      ? outcome.error
+      : new Error("Failed to list organizations");
+  }
+  return outcome.orgs;
+}

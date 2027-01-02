@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Loader2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -75,10 +75,12 @@ function AuthSubmitButton(props: {
 async function completeAuthAndNavigate(options: {
   callbackURL?: string;
   navigate: ReturnType<typeof useNavigate>;
+  invalidateRouter: () => Promise<unknown> | unknown;
 }) {
   const prepared = await preparePostAuthNavigation({
     callbackURL: options.callbackURL || DEFAULT_POST_AUTH_CALLBACK,
     fetchBootstrap: () => getAppBootstrap(),
+    invalidateRouter: options.invalidateRouter,
   });
 
   if (typeof console !== "undefined" && console.debug) {
@@ -93,6 +95,7 @@ async function completeAuthAndNavigate(options: {
 
 export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
       await completeAuthAndNavigate({
         callbackURL: props.callbackURL,
         navigate,
+        invalidateRouter: () => router.invalidate(),
       });
       // Stay pending through the route transition; the destination skeleton takes over.
     } catch (err) {
@@ -179,6 +183,7 @@ export function RegisterForm(props: {
   titleHint?: string;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState(props.defaultEmail ?? "");
   const [password, setPassword] = useState("");
@@ -214,6 +219,7 @@ export function RegisterForm(props: {
       await completeAuthAndNavigate({
         callbackURL: props.callbackURL,
         navigate,
+        invalidateRouter: () => router.invalidate(),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your account.");

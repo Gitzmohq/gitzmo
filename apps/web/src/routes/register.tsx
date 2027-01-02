@@ -3,6 +3,7 @@ import { BetaNoticeBanner } from "#/components/shell/beta-notice";
 import { RegisterForm } from "#/features/auth/auth-form";
 import { AuthLayout } from "#/features/auth/auth-layout";
 import { getAuthStatus, getSession } from "#/lib/auth.functions";
+import { isSafeAppPath } from "#/lib/post-auth-navigation";
 
 export const Route = createFileRoute("/register")({
   validateSearch: (
@@ -11,13 +12,18 @@ export const Route = createFileRoute("/register")({
     redirect?: string;
     email?: string;
   } => ({
-    ...(typeof search.redirect === "string" ? { redirect: search.redirect } : {}),
+    ...(typeof search.redirect === "string" && isSafeAppPath(search.redirect)
+      ? { redirect: search.redirect }
+      : {}),
     ...(typeof search.email === "string" ? { email: search.email } : {}),
   }),
   beforeLoad: async ({ search }) => {
     const session = await getSession();
     if (session) {
-      throw redirect({ to: search.redirect || "/onboarding" });
+      if (isSafeAppPath(search.redirect)) {
+        throw redirect({ href: search.redirect });
+      }
+      throw redirect({ to: "/onboarding" });
     }
   },
   loader: async () => getAuthStatus(),

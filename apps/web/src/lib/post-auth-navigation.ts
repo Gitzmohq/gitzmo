@@ -41,13 +41,24 @@ export type PreparePostAuthNavigationResult = {
   timings: PostAuthTimings;
 };
 
-/** Allow only same-app relative paths (blocks scheme-relative and absolute URLs). */
+/**
+ * Allow only same-app relative paths.
+ * Requires a single leading `/`, rejects `//`, `/\`, backslashes, control chars,
+ * and absolute / scheme-relative URLs.
+ */
 export function isSafeAppPath(path: string | null | undefined): path is string {
   if (!path || typeof path !== "string") return false;
   const trimmed = path.trim();
+  if (trimmed.length === 0) return false;
   if (!trimmed.startsWith("/")) return false;
-  if (trimmed.startsWith("//")) return false;
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return false;
+  if (trimmed.includes("\\")) return false;
   if (trimmed.includes("://")) return false;
+  // Reject ASCII control characters (including NUL) and DEL.
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return false;
+  }
   return true;
 }
 
@@ -154,19 +165,24 @@ export async function measureOptimizedPostAuthPath(options: {
 }
 
 /**
- * Clear any previous user's cached shell data, load bootstrap once, seed the
- * client cache, and choose the destination. Call after a successful sign-in
- * or sign-up before client-side navigate().
+ * Clear any previous user's cached shell data (module memo + TanStack loader
+ * cache), load bootstrap once, seed the client cache, and choose the
+ * destination. Call after a successful sign-in or sign-up before navigate().
  */
 export async function preparePostAuthNavigation(options: {
   callbackURL?: string | null;
   fetchBootstrap: () => Promise<AppBootstrapData>;
+  /** Clears TanStack Router loader/match cache; pass router.invalidate. */
+  invalidateRouter?: () => unknown;
   now?: () => number;
 }): Promise<PreparePostAuthNavigationResult> {
   const now = options.now ?? Date.now;
   const t0 = now();
 
   clearRouteDataCache();
+  if (options.invalidateRouter) {
+    await options.invalidateRouter();
+  }
   const t1 = now();
 
   const bootstrap = await options.fetchBootstrap();

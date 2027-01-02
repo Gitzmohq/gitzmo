@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { useState } from "react";
 import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
@@ -7,6 +7,7 @@ import { navigatePostAuthDestination, preparePostAuthNavigation } from "#/lib/po
 
 export function InviteActions(props: { invitationId: string }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -32,6 +33,7 @@ export function InviteActions(props: { invitationId: string }) {
                 }
                 const prepared = await preparePostAuthNavigation({
                   fetchBootstrap: () => getAppBootstrap(),
+                  invalidateRouter: () => router.invalidate(),
                 });
                 await navigatePostAuthDestination(
                   navigate as (opts: never) => Promise<unknown> | unknown,
