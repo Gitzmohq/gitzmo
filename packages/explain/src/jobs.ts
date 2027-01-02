@@ -15,7 +15,7 @@ import {
 import { createInstallationOctokit, type GitHubAppConfig, settingsFromRow } from "@gitzmo/github";
 import { codeExplainPayloadSchema } from "@gitzmo/jobs";
 import { buildArchitectureMermaid } from "@gitzmo/map";
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { assertWithinTokenBudget, readExplainDailyTokenLimit } from "./budget";
 import { EXPLAIN_PROMPT_VERSION } from "./constants";
 import { generateExplanation } from "./explain";
@@ -130,15 +130,18 @@ export async function runCodeExplainJob(options: ExplainJobContext) {
             and(
               forOrg(codeSnapshot, payload.orgId),
               eq(codeSnapshot.repoId, payload.repoId),
-              eq(codeSnapshot.status, "ready"),
+              inArray(codeSnapshot.status, ["ready", "partial"]),
             ),
           )
           .orderBy(sql`${codeSnapshot.indexedAt} desc nulls last`)
-          .limit(1);
+          .limit(24);
 
-    const snapshot = snapshots[0];
-    if (!snapshot || snapshot.status !== "ready") {
-      throw new Error("A ready code index snapshot is required before generating explanations.");
+    const snapshot =
+      snapshots.find((row) => row.status === "ready") ??
+      snapshots.find((row) => row.status === "partial") ??
+      null;
+    if (!snapshot || (snapshot.status !== "ready" && snapshot.status !== "partial")) {
+      throw new Error("A code index snapshot is required before generating explanations.");
     }
 
     const aiRows = await tx

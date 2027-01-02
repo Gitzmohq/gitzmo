@@ -1,6 +1,7 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import { promisify } from "node:util";
+import { redactSensitiveString } from "@gitzmo/observability";
 import type { Octokit } from "@octokit/rest";
 
 const execFileAsync = promisify(execFile);
@@ -12,13 +13,15 @@ export type TreeBlob = {
   type: "blob" | "tree" | "commit";
 };
 
-function gitAuthEnv(token: string): NodeJS.ProcessEnv {
+/** Git HTTP auth via env only. Never put the token in clone URLs or logs. */
+export function gitAuthEnv(token: string): NodeJS.ProcessEnv {
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
   return {
     ...process.env,
     GIT_TERMINAL_PROMPT: "0",
     GIT_CONFIG_COUNT: "2",
     GIT_CONFIG_KEY_0: "http.extraHeader",
-    GIT_CONFIG_VALUE_0: `AUTHORIZATION: bearer ${token}`,
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: Basic ${basic}`,
     GIT_CONFIG_KEY_1: "core.hooksPath",
     GIT_CONFIG_VALUE_1: "/dev/null",
   };
@@ -87,22 +90,31 @@ export async function listTreeBlobs(gitDir: string, commitSha: string): Promise<
   return blobs;
 }
 
-export async function catBlob(gitDir: string, sha: string): Promise<Buffer> {
-  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha]);
+export async function catBlob(gitDir: string, sha: string, token?: string): Promise<Buffer> {
+  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha], token);
   return Buffer.from(stdout, "utf8");
 }
 
-export async function fetchBlobBatch(gitDir: string, shas: string[]): Promise<Map<string, Buffer>> {
+export async function fetchBlobBatch(
+  gitDir: string,
+  shas: string[],
+  token?: string,
+): Promise<Map<string, Buffer>> {
   const result = new Map<string, Buffer>();
   if (shas.length === 0) return result;
 
-  const { spawn } = await import("node:child_process");
   return new Promise((resolve, reject) => {
     const child = spawn("git", ["--git-dir", gitDir, "cat-file", "--batch"], {
       stdio: ["pipe", "pipe", "pipe"],
+      env: token ? gitAuthEnv(token) : process.env,
     });
     let stdoutBuf = Buffer.alloc(0);
+    let stderrBuf = "";
     const pending = new Map<string, { size: number; chunks: Buffer[] }>();
+
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderrBuf += chunk.toString("utf8");
+    });
 
     child.stdout.on("data", (chunk: Buffer) => {
       stdoutBuf = Buffer.concat([stdoutBuf, chunk]);
@@ -134,7 +146,14 @@ export async function fetchBlobBatch(gitDir: string, shas: string[]): Promise<Ma
     child.on("error", reject);
     child.on("close", (code) => {
       if (code !== 0) {
-        reject(new Error(`git cat-file --batch exited with ${code}`));
+        const detail = redactSensitiveString(stderrBuf.trim());
+        reject(
+          new Error(
+            detail
+              ? `git cat-file --batch exited with ${code}: ${detail}`
+              : `git cat-file --batch exited with ${code}`,
+          ),
+        );
         return;
       }
       resolve(result);

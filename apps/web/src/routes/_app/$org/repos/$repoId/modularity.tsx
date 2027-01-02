@@ -1,8 +1,9 @@
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
-import { useState, useTransition } from "react";
+import { useCallback, useState } from "react";
+import { useReindexPoll } from "#/features/code-index/use-reindex-poll";
 import { RepoModularityPage } from "#/features/modularity/modularity-page";
 import { hasExplain, hasModularity } from "#/generated/features";
-import { getRepoCodeMap, triggerCodeReindex } from "#/lib/code.functions";
+import { getRepoCodeMap } from "#/lib/code.functions";
 
 const repoLayoutRoute = getRouteApi("/_app/$org/repos/$repoId");
 
@@ -21,21 +22,21 @@ function RepoModularityRoute() {
   const { organization } = Route.useRouteContext();
   const { repo } = repoLayoutRoute.useLoaderData();
   const data = Route.useLoaderData();
-  const [pending, startTransition] = useTransition();
   const [local, setLocal] = useState(() => data);
 
-  const onReindex = () => {
+  const refresh = useCallback(async () => {
     if (!repo) return;
-    startTransition(async () => {
-      await triggerCodeReindex({
-        data: { orgId: organization.id, repoId: repo.id },
-      });
-      const next = await getRepoCodeMap({
-        data: { orgId: organization.id, repoId: repo.id },
-      });
-      setLocal(next);
+    const next = await getRepoCodeMap({
+      data: { orgId: organization.id, repoId: repo.id },
     });
-  };
+    setLocal(next);
+  }, [organization.id, repo]);
+
+  const reindex = useReindexPoll({
+    orgId: organization.id,
+    repoId: repo?.id,
+    refresh,
+  });
 
   return (
     <RepoModularityPage
@@ -46,9 +47,11 @@ function RepoModularityRoute() {
       snapshot={local.snapshot}
       files={local.files}
       edges={local.edges}
+      notice={local.notice}
       canReindex={local.canReindex}
-      onReindex={onReindex}
-      reindexPending={pending}
+      onReindex={reindex.onReindex}
+      reindexPending={reindex.pending}
+      reindexError={reindex.error}
       explainEnabled={hasExplain}
     />
   );

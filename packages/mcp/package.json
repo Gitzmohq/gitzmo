@@ -18,6 +18,7 @@
     "@gitzmo/analytics": "workspace:*",
     "@gitzmo/auth": "workspace:*",
     "@gitzmo/bug-detection": "workspace:*",
+    "@gitzmo/code-index": "workspace:*",
     "@gitzmo/core": "workspace:*",
     "@gitzmo/db": "workspace:*",
     "@gitzmo/impact": "workspace:*",

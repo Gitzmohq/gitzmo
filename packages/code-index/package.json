@@ -25,6 +25,7 @@
     "@gitzmo/db": "workspace:*",
     "@gitzmo/github": "workspace:*",
     "@gitzmo/jobs": "workspace:*",
+    "@gitzmo/observability": "workspace:*",
     "@octokit/rest": "22.0.1",
     "drizzle-orm": "catalog:",
     "graphology": "0.25.4",

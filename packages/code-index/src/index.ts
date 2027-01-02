@@ -10,6 +10,7 @@ export {
   cleanupWorkspace,
   cloneBareBlobless,
   fetchBlobBatch,
+  gitAuthEnv,
   listTreeBlobs,
 } from "./git/clone";
 export {
@@ -41,3 +42,10 @@ export {
   loadLatestReadySnapshotEdges,
   type SnapshotEdgesResult,
 } from "./snapshot-edges";
+export {
+  isUsableSnapshotStatus,
+  PARTIAL_INDEX_NOTICE,
+  selectPreferredSnapshot,
+  USABLE_SNAPSHOT_STATUSES,
+  type UsableSnapshotStatus,
+} from "./snapshot-query";

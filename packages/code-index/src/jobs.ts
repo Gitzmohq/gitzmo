@@ -23,6 +23,7 @@ export async function runCodeIndexJob(options: CodeIndexJobContext) {
     orgId: payload.orgId,
     repoId: payload.repoId,
     commitSha: payload.commitSha,
+    force: payload.force || payload.trigger === "manual",
     config: options.config,
     kek: options.kek,
   });

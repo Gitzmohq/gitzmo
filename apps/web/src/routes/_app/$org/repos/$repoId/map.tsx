@@ -1,8 +1,9 @@
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
-import { useState, useTransition } from "react";
+import { useCallback, useState } from "react";
+import { useReindexPoll } from "#/features/code-index/use-reindex-poll";
 import { RepoMapPage } from "#/features/map/map-page";
 import { hasExplain, hasMap } from "#/generated/features";
-import { getRepoCodeMap, triggerCodeReindex } from "#/lib/code.functions";
+import { getRepoCodeMap } from "#/lib/code.functions";
 
 const repoLayoutRoute = getRouteApi("/_app/$org/repos/$repoId");
 
@@ -21,21 +22,21 @@ function RepoMapRoute() {
   const { organization } = Route.useRouteContext();
   const { repo } = repoLayoutRoute.useLoaderData();
   const data = Route.useLoaderData();
-  const [pending, startTransition] = useTransition();
   const [local, setLocal] = useState(() => data);
 
-  const onReindex = () => {
+  const refresh = useCallback(async () => {
     if (!repo) return;
-    startTransition(async () => {
-      await triggerCodeReindex({
-        data: { orgId: organization.id, repoId: repo.id },
-      });
-      const next = await getRepoCodeMap({
-        data: { orgId: organization.id, repoId: repo.id },
-      });
-      setLocal(next);
+    const next = await getRepoCodeMap({
+      data: { orgId: organization.id, repoId: repo.id },
     });
-  };
+    setLocal(next);
+  }, [organization.id, repo]);
+
+  const reindex = useReindexPoll({
+    orgId: organization.id,
+    repoId: repo?.id,
+    refresh,
+  });
 
   return (
     <RepoMapPage
@@ -47,9 +48,11 @@ function RepoMapRoute() {
       files={local.files}
       edges={local.edges}
       architectureMermaid={local.architectureMermaid}
+      notice={local.notice}
       canReindex={local.canReindex}
-      onReindex={onReindex}
-      reindexPending={pending}
+      onReindex={reindex.onReindex}
+      reindexPending={reindex.pending}
+      reindexError={reindex.error}
       explainEnabled={hasExplain}
     />
   );
