@@ -57,23 +57,27 @@ Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not t
 
 ### `web`
 
-| Variable                                                       | Required           | Notes                                                                               |
-| -------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                                                           |
-| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com`                                   |
-| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow (repo access; not used for user login)                            |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                    | for Connect GitHub | App OAuth client. Used only to verify the installer can administer the installation |
-| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites + resets   | `console` or `resend` (password reset emails)                                       |
-| `API_URL`                                                      | no                 | Public API origin (docs/ops)                                                        |
-| `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.         |
-| `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access.  |
-| `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI              |
-| `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)     |
-| `GITZMO_VERSION` / `GITZMO_GIT_SHA` / `GITZMO_BUILD_TIME`      | no                 | Baked at image build (Compose build args). Shown in Settings → Updates              |
-| `GITZMO_GITHUB_REPO` / `GITZMO_GITHUB_REF`                     | no                 | Upstream for update checks (default `Gitzmohq/gitzmo` / `main`)                     |
-| `GITZMO_UPDATE_CHECK_ENABLED`                                  | no                 | Default on. Set `0` / `false` to disable periodic GitHub checks                     |
-| `GITZMO_UPDATE_CHECK_INTERVAL_MS`                              | no                 | Cache TTL for checks (default 6h)                                                   |
-| `GITZMO_UPDATER_URL` / `GITZMO_UPDATER_TOKEN`                  | for one-click      | Internal updater URL + shared secret (min 16 chars). Owners only can trigger        |
+| Variable                                                       | Required           | Notes                                                                                                |
+| -------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                           | yes                | ≥32 chars                                                                                            |
+| `BETTER_AUTH_URL` / `APP_URL`                                  | yes                | Public web origin, e.g. `https://app.example.com`                                                    |
+| `GITHUB_APP_ID` / `GITHUB_APP_SLUG` / `GITHUB_APP_PRIVATE_KEY` | for Connect GitHub | Installation flow (repo access; not used for user login)                                             |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                    | for Connect GitHub | App OAuth client. Used only to verify the installer can administer the installation                  |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_KEY`             | invites + resets   | `console` or `resend` (password reset emails)                                                        |
+| `API_URL`                                                      | no                 | Public API origin (docs/ops)                                                                         |
+| `BETA_ALLOWED_GITHUB_LOGINS`                                   | no                 | Optional private-beta allowlist (GitHub logins). Empty/unset = open access.                          |
+| `BETA_ALLOWED_EMAILS`                                          | no                 | Optional private-beta allowlist (verified emails only). Empty/unset = open access.                   |
+| `BETA_NOTICE_ENABLED`                                          | no                 | `1` / `true` / `yes` / `on` shows an invite-only beta notice in the UI                               |
+| `GITZMO_FEATURES`                                              | no                 | Override `gitzmo.features.json` (`all`, `none`, or comma-separated feature IDs)                      |
+| `GITZMO_VERSION` / `GITZMO_GIT_SHA` / `GITZMO_BUILD_TIME`      | no                 | Baked at image build (Compose build args). Shown in Settings → Updates                               |
+| `GITZMO_GITHUB_REPO` / `GITZMO_GITHUB_REF`                     | no                 | Upstream for update checks (default `Gitzmohq/gitzmo` / `main`)                                      |
+| `GITZMO_UPDATE_CHECK_ENABLED`                                  | no                 | Default on. Set `0` / `false` to disable periodic GitHub checks                                      |
+| `GITZMO_UPDATE_CHECK_INTERVAL_MS`                              | no                 | Cache TTL for checks (default 6h)                                                                    |
+| `GITZMO_UPDATER_URL` / `GITZMO_UPDATER_TOKEN`                  | for one-click      | Internal updater URL + shared secret (min 16 chars). Owners only can trigger                         |
+| `GITZMO_COMPOSE_FILES`                                         | no                 | Comma-separated Compose files for the updater (default `docker-compose.yml,docker-compose.prod.yml`) |
+| `COMPOSE_PROFILES`                                             | no                 | Profiles to keep active during one-click updates (e.g. `with-updater`)                               |
+| `GITZMO_COMPOSE_PROJECT_NAME`                                  | no                 | Compose project name (`-p`). Auto-detected from the updater container labels                         |
+| `GITZMO_HOST_PROJECT_DIR`                                      | for one-click      | Absolute host path of this checkout. Required so the updater mounts the repo at the same path        |
 
 ### `api`
 
@@ -173,6 +177,8 @@ Enable:
 # In .env
 GITZMO_UPDATER_URL=http://updater:9090
 GITZMO_UPDATER_TOKEN=$(openssl rand -base64 32)
+# Absolute path of this checkout on the Docker host (not /checkout).
+GITZMO_HOST_PROJECT_DIR="$(pwd)"
 
 # Bake the running commit so the UI can compare against GitHub
 export GITZMO_GIT_SHA=$(git rev-parse HEAD)
@@ -184,8 +190,25 @@ docker compose --profile with-updater -f docker-compose.yml -f docker-compose.pr
 The updater:
 
 1. Authenticates with `Authorization: Bearer <GITZMO_UPDATER_TOKEN>` (no arbitrary command input).
-2. Runs a fixed sequence: `git fetch` / checkout / `pull --ff-only` on `GITZMO_GITHUB_REF`, then `docker compose … up -d --build`.
-3. Exposes `/status` so the UI can stream progress until services restart.
+2. Runs a fixed sequence: `git fetch` / checkout / `pull --ff-only` on `GITZMO_GITHUB_REF`.
+3. Writes `GITZMO_GIT_SHA` and `GITZMO_BUILD_TIME` into `.env` (those two lines only) so the next image build matches HEAD.
+4. Resolves the Compose project name and host working directory from the updater container labels (`com.docker.compose.project`, `com.docker.compose.project.working_dir`), or from `GITZMO_COMPOSE_PROJECT_NAME` / `GITZMO_HOST_PROJECT_DIR`.
+5. Confirms the host checkout is mounted at that same path inside the updater, and that `.env` contains the required variables.
+6. Runs `docker compose -p … --project-directory <host-dir> -f <host-dir>/… config --quiet` (interpolated secrets are not written to the Updates log), then `up -d --build` for `migrate`, `web`, `api`, and `worker`. The updater image is refreshed last from a helper container so the sidecar is not killed mid-recreate. Respects `GITZMO_COMPOSE_FILES` and `COMPOSE_PROFILES`.
+7. Exposes `/status` so the UI can stream progress (including command stderr) until services restart.
+
+Compose must read `.env` and compose files from inside the updater, and bind-mount sources must be host paths the Docker daemon can see. The updater volume is `${GITZMO_HOST_PROJECT_DIR}:${GITZMO_HOST_PROJECT_DIR}` so both of those are true. A relative mount such as `.:/checkout` is not enough.
+
+**Existing `with-updater` installs** need a one-time manual updater rebuild after pulling this fix, because the bind mount and image entrypoint change:
+
+```bash
+cd /absolute/path/to/gitzmo
+# Add GITZMO_HOST_PROJECT_DIR to .env (absolute host path of this checkout)
+git pull --ff-only origin main
+docker compose --profile with-updater -f docker-compose.yml -f docker-compose.prod.yml up -d --build updater
+```
+
+On macOS with `docker-compose.mac.yml`, use that file instead of `docker-compose.prod.yml`.
 
 **Security tradeoff:** the updater mounts `/var/run/docker.sock` and the Compose project directory. Anyone who can call the updater with the shared secret can rebuild and restart the stack. Keep the token long and random, do not publish updater ports to the host, and only enable `with-updater` when you accept that risk. If the updater is not configured, Settings → Updates shows copyable manual steps for Compose and git-checkout installs instead.
 
