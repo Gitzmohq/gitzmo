@@ -89,9 +89,18 @@ export function MembersPanel(props: {
             </Button>
           </form>
           {status ? (
-            <p role="status" className="muted">
-              {status}
-            </p>
+            status.startsWith("Invitation sent") ? (
+              <EmptyState
+                illustration="success"
+                size="xs"
+                title="Invitation sent"
+                description={status}
+              />
+            ) : (
+              <p role="status" className="muted">
+                {status}
+              </p>
+            )
           ) : null}
         </section>
       ) : null}
