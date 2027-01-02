@@ -1606,10 +1606,15 @@ a.gz-icon-button {
 }
 
 .settings-shell {
+  /* Fill the app-main flex row so section content cannot shrink or widen the shell. */
   display: grid;
   grid-template-columns: var(--settings-sidebar-width) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+  width: 100%;
+  max-width: min(100%, var(--content-max-width));
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .gz-settings-sidebar {
@@ -1663,6 +1668,17 @@ a.gz-icon-button {
 }
 
 .settings-shell-content {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Settings pages and pending skeletons share the shell width. */
+.settings-shell-content > .page {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
   min-width: 0;
 }
 
@@ -1804,6 +1820,8 @@ html[data-theme="dark"] .text-button.danger {
   width: 100%;
   overflow-x: hidden;
   overflow-y: auto;
+  /* Reserve gutter so appearing scrollbars do not nudge centered content. */
+  scrollbar-gutter: stable;
   padding: 0.85rem 1.25rem 1.75rem;
   display: flex;
   justify-content: center;
@@ -5213,6 +5231,8 @@ html[data-theme="dark"] .gz-city-delta.down {
 .gz-mcp-settings {
   display: grid;
   gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .gz-mcp-create {
@@ -5309,6 +5329,8 @@ html[data-theme="dark"] .gz-city-delta.down {
   font-size: 0.8rem;
   line-height: 1.45;
   max-height: 320px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .gz-mcp-copy {

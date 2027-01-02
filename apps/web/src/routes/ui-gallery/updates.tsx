@@ -1,7 +1,8 @@
 import { Panel } from "@gitzmo/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpCircle } from "lucide-react";
 import { AppPageHeader } from "#/components/shell/app-page-header";
+import { UiGallerySettingsShell } from "#/components/shell/ui-gallery-settings-shell";
 import { Badge } from "#/components/ui/badge";
 import { UpdatesPanel } from "#/features/settings/updates-panel";
 
@@ -86,46 +87,42 @@ const previewSettings = {
 };
 
 export const Route = createFileRoute("/ui-gallery/updates")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
+  }),
   component: UiGalleryUpdatesPage,
 });
 
 function UiGalleryUpdatesPage() {
   return (
-    <div className="page page-stack" data-preview="updates-settings-page">
-      <AppPageHeader
-        title="Updates"
-        description="Instance version, available commits on main, and update actions."
-        breadcrumbs={[{ label: "My Organization" }, { label: "Settings" }, { label: "Updates" }]}
-        actions={
-          <Link
-            to="/ui-gallery/repos"
-            search={{ collapsed: false }}
-            className="sdk-button secondary"
-          >
-            Back to repos
-          </Link>
-        }
-      />
-      <div
-        className="gz-topbar"
-        data-preview="update-available-indicator"
-        style={{ marginBottom: "1rem" }}
-      >
-        <div className="gz-topbar-left">
-          <span className="gz-topbar-title">Updates</span>
+    <UiGallerySettingsShell>
+      <div className="page page-stack" data-preview="updates-settings-page">
+        <AppPageHeader
+          title="Updates"
+          description="Instance version, available commits on main, and update actions."
+          breadcrumbs={[{ label: "My Organization" }, { label: "Settings" }, { label: "Updates" }]}
+        />
+        <div
+          className="gz-topbar"
+          data-preview="update-available-indicator"
+          style={{ marginBottom: "1rem" }}
+        >
+          <div className="gz-topbar-left">
+            <span className="gz-topbar-title">Updates</span>
+          </div>
+          <div className="gz-topbar-right">
+            <span className="update-available-link" title="Open Settings → Updates">
+              <Badge variant="info" className="update-available-badge">
+                <ArrowUpCircle size={12} aria-hidden="true" />
+                <span>Update available · 3</span>
+              </Badge>
+            </span>
+          </div>
         </div>
-        <div className="gz-topbar-right">
-          <span className="update-available-link" title="Open Settings → Updates">
-            <Badge variant="info" className="update-available-badge">
-              <ArrowUpCircle size={12} aria-hidden="true" />
-              <span>Update available · 3</span>
-            </Badge>
-          </span>
-        </div>
+        <Panel className="settings-panel">
+          <UpdatesPanel orgId="org_preview" initial={previewSettings} />
+        </Panel>
       </div>
-      <Panel className="settings-panel">
-        <UpdatesPanel orgId="org_preview" initial={previewSettings} />
-      </Panel>
-    </div>
+    </UiGallerySettingsShell>
   );
 }
