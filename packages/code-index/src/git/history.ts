@@ -182,3 +182,18 @@ export function computeHistoryMetrics(
 export const GIT_LOG_PRETTY_FORMAT = ["COMMIT %H", "AUTHOR %an", "EMAIL %ae", "DATE %aI"].join(
   "%n",
 );
+
+/**
+ * History args that never need blob contents. `-M` rename detection reads older
+ * blobs that a blobless clone does not have.
+ */
+export function historyLogArgs(commitSha: string): string[] {
+  return [
+    "log",
+    "--first-parent",
+    "--no-renames",
+    "--raw",
+    `--pretty=format:${GIT_LOG_PRETTY_FORMAT}`,
+    commitSha,
+  ];
+}

@@ -5,18 +5,23 @@ export {
   PARSER_VERSION,
 } from "./constants";
 export {
+  batchCheckBlobSizes,
   buildTreeFromGithubApi,
   catBlob,
   cleanupWorkspace,
   cloneBareBlobless,
   fetchBlobBatch,
   gitAuthEnv,
+  listMissingObjectIds,
   listTreeBlobs,
+  prefetchBlobs,
+  withNoLazyFetch,
 } from "./git/clone";
 export {
   computeHistoryMetrics,
   GIT_LOG_PRETTY_FORMAT,
   type HistoryMetrics,
+  historyLogArgs,
   parseRawLog,
 } from "./git/history";
 export { computeHealthGrade, type HealthGrade, type HealthResult } from "./graph/health";

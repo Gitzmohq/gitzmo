@@ -21,6 +21,7 @@ import { Octokit } from "@octokit/rest";
 import { eq, inArray } from "drizzle-orm";
 import { INDEX_IGNORE_PATHS, MAX_FILE_BYTES, MAX_FILES, PARSER_VERSION } from "./constants";
 import {
+  batchCheckBlobSizes,
   buildTreeFromGithubApi,
   cleanupWorkspace,
   cloneBareBlobless,
@@ -29,9 +30,10 @@ import {
   gitExec,
   githubCloneUrl,
   listTreeBlobs,
+  prefetchBlobs,
   resolveHeadSha,
 } from "./git/clone";
-import { computeHistoryMetrics, GIT_LOG_PRETTY_FORMAT, parseRawLog } from "./git/history";
+import { computeHistoryMetrics, historyLogArgs, parseRawLog } from "./git/history";
 import { computeHealthGrade } from "./graph/health";
 import {
   assignLouvainClusters,
@@ -119,8 +121,12 @@ async function upsertSnapshotRunning(
       .limit(1);
 
     if (existing[0]) {
+      // "running" means a previous attempt was interrupted (worker crash / kill).
       const shouldForceRedo =
-        force || existing[0].status === "partial" || existing[0].status === "error";
+        force ||
+        existing[0].status === "partial" ||
+        existing[0].status === "error" ||
+        existing[0].status === "running";
       if (shouldForceRedo) {
         await tx.delete(codeFileMetric).where(eq(codeFileMetric.snapshotId, existing[0].id));
         await tx.delete(codeDependency).where(eq(codeDependency.snapshotId, existing[0].id));
@@ -241,7 +247,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const cloneUrl = githubCloneUrl(owner, name);
     let gitDir: string;
     let commitSha: string;
-    let blobs: Array<{ path: string; sha: string }>;
+    let blobs: Array<{ path: string; sha: string; size?: number }>;
 
     try {
       const cloned = await cloneBareBlobless({
@@ -254,10 +260,10 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       if (options.commitSha) {
         commitSha = options.commitSha;
       } else {
-        commitSha = await resolveHeadSha(gitDir);
+        commitSha = await resolveHeadSha(gitDir, undefined, tokenResult.token);
       }
-      const treeBlobs = await listTreeBlobs(gitDir, commitSha);
-      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
+      const treeBlobs = await listTreeBlobs(gitDir, commitSha, tokenResult.token);
+      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size }));
     } catch (cloneError) {
       usedGithubFallback = true;
       const cloneMessage = cloneError instanceof Error ? cloneError.message : String(cloneError);
@@ -277,18 +283,26 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       );
       commitSha = options.commitSha ?? ref.data.object.sha;
       const treeBlobs = await buildTreeFromGithubApi(octokit, owner, name, commitSha);
-      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
+      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size }));
     }
 
     snapshotId = await upsertSnapshotRunning(db, orgId, repoId, commitSha, Boolean(options.force));
 
-    const indexedFiles = filterIgnoredFiles(
-      blobs.map((b) => ({ path: b.path, sha: b.sha })),
+    const languageFiles = filterIgnoredFiles(
+      blobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size })),
       INDEX_IGNORE_PATHS,
     ).filter((f) => detectLanguage(f.path) !== null);
 
-    const capped = indexedFiles.slice(0, MAX_FILES);
-    const skippedFileCount = indexedFiles.length - capped.length;
+    // GitHub tree API includes sizes. A blobless clone does not, until after prefetch.
+    const sizedLanguageFiles = usedGithubFallback
+      ? languageFiles.filter((f) => f.size == null || f.size <= MAX_FILE_BYTES)
+      : languageFiles;
+    const apiOversizedSkipped = usedGithubFallback
+      ? languageFiles.length - sizedLanguageFiles.length
+      : 0;
+
+    const capped = sizedLanguageFiles.slice(0, MAX_FILES);
+    let skippedFileCount = sizedLanguageFiles.length - capped.length + apiOversizedSkipped;
 
     const fileAnalyses = new Map<string, FileAnalysis & { blobSha: string }>();
     const pathsSet = new Set(capped.map((f) => f.path));
@@ -296,13 +310,38 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const blobShas = capped.map((f) => f.sha);
     const cache = await loadBlobCache(db, orgId, repoId, blobShas);
 
+    // Only fetch blobs we still need to parse; cached analyses skip content I/O.
+    const shasNeedingContent = [
+      ...new Set(capped.filter((f) => !cache.has(f.sha)).map((f) => f.sha)),
+    ];
+
     let blobContents: Map<string, Buffer>;
+    const oversizedShas = new Set<string>();
     if (!usedGithubFallback) {
-      blobContents = await fetchBlobBatch(gitDir, blobShas, tokenResult.token);
+      if (shasNeedingContent.length > 0) {
+        const prefetch = await prefetchBlobs(gitDir, shasNeedingContent, tokenResult.token);
+        log.info("prefetched index blobs", {
+          repoId,
+          unique: prefetch.unique,
+        });
+      }
+      const sizes = await batchCheckBlobSizes(gitDir, shasNeedingContent, tokenResult.token);
+      const readableShas: string[] = [];
+      for (const sha of shasNeedingContent) {
+        const size = sizes.get(sha);
+        if (size == null) continue;
+        if (size > MAX_FILE_BYTES) {
+          oversizedShas.add(sha);
+          continue;
+        }
+        readableShas.push(sha);
+      }
+      skippedFileCount += capped.filter((f) => oversizedShas.has(f.sha)).length;
+      blobContents = await fetchBlobBatch(gitDir, readableShas, tokenResult.token);
     } else {
       blobContents = new Map();
       const octokit = new Octokit({ auth: tokenResult.token });
-      for (const sha of blobShas) {
+      for (const sha of shasNeedingContent) {
         blobContents.set(sha, await fetchBlobFromGithub(octokit, owner, name, sha));
       }
     }
@@ -310,29 +349,41 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const newCacheRows: Array<typeof codeBlobAnalysis.$inferInsert> = [];
 
     for (const file of capped) {
-      const contentBuf = blobContents.get(file.sha);
-      if (!contentBuf || contentBuf.length > MAX_FILE_BYTES) continue;
+      if (oversizedShas.has(file.sha)) continue;
 
       let analysis = cache.get(file.sha);
-      if (!analysis) {
-        const text = contentBuf.toString("utf8");
-        const parsed = parseSource(file.path, text);
-        if (!parsed) continue;
-        analysis = parsed;
-        newCacheRows.push({
-          id: createId("cblob"),
-          orgId,
-          repoId,
-          blobSha: file.sha,
-          language: parsed.language,
-          parserVersion: PARSER_VERSION,
-          importsJson: parsed.imports,
-          exportsJson: parsed.exports,
-          loc: parsed.loc,
-          functionCount: parsed.functionCount,
-          cyclomaticComplexity: parsed.cyclomaticComplexity,
-        });
+      if (analysis) {
+        fileAnalyses.set(file.path, { ...analysis, blobSha: file.sha });
+        continue;
       }
+
+      const contentBuf = blobContents.get(file.sha);
+      if (!contentBuf) {
+        log.warn("missing blob after prefetch; skipping file", {
+          path: file.path,
+          blobSha: file.sha,
+        });
+        continue;
+      }
+      if (contentBuf.length > MAX_FILE_BYTES) continue;
+
+      const text = contentBuf.toString("utf8");
+      const parsed = parseSource(file.path, text);
+      if (!parsed) continue;
+      analysis = parsed;
+      newCacheRows.push({
+        id: createId("cblob"),
+        orgId,
+        repoId,
+        blobSha: file.sha,
+        language: parsed.language,
+        parserVersion: PARSER_VERSION,
+        importsJson: parsed.imports,
+        exportsJson: parsed.exports,
+        loc: parsed.loc,
+        functionCount: parsed.functionCount,
+        cyclomaticComplexity: parsed.cyclomaticComplexity,
+      });
       fileAnalyses.set(file.path, { ...analysis, blobSha: file.sha });
     }
 
@@ -364,20 +415,21 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const clusterMap = assignLouvainClusters(fanGraph);
 
     let historyMetrics = computeHistoryMetrics([]);
+    let historyIncomplete = false;
     if (!usedGithubFallback) {
-      const { stdout } = await gitExec(
-        gitDir,
-        [
-          "log",
-          "--first-parent",
-          "-M",
-          "--raw",
-          `--pretty=format:${GIT_LOG_PRETTY_FORMAT}`,
-          commitSha,
-        ],
-        tokenResult.token,
-      );
-      historyMetrics = computeHistoryMetrics(parseRawLog(stdout));
+      try {
+        const { stdout } = await gitExec(gitDir, historyLogArgs(commitSha), tokenResult.token);
+        historyMetrics = computeHistoryMetrics(parseRawLog(stdout));
+      } catch (historyError) {
+        historyIncomplete = true;
+        const historyMessage =
+          historyError instanceof Error ? historyError.message : String(historyError);
+        log.warn("git history failed; continuing without history metrics", {
+          repoId,
+          orgId,
+          error: redactSensitiveString(historyMessage),
+        });
+      }
     }
 
     const unresolvedCount = dependencyEdges.filter((e) => e.resolution === "unresolved").length;
@@ -410,7 +462,9 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     });
 
     const status =
-      skippedFileCount > 0 || usedGithubFallback ? ("partial" as const) : ("ready" as const);
+      skippedFileCount > 0 || usedGithubFallback || historyIncomplete
+        ? ("partial" as const)
+        : ("ready" as const);
 
     await withOrgRls(db, orgId, async (tx) => {
       await tx

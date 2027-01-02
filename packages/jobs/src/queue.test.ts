@@ -1,6 +1,8 @@
 import { createDb } from "@gitzmo/db";
+import { jobQueue } from "@gitzmo/db/schema";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { claimJobs, completeJob, enqueueJob } from "./queue";
+import { claimJobs, completeJob, enqueueJob, recoverStuckJobs } from "./queue";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -18,6 +20,28 @@ describe.runIf(Boolean(databaseUrl))("job queue", () => {
     });
     const claimed = await claimJobs(db, 5);
     expect(claimed.some((job: { id: string }) => job.id === id)).toBe(true);
+    await completeJob(db, id);
+  });
+
+  it("requeues orphaned processing jobs when staleMs is 0", async () => {
+    const id = await enqueueJob(db, {
+      name: "code.index",
+      payload: { orgId: "org_test", repoId: "repo_recover" },
+    });
+    const claimed = await claimJobs(db, 5, { includeNames: ["code.index"] });
+    expect(claimed.some((job: { id: string }) => job.id === id)).toBe(true);
+
+    const recovered = await recoverStuckJobs(db, 0);
+    expect(recovered).toBeGreaterThanOrEqual(1);
+
+    const rows = await db
+      .select({ status: jobQueue.status, lastError: jobQueue.lastError })
+      .from(jobQueue)
+      .where(eq(jobQueue.id, id))
+      .limit(1);
+    expect(rows[0]?.status).toBe("queued");
+    expect(rows[0]?.lastError).toContain("Recovered stuck processing job");
+
     await completeJob(db, id);
   });
 });
