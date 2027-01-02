@@ -96,15 +96,6 @@ function SignInPage() {
       ) : null}
 
       <SignInForm callbackURL={search.redirect || "/onboarding"} disabled={!status.configured} />
-
-      <p className="auth-secondary-links">
-        <Link to="/forgot-password">Forgot password?</Link>
-      </p>
-
-      <p className="muted tiny auth-migration-note">
-        Previously signed in with GitHub? Use Forgot password with the same email GitHub provided to
-        set a password for this account.
-      </p>
     </AuthLayout>
   );
 }

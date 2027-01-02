@@ -32,7 +32,7 @@ function ResetPasswordPage() {
   return (
     <AuthLayout
       title="Choose a new password"
-      description="Set a password for your Gitzmo account. This also works for accounts that previously used GitHub sign-in."
+      description="Set a password for your Gitzmo account, then sign in with email."
       footer={
         <p>
           <Link to="/sign-in">Back to sign in</Link>

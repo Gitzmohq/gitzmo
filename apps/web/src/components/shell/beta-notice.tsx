@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 
 const NOTICE =
-  "Gitzmo is in beta — access is invite-only. Sign-in is limited to allowlisted accounts.";
+  "Gitzmo is in beta. Access is invite-only. Sign-in is limited to allowlisted accounts.";
 
 export function BetaNoticeBanner(props: { className?: string }) {
   return (

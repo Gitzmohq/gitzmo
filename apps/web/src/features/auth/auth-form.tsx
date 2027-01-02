@@ -1,5 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { authClient } from "#/lib/auth-browser";
 
 export type AuthFormMode = "sign-in" | "register" | "forgot" | "reset";
@@ -13,11 +14,15 @@ function Field(props: {
   placeholder?: string;
   required?: boolean;
   minLength?: number;
+  side?: ReactNode;
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="auth-field" htmlFor={props.id}>
-      <span>{props.label}</span>
+    <div className="auth-field">
+      <div className="auth-field-label-row">
+        <label htmlFor={props.id}>{props.label}</label>
+        {props.side}
+      </div>
       <input
         id={props.id}
         className="auth-input"
@@ -29,7 +34,7 @@ function Field(props: {
         minLength={props.minLength}
         onChange={(event) => props.onChange(event.target.value)}
       />
-    </label>
+    </div>
   );
 }
 
@@ -77,6 +82,11 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
         placeholder="************"
         required
         minLength={8}
+        side={
+          <Link to="/forgot-password" className="auth-field-side-link">
+            Forgot your password?
+          </Link>
+        }
         onChange={setPassword}
       />
       {error ? (
@@ -85,7 +95,7 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
         </p>
       ) : null}
       <Button className="sdk-button auth-cta" type="submit" disabled={props.disabled || pending}>
-        {pending ? "Signing in…" : "Continue"}
+        {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );
