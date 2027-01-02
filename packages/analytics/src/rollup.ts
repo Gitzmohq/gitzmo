@@ -1,16 +1,19 @@
 import { createId } from "@gitzmo/core";
 import { forOrg, withOrgRls } from "@gitzmo/db";
 import {
+  aiReviewRun,
   analyticsDaily,
+  bugDetection,
   checkRun,
   gitCommit,
+  githubComment,
   pullRequest,
   pullRequestEvent,
   pullRequestMetric,
   pullRequestReview,
   workflowRun,
 } from "@gitzmo/db/schema";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, lte, or } from "drizzle-orm";
 import { isGitzmoAiReviewer } from "./bots";
 import { computePrMetricFromEvents, isBotLogin } from "./metrics";
 
@@ -148,7 +151,7 @@ export async function rollupAnalyticsDaily(options: {
 }) {
   const appSlug = options.appSlug ?? "gitzmo-bot";
   await withOrgRls(options.db, options.orgId, async (tx) => {
-    const [prs, commits, workflows] = await Promise.all([
+    const [prs, commits, workflows, reviews, comments, aiRuns, bugs] = await Promise.all([
       tx
         .select()
         .from(pullRequest)
@@ -175,6 +178,58 @@ export async function rollupAnalyticsDaily(options: {
             lte(workflowRun.githubCreatedAt, options.to),
           ),
         ),
+      tx
+        .select()
+        .from(pullRequestReview)
+        .where(
+          and(
+            forOrg(pullRequestReview, options.orgId),
+            eq(pullRequestReview.repoId, options.repoId),
+            gte(pullRequestReview.submittedAt, options.from),
+            lte(pullRequestReview.submittedAt, options.to),
+          ),
+        ),
+      tx
+        .select()
+        .from(githubComment)
+        .where(
+          and(
+            forOrg(githubComment, options.orgId),
+            eq(githubComment.repoId, options.repoId),
+            gte(githubComment.githubCreatedAt, options.from),
+            lte(githubComment.githubCreatedAt, options.to),
+          ),
+        ),
+      tx
+        .select()
+        .from(aiReviewRun)
+        .where(
+          and(
+            forOrg(aiReviewRun, options.orgId),
+            eq(aiReviewRun.repoId, options.repoId),
+            gte(aiReviewRun.createdAt, options.from),
+            lte(aiReviewRun.createdAt, options.to),
+          ),
+        ),
+      tx
+        .select()
+        .from(bugDetection)
+        .where(
+          and(
+            forOrg(bugDetection, options.orgId),
+            eq(bugDetection.repoId, options.repoId),
+            or(
+              and(
+                gte(bugDetection.createdAt, options.from),
+                lte(bugDetection.createdAt, options.to),
+              ),
+              and(
+                gte(bugDetection.resolvedAt, options.from),
+                lte(bugDetection.resolvedAt, options.to),
+              ),
+            ),
+          ),
+        ),
     ]);
 
     const byDay = new Map<
@@ -183,7 +238,17 @@ export async function rollupAnalyticsDaily(options: {
         commitsCount: number;
         prsOpened: number;
         prsMerged: number;
+        prsClosed: number;
         contributors: Set<string>;
+        additions: number;
+        deletions: number;
+        reviewsCount: number;
+        commentsCount: number;
+        aiReviews: number;
+        aiFindings: number;
+        aiCostUsd: number;
+        bugsOpened: number;
+        bugsResolved: number;
         ciSuccesses: number;
         ciFailures: number;
         ciDurationSeconds: number;
@@ -197,7 +262,17 @@ export async function rollupAnalyticsDaily(options: {
           commitsCount: 0,
           prsOpened: 0,
           prsMerged: 0,
+          prsClosed: 0,
           contributors: new Set(),
+          additions: 0,
+          deletions: 0,
+          reviewsCount: 0,
+          commentsCount: 0,
+          aiReviews: 0,
+          aiFindings: 0,
+          aiCostUsd: 0,
+          bugsOpened: 0,
+          bugsResolved: 0,
           ciSuccesses: 0,
           ciFailures: 0,
           ciDurationSeconds: 0,
@@ -224,6 +299,8 @@ export async function rollupAnalyticsDaily(options: {
       ) {
         const row = bucket(dayKey(pr.githubCreatedAt));
         row.prsOpened += 1;
+        row.additions += pr.additions ?? 0;
+        row.deletions += pr.deletions ?? 0;
         if (pr.authorLogin && !isBotLogin(pr.authorLogin) && !pr.authorIsBot) {
           row.contributors.add(pr.authorLogin.toLowerCase());
         }
@@ -231,6 +308,47 @@ export async function rollupAnalyticsDaily(options: {
       if (pr.mergedAt && pr.mergedAt >= options.from && pr.mergedAt <= options.to) {
         const row = bucket(dayKey(pr.mergedAt));
         row.prsMerged += 1;
+      }
+      if (pr.closedAt && !pr.mergedAt && pr.closedAt >= options.from && pr.closedAt <= options.to) {
+        const row = bucket(dayKey(pr.closedAt));
+        row.prsClosed += 1;
+      }
+    }
+
+    for (const review of reviews) {
+      if (!review.submittedAt) continue;
+      if (isBotLogin(review.authorLogin) || isGitzmoAiReviewer(review.authorLogin, appSlug)) {
+        continue;
+      }
+      const row = bucket(dayKey(review.submittedAt));
+      row.reviewsCount += 1;
+      if (review.authorLogin) row.contributors.add(review.authorLogin.toLowerCase());
+    }
+
+    for (const comment of comments) {
+      if (!comment.githubCreatedAt) continue;
+      if (isBotLogin(comment.authorLogin) || isGitzmoAiReviewer(comment.authorLogin, appSlug)) {
+        continue;
+      }
+      const row = bucket(dayKey(comment.githubCreatedAt));
+      row.commentsCount += 1;
+    }
+
+    for (const run of aiRuns) {
+      const row = bucket(dayKey(run.createdAt));
+      row.aiReviews += 1;
+      row.aiFindings += run.findingCount ?? 0;
+      row.aiCostUsd += run.estimatedCostUsd ?? 0;
+    }
+
+    for (const bug of bugs) {
+      if (bug.createdAt >= options.from && bug.createdAt <= options.to) {
+        const row = bucket(dayKey(bug.createdAt));
+        row.bugsOpened += 1;
+      }
+      if (bug.resolvedAt && bug.resolvedAt >= options.from && bug.resolvedAt <= options.to) {
+        const row = bucket(dayKey(bug.resolvedAt));
+        row.bugsResolved += 1;
       }
     }
 
@@ -267,7 +385,17 @@ export async function rollupAnalyticsDaily(options: {
         commitsCount: row.commitsCount,
         prsOpened: row.prsOpened,
         prsMerged: row.prsMerged,
+        prsClosed: row.prsClosed,
         activeContributors: row.contributors.size,
+        additions: row.additions,
+        deletions: row.deletions,
+        reviewsCount: row.reviewsCount,
+        commentsCount: row.commentsCount,
+        aiReviews: row.aiReviews,
+        aiFindings: row.aiFindings,
+        aiCostUsd: row.aiCostUsd,
+        bugsOpened: row.bugsOpened,
+        bugsResolved: row.bugsResolved,
         ciSuccesses: row.ciSuccesses,
         ciFailures: row.ciFailures,
         ciDurationSeconds: row.ciDurationSeconds,

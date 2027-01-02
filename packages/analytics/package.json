@@ -15,6 +15,10 @@
     "./metrics": {
       "types": "./src/metrics.ts",
       "default": "./src/metrics.ts"
+    },
+    "./series": {
+      "types": "./src/series.ts",
+      "default": "./src/series.ts"
     }
   },
   "scripts": {

@@ -26,6 +26,7 @@ import { Route as AppOrgRouteImport } from './routes/_app/$org'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as InviteIdRouteImport } from './routes/invite/$id'
 import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
+import { Route as UiGalleryAnalyticsRouteImport } from './routes/ui-gallery/analytics'
 import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
@@ -37,6 +38,7 @@ import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/mod
 import { Route as UiGalleryOverviewRouteImport } from './routes/ui-gallery/overview'
 import { Route as UiGalleryPrDiscussionRouteImport } from './routes/ui-gallery/pr-discussion'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
+import { Route as UiGalleryRepoAnalyticsRouteImport } from './routes/ui-gallery/repo-analytics'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
@@ -158,6 +160,11 @@ const UiGalleryIndexRoute = UiGalleryIndexRouteImport.update({
   path: '/',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryAnalyticsRoute = UiGalleryAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryBugsRoute = UiGalleryBugsRouteImport.update({
   id: '/bugs',
   path: '/bugs',
@@ -211,6 +218,11 @@ const UiGalleryPrDiscussionRoute = UiGalleryPrDiscussionRouteImport.update({
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
   id: '/repo',
   path: '/repo',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryRepoAnalyticsRoute = UiGalleryRepoAnalyticsRouteImport.update({
+  id: '/repo-analytics',
+  path: '/repo-analytics',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoSkeletonRoute = UiGalleryRepoSkeletonRouteImport.update({
@@ -417,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/$org': typeof AppOrgRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
@@ -428,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-analytics': typeof UiGalleryRepoAnalyticsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -480,6 +494,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
@@ -491,6 +506,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-analytics': typeof UiGalleryRepoAnalyticsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -546,6 +562,7 @@ export interface FileRoutesById {
   '/_app/$org': typeof AppOrgRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/invite/$id': typeof InviteIdRoute
+  '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
@@ -557,6 +574,7 @@ export interface FileRoutesById {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-analytics': typeof UiGalleryRepoAnalyticsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -613,6 +631,7 @@ export interface FileRouteTypes {
     | '/$org'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
@@ -624,6 +643,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-analytics'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -676,6 +696,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
@@ -687,6 +708,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-analytics'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -741,6 +763,7 @@ export interface FileRouteTypes {
     | '/_app/$org'
     | '/docs/$'
     | '/invite/$id'
+    | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
@@ -752,6 +775,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-analytics'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -932,6 +956,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryIndexRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/analytics': {
+      id: '/ui-gallery/analytics'
+      path: '/analytics'
+      fullPath: '/ui-gallery/analytics'
+      preLoaderRoute: typeof UiGalleryAnalyticsRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/bugs': {
       id: '/ui-gallery/bugs'
       path: '/bugs'
@@ -1007,6 +1038,13 @@ declare module '@tanstack/react-router' {
       path: '/repo'
       fullPath: '/ui-gallery/repo'
       preLoaderRoute: typeof UiGalleryRepoRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/repo-analytics': {
+      id: '/ui-gallery/repo-analytics'
+      path: '/repo-analytics'
+      fullPath: '/ui-gallery/repo-analytics'
+      preLoaderRoute: typeof UiGalleryRepoAnalyticsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo-skeleton': {
@@ -1353,6 +1391,7 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface UiGalleryRouteChildren {
+  UiGalleryAnalyticsRoute: typeof UiGalleryAnalyticsRoute
   UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
@@ -1364,6 +1403,7 @@ interface UiGalleryRouteChildren {
   UiGalleryOverviewRoute: typeof UiGalleryOverviewRoute
   UiGalleryPrDiscussionRoute: typeof UiGalleryPrDiscussionRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
+  UiGalleryRepoAnalyticsRoute: typeof UiGalleryRepoAnalyticsRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
   UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
@@ -1377,6 +1417,7 @@ interface UiGalleryRouteChildren {
 }
 
 const UiGalleryRouteChildren: UiGalleryRouteChildren = {
+  UiGalleryAnalyticsRoute: UiGalleryAnalyticsRoute,
   UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
@@ -1388,6 +1429,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryOverviewRoute: UiGalleryOverviewRoute,
   UiGalleryPrDiscussionRoute: UiGalleryPrDiscussionRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
+  UiGalleryRepoAnalyticsRoute: UiGalleryRepoAnalyticsRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
   UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
