@@ -27,7 +27,7 @@ import { OrgSwitcher } from "#/features/org/org-switcher";
 import { featureNav, hasBugDetection } from "#/generated/features";
 import { UserMenu } from "./user-menu";
 
-type Org = { id: string; name: string; slug: string };
+type Org = { id: string; name: string; slug: string; logo?: string | null };
 
 export function AppSidebar(props: {
   organizations: Org[];
@@ -78,7 +78,8 @@ export function AppSidebar(props: {
     pathname.startsWith("/ui-gallery/explain");
   const settingsActive =
     pathname.startsWith(`/${props.activeSlug}/settings`) ||
-    pathname.startsWith("/ui-gallery/mcp-settings");
+    pathname.startsWith("/ui-gallery/mcp-settings") ||
+    pathname.startsWith("/ui-gallery/general");
   const insights = featureNav.filter((item) => item.group === "insights");
   const analyticsEnabled = insights.some((item) => item.id === "analytics");
   const timelineEnabled = insights.some((item) => item.id === "timeline");
@@ -104,7 +105,7 @@ export function AppSidebar(props: {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup label="Overview">
+        <SidebarGroup>
           <nav aria-label="Overview">
             <SidebarItem
               label="Overview"
@@ -229,6 +230,34 @@ export function AppSidebar(props: {
                 }
               />
             ) : null}
+            <SidebarItem
+              label="Repositories"
+              icon={<BookMarked size={16} aria-hidden="true" />}
+              active={reposActive}
+              renderLink={({ className, children, ...rest }) =>
+                isGallery ? (
+                  <Link
+                    to="/ui-gallery/repos"
+                    search={{ collapsed: false }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/$org/repos"
+                    params={{ org: props.activeSlug }}
+                    className={className}
+                    onClick={() => setMobileOpen(false)}
+                    {...rest}
+                  >
+                    {children}
+                  </Link>
+                )
+              }
+            />
           </nav>
         </SidebarGroup>
 
@@ -363,39 +392,6 @@ export function AppSidebar(props: {
                     to="/$org/reviews"
                     params={{ org: props.activeSlug }}
                     search={{}}
-                    className={className}
-                    onClick={() => setMobileOpen(false)}
-                    {...rest}
-                  >
-                    {children}
-                  </Link>
-                )
-              }
-            />
-          </nav>
-        </SidebarGroup>
-
-        <SidebarGroup label="Repositories">
-          <nav aria-label="Repositories">
-            <SidebarItem
-              label="Repositories"
-              icon={<BookMarked size={16} aria-hidden="true" />}
-              active={reposActive}
-              renderLink={({ className, children, ...rest }) =>
-                isGallery ? (
-                  <Link
-                    to="/ui-gallery/repos"
-                    search={{ collapsed: false }}
-                    className={className}
-                    onClick={() => setMobileOpen(false)}
-                    {...rest}
-                  >
-                    {children}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/$org/repos"
-                    params={{ org: props.activeSlug }}
                     className={className}
                     onClick={() => setMobileOpen(false)}
                     {...rest}

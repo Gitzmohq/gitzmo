@@ -1,9 +1,22 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
+import {
+  getCachedBootstrap,
+  ROUTE_DATA_CACHE_TTL_MS,
+  setCachedBootstrap,
+} from "#/lib/route-data-cache";
+
+type AppBootstrap = Awaited<ReturnType<typeof getAppBootstrap>>;
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location }) => {
-    const { session, organizations, betaNotice, instanceVersion } = await getAppBootstrap();
+    // Router re-runs beforeLoad for retained parents; memoize to keep nav instant.
+    let bootstrap = getCachedBootstrap<AppBootstrap>();
+    if (!bootstrap) {
+      bootstrap = await getAppBootstrap();
+      setCachedBootstrap(bootstrap, ROUTE_DATA_CACHE_TTL_MS);
+    }
+    const { session, organizations, betaNotice, instanceVersion } = bootstrap;
     if (!session) {
       throw redirect({
         to: "/sign-in",
@@ -15,9 +28,8 @@ export const Route = createFileRoute("/_app")({
     }
     return { session, organizations, betaNotice, instanceVersion };
   },
-  // Auth/bootstrap is sticky for a short window so in-org navigations do not
-  // re-hit get-session + list-organizations on every click.
-  staleTime: 30_000,
+  staleTime: ROUTE_DATA_CACHE_TTL_MS,
+  gcTime: 30 * 60_000,
   component: AppLayout,
 });
 

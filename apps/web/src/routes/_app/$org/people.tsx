@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_app/$org/people")({
     return getOrgPeople({ data: { orgId } });
   },
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   pendingComponent: () => <WorkspaceTableSkeleton title="People" />,
   component: OrgPeopleRoute,
 });

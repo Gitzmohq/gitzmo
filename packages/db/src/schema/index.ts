@@ -6,5 +6,6 @@ export * from "./code-index";
 export * from "./discussion";
 export * from "./explain";
 export * from "./github";
+export * from "./organization-logo";
 export * from "./overview";
 export * from "./platform";

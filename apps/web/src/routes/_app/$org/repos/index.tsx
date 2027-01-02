@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/$org/repos/")({
   },
   pendingComponent: ReposPageSkeleton,
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: ReposPage,
 });
 

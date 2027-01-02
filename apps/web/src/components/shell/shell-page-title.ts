@@ -13,6 +13,8 @@ const GALLERY_TITLES: Array<{ match: string; label: string }> = [
   { match: "/ui-gallery/inbox", label: "Inbox" },
   { match: "/ui-gallery/overview", label: "Overview" },
   { match: "/ui-gallery/mcp-settings", label: "Settings" },
+  { match: "/ui-gallery/general", label: "Settings" },
+  { match: "/ui-gallery/repo-pulls", label: "Pull requests" },
 ];
 
 const ORG_TITLES: Array<{ suffix: string; label: string }> = [

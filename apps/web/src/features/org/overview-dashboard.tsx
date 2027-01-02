@@ -17,7 +17,16 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   moveOverviewWidget,
   normalizeColSpan,
@@ -25,6 +34,67 @@ import {
   type OverviewWidgetPreference,
   setOverviewWidgetSpan,
 } from "./overview-layout";
+import {
+  measureOverviewWidgetCellHeight,
+  OVERVIEW_MASONRY_ROW_UNIT_PX,
+  overviewMasonryRowSpan,
+} from "./overview-masonry";
+
+function useOverviewMasonryLayout(
+  enabled: boolean,
+  depsKey: string,
+): { gridRef: RefObject<HTMLUListElement | null> } {
+  const gridRef = useRef<HTMLUListElement | null>(null);
+
+  // depsKey remounts packing when widget order or column spans change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: depsKey is the layout signal
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    let frame = 0;
+    const pack = () => {
+      frame = 0;
+      const styles = window.getComputedStyle(grid);
+      const rowGap = Number.parseFloat(styles.rowGap || styles.gap || "0") || 0;
+      const cells = grid.querySelectorAll<HTMLElement>(".overview-widget-cell");
+      for (const cell of cells) {
+        if (cell.classList.contains("is-dragging")) continue;
+        // Clear the previous span so scrollHeight reflects natural content height.
+        const previousSpan = cell.style.gridRowEnd;
+        cell.style.gridRowEnd = "span 1";
+        const height = measureOverviewWidgetCellHeight(cell);
+        const span = overviewMasonryRowSpan(height, rowGap, OVERVIEW_MASONRY_ROW_UNIT_PX);
+        const next = `span ${span}`;
+        if (previousSpan !== next || cell.dataset.masonrySpan !== String(span)) {
+          cell.dataset.masonrySpan = String(span);
+          cell.style.gridRowEnd = next;
+        } else {
+          cell.style.gridRowEnd = previousSpan;
+        }
+      }
+    };
+
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(pack);
+    };
+
+    schedule();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(grid);
+    for (const cell of grid.querySelectorAll(".overview-widget-cell")) {
+      observer.observe(cell);
+    }
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [enabled, depsKey]);
+
+  return { gridRef };
+}
 
 function spanLabel(span: OverviewColSpan): string {
   return span === 1 ? "1 col" : `${span} cols`;
@@ -82,7 +152,9 @@ function OverviewResizeHandle(props: {
         const gridRect = grid.getBoundingClientRect();
         const styles = window.getComputedStyle(grid);
         const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
-        const columnWidth = (gridRect.width - gap * 2) / 3;
+        const template = styles.gridTemplateColumns.split(" ").filter(Boolean);
+        const columnCount = Math.max(1, template.length || 3);
+        const columnWidth = (gridRect.width - gap * Math.max(0, columnCount - 1)) / columnCount;
         if (columnWidth <= 0) return;
 
         const startX = event.clientX;
@@ -247,6 +319,11 @@ export function OverviewDashboardGrid(props: {
   const [activeId, setActiveId] = useState<string | null>(null);
   const dndId = useId();
   const visible = props.layout.filter((item) => item.visible);
+  const masonryKey = visible.map((item) => `${item.id}:${item.colSpan}`).join("|");
+  const { gridRef } = useOverviewMasonryLayout(
+    true,
+    `${props.editing ? "edit" : "view"}:${masonryKey}`,
+  );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -270,7 +347,7 @@ export function OverviewDashboardGrid(props: {
 
   if (!props.editing) {
     return (
-      <ul className="overview-widget-grid" aria-label="Overview widgets">
+      <ul ref={gridRef} className="overview-widget-grid" aria-label="Overview widgets">
         {visible.map((item) => (
           <OverviewWidgetFrame
             key={item.id}
@@ -296,7 +373,7 @@ export function OverviewDashboardGrid(props: {
       onDragCancel={onDragCancel}
     >
       <SortableContext items={visible.map((item) => item.id)} strategy={rectSortingStrategy}>
-        <ul className="overview-widget-grid is-editing" aria-label="Overview widgets">
+        <ul ref={gridRef} className="overview-widget-grid is-editing" aria-label="Overview widgets">
           {visible.map((item) => (
             <SortableOverviewWidget
               key={item.id}

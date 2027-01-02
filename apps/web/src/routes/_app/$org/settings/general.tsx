@@ -30,8 +30,10 @@ function GeneralSettingsPage() {
       <Panel className="settings-panel">
         <GeneralForm
           organizationId={organization.id}
+          organizationSlug={organization.slug}
           name={organization.name}
           slug={organization.slug}
+          logo={organization.logo}
           canEdit={canEdit}
         />
       </Panel>

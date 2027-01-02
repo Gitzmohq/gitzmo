@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/$org/bugs")({
     });
   },
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   pendingComponent: () => <WorkspaceTableSkeleton title="Bugs" />,
   component: OrgBugsRoute,
 });

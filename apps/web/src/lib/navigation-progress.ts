@@ -1,6 +1,7 @@
 /** NProgress-inspired helpers for the top navigation bar. */
 
-export const NAV_PROGRESS_SHOW_DELAY_MS = 80;
+/** Hide the bar for cached / near-instant navigations. */
+export const NAV_PROGRESS_SHOW_DELAY_MS = 160;
 export const NAV_PROGRESS_TRICKLE_MS = 350;
 export const NAV_PROGRESS_FADE_MS = 220;
 export const NAV_PROGRESS_MINIMUM = 0.08;

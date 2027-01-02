@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_app/$org/health")({
     return getOrgCodeHealth({ data: { orgId } });
   },
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   pendingComponent: WorkspaceCardsSkeleton,
   component: OrgHealthRoute,
 });

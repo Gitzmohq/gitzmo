@@ -56,7 +56,7 @@ export const Route = createFileRoute("/_app/$org/pulls")({
     });
   },
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   pendingComponent: () => <WorkspaceTableSkeleton title="Pull requests" />,
   component: OrgPullsRoute,
 });

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/$org/reviews")({
     });
   },
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   pendingComponent: () => <WorkspaceTableSkeleton title="Reviews" />,
   component: OrgReviewsRoute,
 });
