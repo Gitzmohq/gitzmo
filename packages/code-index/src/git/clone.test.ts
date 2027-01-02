@@ -4,15 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
+import { parseSource } from "../parse";
 import {
   batchCheckBlobSizes,
   fetchBlobBatch,
   gitAuthEnv,
+  gitExec,
   listMissingObjectIds,
   listTreeBlobs,
   prefetchBlobs,
   withNoLazyFetch,
 } from "./clone";
+import { computeHistoryMetrics, historyLogArgs, parseRawLog } from "./history";
 
 const execFileAsync = promisify(execFile);
 
@@ -204,5 +207,89 @@ describe("partial clone blob prefetch", () => {
     const result = await fetchBlobBatch(client, [...tsBlobs.map((blob) => blob.sha), fake]);
     expect(result.size).toBe(tsBlobs.length);
     expect(result.has(fake)).toBe(false);
+  });
+
+  it("indexes a blobless clone with an older rename without failing history", async () => {
+    const root = await tempDir("gitzmo-rename-");
+    const src = join(root, "src");
+    const server = join(root, "server.git");
+    const client = join(root, "client.git");
+    const listTrace = join(root, "list.trace");
+    const prefetchTrace = join(root, "prefetch.trace");
+    const historyTrace = join(root, "history.trace");
+
+    await git(root, ["init", "-q", src]);
+    await git(src, ["config", "uploadpack.allowfilter", "1"]);
+    await git(src, ["config", "uploadpack.allowanysha1inwant", "1"]);
+
+    const original = Array.from({ length: 40 }, (_, i) => `export const line${i} = ${i};`).join(
+      "\n",
+    );
+    await writeFile(join(src, "old.ts"), `${original}\n`);
+    await writeFile(join(src, "keep.ts"), "export const keep = 1;\n");
+    await git(src, ["add", "."]);
+    await git(src, ["commit", "-qm", "init"]);
+
+    await git(src, ["mv", "old.ts", "new.ts"]);
+    await writeFile(join(src, "new.ts"), `${original}\nexport const extra = 2;\n`);
+    await git(src, ["add", "."]);
+    await git(src, ["commit", "-qm", "rename with small edit"]);
+
+    await writeFile(join(src, "keep.ts"), "export const keep = 2;\n");
+    await git(src, ["add", "keep.ts"]);
+    await git(src, ["commit", "-qm", "later"]);
+
+    await git(root, ["clone", "--bare", "--quiet", src, server]);
+    await git(server, ["config", "uploadpack.allowfilter", "1"]);
+    await git(server, ["config", "uploadpack.allowanysha1inwant", "1"]);
+    await git(root, [
+      "clone",
+      "--bare",
+      "--quiet",
+      "--filter=blob:none",
+      `file://${server}`,
+      client,
+    ]);
+
+    const { stdout: headOut } = await execFileAsync(
+      "git",
+      ["--git-dir", client, "rev-parse", "HEAD"],
+      { env: withNoLazyFetch() },
+    );
+    const head = headOut.trim();
+
+    process.env.GIT_TRACE2_EVENT = listTrace;
+    const tree = await listTreeBlobs(client, head);
+    expect(await countFetchCommands(listTrace)).toBe(0);
+
+    const currentShas = tree.filter((blob) => blob.path.endsWith(".ts")).map((blob) => blob.sha);
+    process.env.GIT_TRACE2_EVENT = prefetchTrace;
+    await prefetchBlobs(client, currentShas);
+    expect(await countFetchCommands(prefetchTrace)).toBe(1);
+
+    const contents = await fetchBlobBatch(client, currentShas);
+    let parsed = 0;
+    for (const blob of tree) {
+      const body = contents.get(blob.sha);
+      if (!body) continue;
+      if (parseSource(blob.path, body.toString("utf8"))) parsed += 1;
+    }
+    expect(parsed).toBe(2);
+
+    await expect(
+      execFileAsync("git", ["--git-dir", client, "log", "--first-parent", "-M", "--raw", head], {
+        env: withNoLazyFetch(),
+      }),
+    ).rejects.toThrow(/could not fetch|lazy fetching disabled/);
+
+    process.env.GIT_TRACE2_EVENT = historyTrace;
+    const { stdout } = await gitExec(client, historyLogArgs(head));
+    expect(await countFetchCommands(historyTrace)).toBe(0);
+    const history = computeHistoryMetrics(parseRawLog(stdout));
+    expect(history.churnByPath.has("new.ts")).toBe(true);
+    expect(history.churnByPath.has("keep.ts")).toBe(true);
+
+    const status = parsed === 2 ? "ready" : "error";
+    expect(status).toBe("ready");
   });
 });

@@ -21,6 +21,7 @@ export {
   computeHistoryMetrics,
   GIT_LOG_PRETTY_FORMAT,
   type HistoryMetrics,
+  historyLogArgs,
   parseRawLog,
 } from "./git/history";
 export { computeHealthGrade, type HealthGrade, type HealthResult } from "./graph/health";

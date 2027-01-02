@@ -33,7 +33,7 @@ import {
   prefetchBlobs,
   resolveHeadSha,
 } from "./git/clone";
-import { computeHistoryMetrics, GIT_LOG_PRETTY_FORMAT, parseRawLog } from "./git/history";
+import { computeHistoryMetrics, historyLogArgs, parseRawLog } from "./git/history";
 import { computeHealthGrade } from "./graph/health";
 import {
   assignLouvainClusters,
@@ -415,20 +415,21 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const clusterMap = assignLouvainClusters(fanGraph);
 
     let historyMetrics = computeHistoryMetrics([]);
+    let historyIncomplete = false;
     if (!usedGithubFallback) {
-      const { stdout } = await gitExec(
-        gitDir,
-        [
-          "log",
-          "--first-parent",
-          "-M",
-          "--raw",
-          `--pretty=format:${GIT_LOG_PRETTY_FORMAT}`,
-          commitSha,
-        ],
-        tokenResult.token,
-      );
-      historyMetrics = computeHistoryMetrics(parseRawLog(stdout));
+      try {
+        const { stdout } = await gitExec(gitDir, historyLogArgs(commitSha), tokenResult.token);
+        historyMetrics = computeHistoryMetrics(parseRawLog(stdout));
+      } catch (historyError) {
+        historyIncomplete = true;
+        const historyMessage =
+          historyError instanceof Error ? historyError.message : String(historyError);
+        log.warn("git history failed; continuing without history metrics", {
+          repoId,
+          orgId,
+          error: redactSensitiveString(historyMessage),
+        });
+      }
     }
 
     const unresolvedCount = dependencyEdges.filter((e) => e.resolution === "unresolved").length;
@@ -461,7 +462,9 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     });
 
     const status =
-      skippedFileCount > 0 || usedGithubFallback ? ("partial" as const) : ("ready" as const);
+      skippedFileCount > 0 || usedGithubFallback || historyIncomplete
+        ? ("partial" as const)
+        : ("ready" as const);
 
     await withOrgRls(db, orgId, async (tx) => {
       await tx
