@@ -1,6 +1,26 @@
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { RelativeTime } from "#/components/ui/relative-time";
+import {
+  applyUpdaterPoll,
+  applyVersionWatchTimeout,
+  clearReloadedFor,
+  clearStartingSha,
+  clearStartingShaIfUpdateEnded,
+  consumeReloadIfReady,
+  createUpdatePollSession,
+  delay,
+  fetchRunningGitSha,
+  isVersionWatchTimedOut,
+  nextPollDelayMs,
+  RECONNECTING_MESSAGE,
+  readStartingSha,
+  readUpdaterPollResult,
+  rememberStartingSha,
+  resolveInitialUpdateUi,
+  UPDATER_POLL_TIMEOUT_MS,
+  VERSION_WATCH_TIMEOUT_MESSAGE,
+} from "#/lib/updater-progress";
 import {
   checkUpdatesNow,
   getUpdaterProgress,
@@ -10,42 +30,125 @@ import {
 
 type UpdatesPayload = Awaited<ReturnType<typeof getUpdatesSettings>>;
 
-export function UpdatesPanel(props: { orgId: string; initial: UpdatesPayload }) {
+export function UpdatesPanel(props: {
+  orgId: string;
+  initial: UpdatesPayload;
+  /** Gallery/preview only: force the reconnecting status line. */
+  previewReconnecting?: boolean;
+}) {
   const [data, setData] = useState(props.initial);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState(Boolean(props.previewReconnecting));
+  const [reloadPrompt, setReloadPrompt] = useState(false);
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState<"compose" | "git" | null>(null);
+  const [bootDone, setBootDone] = useState(false);
+  const [pollEpoch, setPollEpoch] = useState(0);
+  const startingShaRef = useRef(props.initial.version.gitShaShort);
+  const sessionRef = useRef(createUpdatePollSession(props.initial.updater));
 
   const updating = data.updater.state === "running";
+  const showProgress = updating || data.updater.log.length > 0 || reconnecting || reloadPrompt;
 
   useEffect(() => {
-    if (!updating) return;
+    if (props.previewReconnecting) {
+      setReconnecting(true);
+      setBootDone(true);
+      return;
+    }
+
     let cancelled = false;
-    const timer = window.setInterval(() => {
-      void (async () => {
-        try {
-          const updater = await getUpdaterProgress({ data: { orgId: props.orgId } });
-          if (cancelled) return;
-          setData((prev) => ({ ...prev, updater }));
-          if (updater.state === "succeeded") {
-            setMessage(
-              "Update finished. The app is restarting. Refresh in a moment if the page goes offline.",
-            );
-          }
-          if (updater.state === "failed") {
-            setError(updater.message || "Update failed");
-          }
-        } catch {
-          // During restart the web process may briefly disconnect.
-        }
-      })();
-    }, 2000);
+    void (async () => {
+      const liveSha = await fetchRunningGitSha();
+      if (cancelled) return;
+      const initialUi = resolveInitialUpdateUi({
+        pageSha: props.initial.version.gitShaShort,
+        updater: props.initial.updater,
+        liveSha,
+      });
+      if (initialUi.message) setMessage(initialUi.message);
+      const recordedStart = readStartingSha();
+      if (recordedStart) startingShaRef.current = recordedStart;
+      if (initialUi.shouldPoll) {
+        sessionRef.current = createUpdatePollSession(props.initial.updater, Date.now(), {
+          forceActivity: Boolean(recordedStart),
+        });
+        setPollEpoch(1);
+      }
+      setBootDone(true);
+    })();
+
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
     };
-  }, [props.orgId, updating]);
+  }, [props.initial.updater, props.initial.version.gitShaShort, props.previewReconnecting]);
+
+  useEffect(() => {
+    if (props.previewReconnecting) return;
+    if (!bootDone || !pollEpoch) return;
+
+    let cancelled = false;
+
+    const maybeReloadForNewVersion = async () => {
+      const liveSha = await fetchRunningGitSha();
+      if (cancelled) return false;
+      const ready = consumeReloadIfReady({
+        liveSha,
+        startingSha: startingShaRef.current,
+      });
+      if (!ready) return false;
+      clearStartingSha();
+      window.location.reload();
+      return true;
+    };
+
+    const loop = async () => {
+      while (!cancelled) {
+        const result = await readUpdaterPollResult(
+          () => getUpdaterProgress({ data: { orgId: props.orgId } }),
+          UPDATER_POLL_TIMEOUT_MS,
+        );
+        if (cancelled) return;
+
+        const next = applyUpdaterPoll(sessionRef.current, result);
+        sessionRef.current = next;
+        setReconnecting(next.reconnecting);
+        setData((prev) => ({ ...prev, updater: next.lastGood }));
+
+        if (next.failedMessage) {
+          clearStartingShaIfUpdateEnded(next);
+          setError(next.failedMessage);
+          return;
+        }
+        if (next.statusMessage) {
+          setMessage(next.statusMessage);
+        }
+
+        if (next.watchingVersion) {
+          const reloaded = await maybeReloadForNewVersion();
+          if (cancelled || reloaded) return;
+          if (isVersionWatchTimedOut(next)) {
+            const timedOut = applyVersionWatchTimeout(next);
+            sessionRef.current = timedOut;
+            clearStartingShaIfUpdateEnded(timedOut);
+            setReconnecting(false);
+            setReloadPrompt(true);
+            setMessage(VERSION_WATCH_TIMEOUT_MESSAGE);
+            return;
+          }
+        }
+
+        if (next.stopped) return;
+        await delay(nextPollDelayMs(next));
+      }
+    };
+
+    void loop();
+    return () => {
+      cancelled = true;
+    };
+  }, [bootDone, pollEpoch, props.orgId, props.previewReconnecting]);
 
   async function copyText(kind: "compose" | "git", text: string) {
     try {
@@ -233,8 +336,22 @@ export function UpdatesPanel(props: { orgId: string; initial: UpdatesPayload }) 
                       const started = await triggerInstanceUpdate({
                         data: { orgId: props.orgId },
                       });
-                      setData((prev) => ({ ...prev, updater: started.updater }));
+                      const startingSha = data.version.gitShaShort;
+                      startingShaRef.current = startingSha;
+                      rememberStartingSha(startingSha);
+                      clearReloadedFor();
+                      // Count unavailable start responses as in-progress update activity.
+                      sessionRef.current = createUpdatePollSession(started.updater, Date.now(), {
+                        forceActivity: true,
+                      });
+                      setReloadPrompt(false);
+                      setReconnecting(sessionRef.current.reconnecting);
+                      setData((prev) => ({
+                        ...prev,
+                        updater: sessionRef.current.lastGood,
+                      }));
                       setMessage(started.message);
+                      setPollEpoch((epoch) => epoch + 1);
                     } catch (err) {
                       setError(err instanceof Error ? err.message : "Could not start update");
                     }
@@ -247,7 +364,7 @@ export function UpdatesPanel(props: { orgId: string; initial: UpdatesPayload }) 
               <p className="muted">Ask an organization owner to apply the update.</p>
             )}
 
-            {(updating || data.updater.log.length > 0) && (
+            {showProgress ? (
               <div className="updates-progress" aria-live="polite">
                 <div className="updates-progress-head">
                   <strong>{data.updater.phase || data.updater.state}</strong>
@@ -255,9 +372,27 @@ export function UpdatesPanel(props: { orgId: string; initial: UpdatesPayload }) 
                     <span className="muted">{data.updater.message}</span>
                   ) : null}
                 </div>
-                <pre className="updates-log">{data.updater.log.slice(-40).join("\n")}</pre>
+                {reconnecting ? (
+                  <p role="status" className="updates-reconnecting">
+                    {RECONNECTING_MESSAGE}
+                  </p>
+                ) : null}
+                {data.updater.log.length > 0 ? (
+                  <pre className="updates-log">{data.updater.log.slice(-40).join("\n")}</pre>
+                ) : null}
+                {reloadPrompt ? (
+                  <Button
+                    className="sdk-button"
+                    type="button"
+                    onClick={() => {
+                      window.location.reload();
+                    }}
+                  >
+                    Reload
+                  </Button>
+                ) : null}
               </div>
-            )}
+            ) : null}
           </>
         ) : (
           <>

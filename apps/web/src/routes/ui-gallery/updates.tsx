@@ -89,11 +89,33 @@ const previewSettings = {
 export const Route = createFileRoute("/ui-gallery/updates")({
   validateSearch: (search: Record<string, unknown>) => ({
     collapsed: search.collapsed === true || search.collapsed === "1" || search.collapsed === "true",
+    reconnecting:
+      search.reconnecting === true ||
+      search.reconnecting === 1 ||
+      search.reconnecting === "1" ||
+      search.reconnecting === "true",
   }),
   component: UiGalleryUpdatesPage,
 });
 
 function UiGalleryUpdatesPage() {
+  const { reconnecting } = Route.useSearch();
+  const initial = reconnecting
+    ? {
+        ...previewSettings,
+        updaterConfigured: true,
+        updater: {
+          configured: true,
+          state: "running" as const,
+          phase: "compose",
+          message: "Rebuilding services",
+          startedAt: new Date(Date.now() - 60_000).toISOString(),
+          finishedAt: null,
+          log: ["Fetching origin/main", "Building web image", "Restarting containers"],
+        },
+      }
+    : previewSettings;
+
   return (
     <UiGallerySettingsShell>
       <div className="page page-stack" data-preview="updates-settings-page">
@@ -120,7 +142,7 @@ function UiGalleryUpdatesPage() {
           </div>
         </div>
         <Panel className="settings-panel">
-          <UpdatesPanel orgId="org_preview" initial={previewSettings} />
+          <UpdatesPanel orgId="org_preview" initial={initial} previewReconnecting={reconnecting} />
         </Panel>
       </div>
     </UiGallerySettingsShell>
