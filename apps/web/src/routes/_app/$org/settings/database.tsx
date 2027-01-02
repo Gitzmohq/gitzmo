@@ -1,40 +1,33 @@
-import { canManageDatabaseSettings, resolveIsInstanceAdmin } from "@gitzmo/auth";
+import { canManageDatabaseSettings } from "@gitzmo/auth";
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { DatabasePanel } from "#/features/settings/database-panel";
 import { getDatabaseSettings } from "#/lib/database-settings.functions";
-
-function isInstanceAdminUser(user: { email?: string | null; isInstanceAdmin?: boolean | null }) {
-  return resolveIsInstanceAdmin({
-    email: user.email,
-    isInstanceAdmin: user.isInstanceAdmin,
-  });
-}
+import { getInstanceAdminStatus } from "#/lib/instance-admin.functions";
 
 export const Route = createFileRoute("/_app/$org/settings/database")({
   loader: async ({ context }) => {
     const membership = context.organization.members?.find(
       (member: { userId: string }) => member.userId === context.session.user.id,
     );
-    if (
-      !membership ||
-      !canManageDatabaseSettings({ isInstanceAdmin: isInstanceAdminUser(context.session.user) })
-    ) {
-      return { settings: null as Awaited<ReturnType<typeof getDatabaseSettings>> | null };
+    const admin = await getInstanceAdminStatus();
+    if (!membership || !canManageDatabaseSettings({ isInstanceAdmin: admin.isInstanceAdmin })) {
+      return {
+        settings: null as Awaited<ReturnType<typeof getDatabaseSettings>> | null,
+        isInstanceAdmin: false,
+      };
     }
     const settings = await getDatabaseSettings({ data: { orgId: context.organization.id } });
-    return { settings };
+    return { settings, isInstanceAdmin: true };
   },
   component: DatabaseSettingsPage,
 });
 
 function DatabaseSettingsPage() {
-  const { organization, session } = Route.useRouteContext();
-  const { settings } = Route.useLoaderData();
-  const canManage = canManageDatabaseSettings({
-    isInstanceAdmin: isInstanceAdminUser(session.user),
-  });
+  const { organization } = Route.useRouteContext();
+  const { settings, isInstanceAdmin } = Route.useLoaderData();
+  const canManage = canManageDatabaseSettings({ isInstanceAdmin });
 
   return (
     <div className="page">

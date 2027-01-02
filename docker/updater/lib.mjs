@@ -319,7 +319,9 @@ export function upsertEnvValues(contents, replacements) {
 }
 
 /**
- * Atomically write .env: temp file in the same dir with mode 0600, fsync, rename.
+ * Atomically write .env: temp file in the same dir, preserve ownership/mode of an
+ * existing file (so a root updater does not leave .env unreadable to the host user),
+ * fsync, then rename. New files default to mode 0600.
  *
  * @param {string} envPath
  * @param {string} contents
@@ -331,6 +333,10 @@ export function upsertEnvValues(contents, replacements) {
  *   renameSync: typeof import("node:fs").renameSync;
  *   unlinkSync: typeof import("node:fs").unlinkSync;
  *   chmodSync: typeof import("node:fs").chmodSync;
+ *   fchownSync?: typeof import("node:fs").fchownSync;
+ *   chownSync?: typeof import("node:fs").chownSync;
+ *   statSync?: typeof import("node:fs").statSync;
+ *   existsSync?: typeof import("node:fs").existsSync;
  *   join: typeof import("node:path").join;
  *   dirname: typeof import("node:path").dirname;
  * }} fsApi
@@ -342,16 +348,47 @@ export function writeEnvFileAtomic(envPath, contents, fsApi) {
     dir,
     `.env.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`,
   );
+
+  /** @type {{ mode: number; uid?: number; gid?: number }} */
+  let ownership = { mode: 0o600 };
+  try {
+    if (fsApi.statSync && (!fsApi.existsSync || fsApi.existsSync(envPath))) {
+      const st = fsApi.statSync(envPath);
+      ownership = {
+        mode: st.mode & 0o777,
+        uid: st.uid,
+        gid: st.gid,
+      };
+    }
+  } catch {
+    ownership = { mode: 0o600 };
+  }
+
   let fd;
   try {
-    fd = fsApi.openSync(tmpPath, "wx", 0o600);
+    fd = fsApi.openSync(tmpPath, "wx", ownership.mode);
     fsApi.writeSync(fd, body, undefined, "utf8");
     fsApi.fsyncSync(fd);
+    if (
+      ownership.uid !== undefined &&
+      ownership.gid !== undefined &&
+      typeof fsApi.fchownSync === "function"
+    ) {
+      fsApi.fchownSync(fd, ownership.uid, ownership.gid);
+    }
     fsApi.closeSync(fd);
     fd = undefined;
+    if (
+      ownership.uid !== undefined &&
+      ownership.gid !== undefined &&
+      typeof fsApi.fchownSync !== "function" &&
+      typeof fsApi.chownSync === "function"
+    ) {
+      fsApi.chownSync(tmpPath, ownership.uid, ownership.gid);
+    }
     fsApi.renameSync(tmpPath, envPath);
     try {
-      fsApi.chmodSync(envPath, 0o600);
+      fsApi.chmodSync(envPath, ownership.mode);
     } catch {
       // Best-effort on platforms that ignore mode.
     }

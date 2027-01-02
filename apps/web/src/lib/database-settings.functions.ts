@@ -239,6 +239,10 @@ export const applyDatabaseSettingsUrl = createServerFn({ method: "POST" })
       throw new Error("Forbidden");
     }
 
+    if (!allowConnectionTest(session.user.id)) {
+      throw new Error("Too many connection tests. Try again shortly.");
+    }
+
     const format = validateDatabaseUrlFormat(data.databaseUrl);
     if (!format.ok) throw new Error(format.error);
 

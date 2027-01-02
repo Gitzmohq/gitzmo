@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import * as p from "@clack/prompts";
 import { maskDatabaseUrl } from "@gitzmo/config/database-url";
 import pc from "picocolors";
+import { dropExternalGitzmoSchema } from "./drop-external";
 import {
   clearSecretKeys,
   envPathForRoot,
@@ -13,6 +14,8 @@ import {
 } from "./env-file";
 import { GITZMO_PUBLIC_TABLES } from "./gitzmo-tables";
 import { type DbMode, runSetup } from "./setup";
+
+export { dropExternalGitzmoSchema } from "./drop-external";
 
 export type ResetArgs = {
   yes: boolean;
@@ -122,23 +125,35 @@ function docker(args: string[], rootDir: string, options?: { allowFail?: boolean
   return result;
 }
 
+/**
+ * Normalize a Compose project name the way Compose does: lowercase, keep [a-z0-9_-] only.
+ * @see https://github.com/docker/compose/blob/main/pkg/api/project.go NormalizeProjectName
+ */
+export function normalizeComposeProjectName(name: string): string {
+  return name
+    .toLowerCase()
+    .split("")
+    .filter((ch) => /[a-z0-9_-]/.test(ch))
+    .join("");
+}
+
 /** Default Compose project name when COMPOSE_PROJECT_NAME is unset (directory basename). */
 export function detectComposeProjectName(rootDir: string): string {
-  return path.basename(path.resolve(rootDir));
+  return normalizeComposeProjectName(path.basename(path.resolve(rootDir)));
 }
 
 /**
  * Resolve the Compose project that belongs to this checkout.
  * Prefers COMPOSE_PROJECT_NAME (process env, then .env), then containers labeled with this
- * working directory, then the directory basename.
+ * working directory, then the directory basename. Always Compose-normalized.
  */
 export function resolveActualComposeProjectName(rootDir: string, envContents?: string): string {
   const fromProcess = process.env.COMPOSE_PROJECT_NAME?.trim();
-  if (fromProcess) return fromProcess;
+  if (fromProcess) return normalizeComposeProjectName(fromProcess);
 
   const contents = envContents ?? readEnvFile(envPathForRoot(rootDir));
   const fromFile = readEnvValue(contents, "COMPOSE_PROJECT_NAME")?.trim();
-  if (fromFile) return fromFile;
+  if (fromFile) return normalizeComposeProjectName(fromFile);
 
   const resolvedRoot = path.resolve(rootDir);
   const labeled = spawnSync(
@@ -157,7 +172,7 @@ export function resolveActualComposeProjectName(rootDir: string, envContents?: s
     const names = new Set(
       String(labeled.stdout || "")
         .split("\n")
-        .map((line) => line.trim())
+        .map((line) => normalizeComposeProjectName(line.trim()))
         .filter(Boolean),
     );
     if (names.size === 1) {
@@ -173,7 +188,7 @@ export function resolveActualComposeProjectName(rootDir: string, envContents?: s
  * Ensure the typed / flagged project name matches the actual project for this checkout.
  */
 export function assertProjectNameMatches(actual: string, provided: string | undefined): string {
-  const name = provided?.trim();
+  const name = provided?.trim() ? normalizeComposeProjectName(provided.trim()) : "";
   if (!name) {
     throw new Error(
       `--project-name is required and must match the Compose project for this checkout (${actual})`,
@@ -222,31 +237,13 @@ export function backupBundledDatabase(options: {
   if (dump.status !== 0) {
     throw new Error(`pg_dump failed: ${dump.stderr || dump.stdout || "unknown error"}`);
   }
-  writeFileSync(outFile, dump.stdout ?? "", "utf8");
-  return outFile;
-}
-
-function quoteIdent(identifier: string): string {
-  return `"${identifier.replace(/"/g, '""')}"`;
-}
-
-/**
- * Drop Gitzmo tables (and drizzle migrations) only. Does not DROP SCHEMA public.
- * Documented behavior: only known Gitzmo objects are removed.
- */
-export async function dropExternalGitzmoSchema(databaseUrl: string) {
-  const { default: postgres } = await import("postgres");
-  const client = postgres(databaseUrl, { max: 1, connect_timeout: 10 });
+  writeFileSync(outFile, dump.stdout ?? "", { encoding: "utf8", mode: 0o600 });
   try {
-    const dropped: string[] = [];
-    for (const table of GITZMO_PUBLIC_TABLES) {
-      await client.unsafe(`DROP TABLE IF EXISTS ${quoteIdent(table)} CASCADE`);
-      dropped.push(table);
-    }
-    return dropped;
-  } finally {
-    await client.end({ timeout: 2 }).catch(() => undefined);
+    chmodSync(outFile, 0o600);
+  } catch {
+    // Best-effort.
   }
+  return outFile;
 }
 
 export function databaseNameFromUrl(databaseUrl: string): string | null {
@@ -393,9 +390,11 @@ export async function runReset(argv: string[], rootDir: string) {
           process.exit(0);
         }
       }
-      p.log.step("Dropping Gitzmo tables on external database...");
+      p.log.step("Dropping Gitzmo tables and drizzle migration history on external database...");
       const dropped = await dropExternalGitzmoSchema(databaseUrl);
-      p.log.success(`Dropped ${dropped.length} Gitzmo tables (drizzle migrations included).`);
+      p.log.success(
+        `Dropped ${dropped.length} objects (Gitzmo public tables + drizzle.__drizzle_migrations).`,
+      );
     }
   }
 
@@ -406,8 +405,8 @@ export async function runReset(argv: string[], rootDir: string) {
     { allowFail: true },
   );
 
-  // Named volume may survive if project prefix differs.
-  docker(["volume", "rm", "-f", "gitzmo_pg", `${projectName}_gitzmo_pg`], rootDir, {
+  // Only remove the project-prefixed volume for this checkout (never a bare gitzmo_pg).
+  docker(["volume", "rm", "-f", `${projectName}_gitzmo_pg`], rootDir, {
     allowFail: true,
   });
 

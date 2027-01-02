@@ -2,6 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { useState, useTransition } from "react";
 import { authClient } from "#/lib/auth-browser";
+import type { PendingInvitationSummary } from "#/lib/onboarding.functions";
+import { InviteActions } from "./invite-actions";
 
 function slugify(value: string) {
   return value
@@ -12,12 +14,48 @@ function slugify(value: string) {
     .slice(0, 48);
 }
 
-export function OnboardingForm(props: { defaultName: string }) {
+export function OnboardingForm(props: {
+  defaultName: string;
+  canCreateOrganization: boolean;
+  selfHost: boolean;
+  invitations: PendingInvitationSummary[];
+}) {
   const navigate = useNavigate();
   const [name, setName] = useState(props.defaultName);
   const [slug, setSlug] = useState(() => slugify(props.defaultName));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  if (!props.canCreateOrganization) {
+    return (
+      <div className="stack-form">
+        {props.invitations.length > 0 ? (
+          <>
+            <p className="muted">
+              You have pending organization invitations. Accept one to continue.
+            </p>
+            <ul className="stack-form">
+              {props.invitations.map((invite) => (
+                <li key={invite.id}>
+                  <p>
+                    <strong>{invite.organizationName || "Organization"}</strong>
+                    {invite.role ? ` (${invite.role})` : null}
+                  </p>
+                  <InviteActions invitationId={invite.id} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="muted">
+            {props.selfHost
+              ? "This self-hosted instance does not allow creating a new organization here. Ask an instance admin for an invitation link, then open that link while signed in."
+              : "Ask an organization owner for an invitation link, then open that link while signed in."}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <form
@@ -70,7 +108,7 @@ export function OnboardingForm(props: { defaultName: string }) {
         </p>
       ) : null}
       <Button className="sdk-button auth-cta" type="submit" disabled={pending}>
-        {pending ? "Creating…" : "Create organization"}
+        {pending ? "Creating..." : "Create organization"}
       </Button>
     </form>
   );

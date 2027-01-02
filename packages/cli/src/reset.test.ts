@@ -3,6 +3,7 @@ import {
   assertProjectNameMatches,
   databaseNameFromUrl,
   detectComposeProjectName,
+  normalizeComposeProjectName,
   parseResetArgs,
   resolveActualComposeProjectName,
 } from "./reset";
@@ -28,6 +29,11 @@ describe("parseResetArgs", () => {
 });
 
 describe("project name matching", () => {
+  it("normalizes like Compose (lowercase, strip invalid)", () => {
+    expect(normalizeComposeProjectName("My.App Name")).toBe("myappname");
+    expect(detectComposeProjectName("/tmp/My.Checkout")).toBe("mycheckout");
+  });
+
   it("detects basename as default project", () => {
     expect(detectComposeProjectName("/tmp/my-checkout")).toBe("my-checkout");
   });
@@ -38,9 +44,9 @@ describe("project name matching", () => {
     try {
       const name = resolveActualComposeProjectName(
         "/tmp/ignored-name",
-        "COMPOSE_PROJECT_NAME=prod\n",
+        "COMPOSE_PROJECT_NAME=Prod_1\n",
       );
-      expect(name).toBe("prod");
+      expect(name).toBe("prod_1");
     } finally {
       if (previous === undefined) delete process.env.COMPOSE_PROJECT_NAME;
       else process.env.COMPOSE_PROJECT_NAME = previous;
@@ -49,7 +55,7 @@ describe("project name matching", () => {
 
   it("refuses a mismatched --project-name", () => {
     expect(() => assertProjectNameMatches("gitzmo", "other")).toThrow(/does not match/);
-    expect(assertProjectNameMatches("gitzmo", "gitzmo")).toBe("gitzmo");
+    expect(assertProjectNameMatches("gitzmo", "Gitzmo")).toBe("gitzmo");
   });
 });
 

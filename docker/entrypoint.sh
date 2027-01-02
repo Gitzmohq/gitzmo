@@ -17,10 +17,16 @@ resolve_database_url() {
   USER_NAME="${POSTGRES_USER:-gitzmo}"
   DB_NAME="${POSTGRES_DB:-gitzmo}"
   HOST_NAME="${POSTGRES_HOST:-postgres}"
+  ENCODED_USER=$(
+    POSTGRES_USER="$USER_NAME" node -e 'process.stdout.write(encodeURIComponent(process.env.POSTGRES_USER || ""))'
+  )
+  ENCODED_DB=$(
+    POSTGRES_DB="$DB_NAME" node -e 'process.stdout.write(encodeURIComponent(process.env.POSTGRES_DB || ""))'
+  )
   ENCODED_PASSWORD=$(
     POSTGRES_PASSWORD="$POSTGRES_PASSWORD" node -e 'process.stdout.write(encodeURIComponent(process.env.POSTGRES_PASSWORD || ""))'
   )
-  DATABASE_URL="postgres://${USER_NAME}:${ENCODED_PASSWORD}@${HOST_NAME}:5432/${DB_NAME}"
+  DATABASE_URL="postgres://${ENCODED_USER}:${ENCODED_PASSWORD}@${HOST_NAME}:5432/${ENCODED_DB}"
   export DATABASE_URL
 }
 

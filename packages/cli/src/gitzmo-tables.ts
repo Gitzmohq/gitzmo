@@ -1,6 +1,7 @@
 /**
- * Known Gitzmo public-schema tables (plus drizzle migrations).
+ * Known Gitzmo public-schema tables.
  * Used for selective external drops instead of DROP SCHEMA public CASCADE.
+ * Drizzle migration history lives in schema `drizzle`, not public (see drop-external).
  */
 export const GITZMO_PUBLIC_TABLES = [
   "pr_thread_mention",
@@ -49,5 +50,4 @@ export const GITZMO_PUBLIC_TABLES = [
   "jwks",
   "organization",
   "user",
-  "__drizzle_migrations",
 ] as const;

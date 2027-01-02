@@ -2,6 +2,7 @@ import { Panel } from "@gitzmo/ui";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { OnboardingForm } from "#/features/auth/onboarding-form";
 import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
+import { getOnboardingContext } from "#/lib/onboarding.functions";
 import {
   clearRouteDataCache,
   ROUTE_DATA_CACHE_TTL_MS,
@@ -29,21 +30,38 @@ export const Route = createFileRoute("/onboarding")({
     }
     return { user: bootstrap.session.user };
   },
+  loader: async () => getOnboardingContext(),
   component: OnboardingPage,
 });
 
 function OnboardingPage() {
   const { user } = Route.useRouteContext();
+  const context = Route.useLoaderData();
+
+  const title = context.canCreateOrganization
+    ? "Create your organization"
+    : context.invitations.length > 0
+      ? "Accept an invitation"
+      : "Waiting for an invitation";
+
+  const description = context.canCreateOrganization
+    ? "Organizations own repos, reviews, and AI keys. You will be the owner."
+    : context.invitations.length > 0
+      ? "Join an existing organization with a pending invitation for your email."
+      : "You are signed in, but this instance has no organization for you yet.";
 
   return (
     <main className="auth-shell">
       <Panel className="auth-panel" aria-labelledby="onboarding-heading">
         <p className="brand-mark">Gitzmo</p>
-        <h1 id="onboarding-heading">Create your organization</h1>
-        <p className="muted">
-          Organizations own repos, reviews, and AI keys. You will be the owner.
-        </p>
-        <OnboardingForm defaultName={`${user.name}'s workspace`} />
+        <h1 id="onboarding-heading">{title}</h1>
+        <p className="muted">{description}</p>
+        <OnboardingForm
+          defaultName={`${user.name}'s workspace`}
+          canCreateOrganization={context.canCreateOrganization}
+          selfHost={context.selfHost}
+          invitations={context.invitations}
+        />
       </Panel>
     </main>
   );

@@ -19,15 +19,43 @@ fi
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT_DIR"
+ENV_FILE="$ROOT_DIR/.env"
+
+# Upgrade path for old installs: DATABASE_URL=postgres://gitzmo:gitzmo@postgres/... and no POSTGRES_PASSWORD.
+migrate_env_shell() {
+  if [ ! -f "$ENV_FILE" ]; then
+    return 0
+  fi
+  if grep -q '^POSTGRES_PASSWORD=.\+' "$ENV_FILE" 2>/dev/null; then
+    return 0
+  fi
+  url=$(grep -E '^DATABASE_URL=' "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+  case "$url" in
+    postgres://*@postgres:*|postgresql://*@postgres:*)
+      rest="${url#*://}"
+      userinfo="${rest%%@*}"
+      case "$userinfo" in
+        *:*)
+          pass="${userinfo#*:}"
+          printf '\nPOSTGRES_PASSWORD=%s\n' "$pass" >>"$ENV_FILE"
+          echo "Migrated POSTGRES_PASSWORD from bundled DATABASE_URL."
+          ;;
+      esac
+      ;;
+  esac
+}
 
 if command -v pnpm >/dev/null 2>&1; then
+  if [ -f "$ENV_FILE" ]; then
+    echo "Running: pnpm gitzmo migrate-env"
+    pnpm gitzmo migrate-env || true
+  fi
   echo "Running: pnpm gitzmo setup --db=bundled -y"
   pnpm gitzmo setup --db=bundled -y
   exit $?
 fi
 
 echo "pnpm not found; writing a minimal .env and starting Compose."
-ENV_FILE="$ROOT_DIR/.env"
 
 if [ ! -f "$ENV_FILE" ]; then
   AUTH_SECRET=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\n+/=' | head -c 43)
@@ -40,6 +68,7 @@ POSTGRES_PASSWORD=${PG_PASSWORD}
 POSTGRES_DB=gitzmo
 DATABASE_URL=
 COMPOSE_PROFILES=with-postgres
+GITZMO_SELF_HOST=1
 BETTER_AUTH_SECRET=${AUTH_SECRET}
 BETTER_AUTH_URL=http://localhost:3000
 APP_URL=http://localhost:3000
@@ -51,10 +80,7 @@ EOF
   echo "Wrote $ENV_FILE (secrets not printed)."
 else
   echo "Using existing $ENV_FILE"
-  # Upgrade path: old installs had DATABASE_URL=postgres://gitzmo:gitzmo@postgres/... and no POSTGRES_PASSWORD.
-  if command -v pnpm >/dev/null 2>&1; then
-    pnpm gitzmo migrate-env || true
-  fi
+  migrate_env_shell
 fi
 
 echo "Starting: docker compose --profile with-postgres up --build -d"

@@ -2,7 +2,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import * as p from "@clack/prompts";
-import { buildBundledDatabaseUrl, generatePostgresPassword } from "@gitzmo/config/database-url";
+import {
+  buildBundledDatabaseUrl,
+  generatePostgresPassword,
+  isBundledPostgresHost,
+} from "@gitzmo/config/database-url";
 import pc from "picocolors";
 import {
   envPathForRoot,
@@ -12,6 +16,18 @@ import {
   writeEnvFileAtomic,
 } from "./env-file";
 import { resolveActualComposeProjectName } from "./reset";
+
+/** True when .env points at a non-bundled (external) database. */
+export function isExternalDatabaseEnv(contents: string): boolean {
+  const databaseUrl = readEnvValue(contents, "DATABASE_URL")?.trim();
+  if (!databaseUrl) return false;
+  try {
+    const host = new URL(databaseUrl).hostname;
+    return Boolean(host) && !isBundledPostgresHost(host);
+  } catch {
+    return false;
+  }
+}
 
 export type RotatePasswordArgs = {
   yes: boolean;
@@ -85,6 +101,11 @@ export async function runRotatePassword(argv: string[], rootDir: string) {
 
   const envPath = envPathForRoot(rootDir);
   const existing = readEnvFile(envPath);
+  if (isExternalDatabaseEnv(existing)) {
+    throw new Error(
+      "DATABASE_URL points at an external host, not the bundled postgres service. Refusing to rotate the bundled password or clear DATABASE_URL. Use your external provider to rotate credentials, then update DATABASE_URL.",
+    );
+  }
   const user = readEnvValue(existing, "POSTGRES_USER")?.trim() || "gitzmo";
   const database = readEnvValue(existing, "POSTGRES_DB")?.trim() || "gitzmo";
   const oldPassword = readEnvValue(existing, "POSTGRES_PASSWORD")?.trim();

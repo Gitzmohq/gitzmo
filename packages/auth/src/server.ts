@@ -16,7 +16,7 @@ import {
   isIdentityAllowed,
   parseBetaAllowlist,
 } from "./beta-access";
-import { resolveIsInstanceAdmin } from "./instance-admin";
+import { parseInstanceAdminEmails, resolveIsInstanceAdmin } from "./instance-admin";
 import { assertNotLastOwner, countOwners, memberHasOwnerRole } from "./owners";
 import {
   canSignUpEmail,
@@ -212,10 +212,22 @@ export function createAuth(options: CreateAuthOptions) {
       session: {
         create: {
           before: async (session) => {
-            if (!allowlistEnabled) return { data: session };
             const row = await loadUserForAllowlist(options.db, session.userId);
-            if (!row || !isIdentityAllowed(identityFromUser(row), allowlist)) {
-              throwPrivateBeta();
+            if (allowlistEnabled) {
+              if (!row || !isIdentityAllowed(identityFromUser(row), allowlist)) {
+                throwPrivateBeta();
+              }
+            }
+            // Persist instance-admin when the email is listed in INSTANCE_ADMIN_EMAILS.
+            const email = row?.email || "";
+            const listed = parseInstanceAdminEmails(process.env.INSTANCE_ADMIN_EMAILS).has(
+              normalizeEmail(email),
+            );
+            if (listed && row && !row.isInstanceAdmin) {
+              await options.db
+                .update(userTable)
+                .set({ isInstanceAdmin: true, updatedAt: new Date() })
+                .where(eq(userTable.id, session.userId));
             }
             return { data: session };
           },

@@ -1,40 +1,33 @@
-import { canViewInstanceUpdates, resolveIsInstanceAdmin } from "@gitzmo/auth";
+import { canViewInstanceUpdates } from "@gitzmo/auth";
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { UpdatesPanel } from "#/features/settings/updates-panel";
+import { getInstanceAdminStatus } from "#/lib/instance-admin.functions";
 import { getUpdatesSettings } from "#/lib/updates.functions";
-
-function isInstanceAdminUser(user: { email?: string | null; isInstanceAdmin?: boolean | null }) {
-  return resolveIsInstanceAdmin({
-    email: user.email,
-    isInstanceAdmin: user.isInstanceAdmin,
-  });
-}
 
 export const Route = createFileRoute("/_app/$org/settings/updates")({
   loader: async ({ context }) => {
     const membership = context.organization.members?.find(
       (member: { userId: string }) => member.userId === context.session.user.id,
     );
-    if (
-      !membership ||
-      !canViewInstanceUpdates({ isInstanceAdmin: isInstanceAdminUser(context.session.user) })
-    ) {
-      return { settings: null as Awaited<ReturnType<typeof getUpdatesSettings>> | null };
+    const admin = await getInstanceAdminStatus();
+    if (!membership || !canViewInstanceUpdates({ isInstanceAdmin: admin.isInstanceAdmin })) {
+      return {
+        settings: null as Awaited<ReturnType<typeof getUpdatesSettings>> | null,
+        isInstanceAdmin: false,
+      };
     }
     const settings = await getUpdatesSettings({ data: { orgId: context.organization.id } });
-    return { settings };
+    return { settings, isInstanceAdmin: true };
   },
   component: UpdatesSettingsPage,
 });
 
 function UpdatesSettingsPage() {
-  const { organization, session } = Route.useRouteContext();
-  const { settings } = Route.useLoaderData();
-  const canView = canViewInstanceUpdates({
-    isInstanceAdmin: isInstanceAdminUser(session.user),
-  });
+  const { organization } = Route.useRouteContext();
+  const { settings, isInstanceAdmin } = Route.useLoaderData();
+  const canView = canViewInstanceUpdates({ isInstanceAdmin });
 
   return (
     <div className="page">

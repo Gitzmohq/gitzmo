@@ -1,5 +1,9 @@
 export { testDatabaseConnection } from "./connection";
 export {
+  buildExternalDropStatements,
+  dropExternalGitzmoSchema,
+} from "./drop-external";
+export {
   CLEARABLE_SECRET_KEYS,
   clearSecretKeys,
   envPathForRoot,
@@ -16,12 +20,13 @@ export {
   backupBundledDatabase,
   databaseNameFromUrl,
   detectComposeProjectName,
-  dropExternalGitzmoSchema,
+  normalizeComposeProjectName,
   parseResetArgs,
   resolveActualComposeProjectName,
   runReset,
 } from "./reset";
 export {
+  isExternalDatabaseEnv,
   parseRotatePasswordArgs,
   runRotatePassword,
 } from "./rotate-password";

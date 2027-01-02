@@ -9,12 +9,15 @@ import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
 import {
   chmodSync,
+  chownSync,
   closeSync,
   existsSync,
+  fchownSync,
   fsyncSync,
   openSync,
   readFileSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeSync,
 } from "node:fs";
@@ -55,6 +58,10 @@ const envFsApi = {
   renameSync,
   unlinkSync,
   chmodSync,
+  fchownSync,
+  chownSync,
+  statSync,
+  existsSync,
   join,
   dirname,
 };
