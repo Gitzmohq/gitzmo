@@ -41,11 +41,7 @@ function UiGalleryDatabasePage() {
         <AppPageHeader
           title="Database"
           description="Instance Postgres connection URI for this self-hosted install."
-          breadcrumbs={[
-            { label: "My Organization" },
-            { label: "Settings" },
-            { label: "Database" },
-          ]}
+          breadcrumbs={[{ label: "My Organization" }, { label: "Settings" }, { label: "Database" }]}
         />
         <Panel className="settings-panel">
           <DatabasePanel orgId="org_preview" initial={previewSettings} />
