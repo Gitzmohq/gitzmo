@@ -8,6 +8,8 @@ const GALLERY_TITLES: Array<{ match: string; label: string }> = [
   { match: "/ui-gallery/workspace-reviews", label: "Reviews" },
   { match: "/ui-gallery/workspace-health", label: "Code health" },
   { match: "/ui-gallery/workspace-people", label: "People" },
+  { match: "/ui-gallery/analytics", label: "Analytics" },
+  { match: "/ui-gallery/repo-analytics", label: "Analytics" },
   { match: "/ui-gallery/inbox", label: "Inbox" },
   { match: "/ui-gallery/overview", label: "Overview" },
   { match: "/ui-gallery/mcp-settings", label: "Settings" },

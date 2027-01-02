@@ -111,7 +111,14 @@
       "idx": 15,
       "version": "7",
       "when": 1798000000000,
-      "tag": "0015_organization_logo",
+      "tag": "0015_analytics_expansion",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0016_organization_logo",
       "breakpoints": true
     }
   ]

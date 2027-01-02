@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -122,6 +123,8 @@ export const pullRequestMetric = pgTable(
     uniqueIndex("pull_request_metric_pull_request_id_uidx").on(table.pullRequestId),
     index("pull_request_metric_org_repo_idx").on(table.orgId, table.repoId),
     index("pull_request_metric_repo_merged_idx").on(table.repoId, table.mergedAt),
+    index("pull_request_metric_org_ready_idx").on(table.orgId, table.readyAt),
+    index("pull_request_metric_repo_ready_idx").on(table.repoId, table.readyAt),
   ],
 );
 
@@ -140,7 +143,17 @@ export const analyticsDaily = pgTable(
     commitsCount: integer("commits_count").notNull().default(0),
     prsOpened: integer("prs_opened").notNull().default(0),
     prsMerged: integer("prs_merged").notNull().default(0),
+    prsClosed: integer("prs_closed").notNull().default(0),
     activeContributors: integer("active_contributors").notNull().default(0),
+    additions: integer("additions").notNull().default(0),
+    deletions: integer("deletions").notNull().default(0),
+    reviewsCount: integer("reviews_count").notNull().default(0),
+    commentsCount: integer("comments_count").notNull().default(0),
+    aiReviews: integer("ai_reviews").notNull().default(0),
+    aiFindings: integer("ai_findings").notNull().default(0),
+    aiCostUsd: doublePrecision("ai_cost_usd").notNull().default(0),
+    bugsOpened: integer("bugs_opened").notNull().default(0),
+    bugsResolved: integer("bugs_resolved").notNull().default(0),
     ciSuccesses: integer("ci_successes").notNull().default(0),
     ciFailures: integer("ci_failures").notNull().default(0),
     ciDurationSeconds: integer("ci_duration_seconds").notNull().default(0),
