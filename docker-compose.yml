@@ -142,6 +142,10 @@ services:
       GITZMO_COMPOSE_PROJECT_DIR: /checkout
       GITZMO_GITHUB_REF: ${GITZMO_GITHUB_REF:-main}
       GITZMO_COMPOSE_FILES: ${GITZMO_COMPOSE_FILES:-docker-compose.yml,docker-compose.prod.yml}
+      # Optional overrides when Compose labels are unavailable (normally auto-detected).
+      GITZMO_COMPOSE_PROJECT_NAME: ${GITZMO_COMPOSE_PROJECT_NAME:-}
+      GITZMO_HOST_PROJECT_DIR: ${GITZMO_HOST_PROJECT_DIR:-}
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/checkout
