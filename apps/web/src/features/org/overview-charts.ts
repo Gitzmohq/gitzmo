@@ -107,11 +107,26 @@ export function aiVerdictsOption(rows: VerdictCount[]): LazyChartOption {
         center: ["50%", "44%"],
         avoidLabelOverlap: true,
         itemStyle: { borderRadius: 4, borderColor: "transparent", borderWidth: 2 },
-        label: { color: CHART_COLORS.text },
+        label: { color: CHART_COLORS.text, show: true },
+        labelLine: { show: true },
         data: rows.map((row) => ({
           name: labelOutcome(row.outcome),
           value: row.count,
         })),
+      },
+    ],
+    // Narrow 1-col tiles clip outer pie leaders; keep the legend and tooltip.
+    media: [
+      {
+        query: { maxWidth: 380 },
+        option: {
+          series: [
+            {
+              label: { show: false },
+              labelLine: { show: false },
+            },
+          ],
+        },
       },
     ],
   };

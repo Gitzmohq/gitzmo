@@ -2348,6 +2348,8 @@ html[data-theme="dark"] .text-button.danger {
   display: grid;
   gap: 0.5rem;
   align-content: start;
+  /* Keep children at natural height while measuring a temporary span-1 track. */
+  align-items: start;
   grid-column: span 1;
 }
 
@@ -2513,7 +2515,7 @@ html[data-theme="dark"] .text-button.danger {
   position: absolute;
   top: 0.35rem;
   right: 0;
-  bottom: 0.35rem;
+  bottom: 0.85rem;
   width: 0.85rem;
   border: 0;
   padding: 0;
@@ -2526,9 +2528,51 @@ html[data-theme="dark"] .text-button.danger {
   place-items: center;
 }
 
+.overview-resize-handle-y {
+  appearance: none;
+  position: absolute;
+  left: 0.35rem;
+  right: 0.85rem;
+  bottom: 0;
+  height: 0.85rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: ns-resize;
+  touch-action: none;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.overview-resize-handle-corner {
+  appearance: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+}
+
 .overview-resize-handle:hover,
 .overview-resize-handle.is-resizing,
-.overview-resize-handle:focus-visible {
+.overview-resize-handle:focus-visible,
+.overview-resize-handle-y:hover,
+.overview-resize-handle-y.is-resizing,
+.overview-resize-handle-y:focus-visible,
+.overview-resize-handle-corner:hover,
+.overview-resize-handle-corner.is-resizing,
+.overview-resize-handle-corner:focus-visible {
   background: color-mix(in oklab, var(--ui-accent) 14%, transparent);
 }
 
@@ -2540,6 +2584,24 @@ html[data-theme="dark"] .text-button.danger {
   box-shadow:
     -3px 0 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent),
     3px 0 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent);
+}
+
+.overview-resize-grip-y {
+  width: 1.6rem;
+  height: 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ui-text-secondary) 55%, transparent);
+  box-shadow:
+    0 -3px 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent),
+    0 3px 0 color-mix(in oklab, var(--ui-text-secondary) 28%, transparent);
+}
+
+.overview-resize-grip-corner {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid color-mix(in oklab, var(--ui-text-secondary) 55%, transparent);
+  border-bottom: 2px solid color-mix(in oklab, var(--ui-text-secondary) 55%, transparent);
+  border-radius: 0 0 2px 0;
 }
 
 .overview-customize-bar {
@@ -2585,7 +2647,20 @@ html[data-theme="dark"] .text-button.danger {
 .overview-widget-body {
   min-width: 0;
   max-width: 100%;
+  width: 100%;
   overflow: hidden;
+}
+
+.overview-widget-cell[data-content-overflow="true"] .overview-widget-body {
+  /* User shrunk below content: scroll instead of silently clipping. */
+  overflow: auto;
+  max-height: 100%;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.overview-widget-cell[data-height-mode="manual"] {
+  align-items: stretch;
 }
 
 .overview-widget-body .overview-widget,
@@ -2595,11 +2670,20 @@ html[data-theme="dark"] .text-button.danger {
   overflow: hidden;
 }
 
+.overview-widget-cell[data-content-overflow="true"] .overview-widget-body .overview-widget,
+.overview-widget-cell[data-content-overflow="true"] .overview-widget-body .gz-overview-panel {
+  overflow: visible;
+}
+
 .overview-widget-body .analytics-chart,
 .overview-widget-span-host {
   max-width: 100%;
   min-width: 0;
   overflow: hidden;
+}
+
+.overview-widget-cell[data-content-overflow="true"] .overview-widget-span-host {
+  overflow: visible;
 }
 
 .overview-customize-main {

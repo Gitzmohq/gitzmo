@@ -1,3 +1,9 @@
+import {
+  clampOverviewRowSpan,
+  OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
+  OVERVIEW_MAX_ROW_SPAN,
+} from "./overview-masonry";
+
 /** Column span for the Overview 3-column grid. */
 export type OverviewColSpan = 1 | 2 | 3;
 
@@ -23,6 +29,11 @@ export type OverviewWidgetPreference = {
   id: OverviewWidgetId;
   visible: boolean;
   colSpan: OverviewColSpan;
+  /**
+   * Explicit masonry row span. `null` means auto-size to content.
+   * Older saved layouts omit this field; treat missing as auto.
+   */
+  rowSpan: number | null;
 };
 
 export type OverviewWidgetCatalogItem = {
@@ -53,25 +64,49 @@ export function defaultColSpan(id: string): OverviewColSpan {
   return DEFAULT_SPANS[id] ?? 1;
 }
 
+/**
+ * Floor for manual height resize only. Auto-height tiles use measured content
+ * with no extra padding rows, so this must not inflate the default layout.
+ */
+export function defaultMinRowSpan(_id: string): number {
+  return OVERVIEW_ABSOLUTE_MIN_ROW_SPAN;
+}
+
 export function normalizeColSpan(value: unknown): OverviewColSpan {
   if (value === 2 || value === "2") return 2;
   if (value === 3 || value === "3") return 3;
   return 1;
 }
 
+/**
+ * Parse a saved row span. Missing / null / invalid values mean auto height.
+ * Present numbers are clamped into the allowed masonry range.
+ */
+export function normalizeRowSpan(value: unknown): number | null {
+  if (value == null || value === "" || value === "auto") return null;
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return null;
+  return clampOverviewRowSpan(numeric, OVERVIEW_ABSOLUTE_MIN_ROW_SPAN, OVERVIEW_MAX_ROW_SPAN);
+}
+
+function preference(
+  id: string,
+  visible: boolean,
+  colSpan: OverviewColSpan,
+  rowSpan: number | null = null,
+): OverviewWidgetPreference {
+  return { id, visible, colSpan, rowSpan };
+}
+
 export function defaultOverviewLayout(
   featureWidgets: ReadonlyArray<{ id: string; label: string }>,
 ): OverviewWidgetPreference[] {
-  const core = CORE_OVERVIEW_WIDGETS.map((widget) => ({
-    id: widget.id,
-    visible: true,
-    colSpan: defaultColSpan(widget.id),
-  }));
-  const features = featureWidgets.map((widget) => ({
-    id: widget.id,
-    visible: true,
-    colSpan: defaultColSpan(widget.id),
-  }));
+  const core = CORE_OVERVIEW_WIDGETS.map((widget) =>
+    preference(widget.id, true, defaultColSpan(widget.id), null),
+  );
+  const features = featureWidgets.map((widget) =>
+    preference(widget.id, true, defaultColSpan(widget.id), null),
+  );
   // Keep Quick links last; insert feature widgets before it.
   const withoutQuick = core.filter((widget) => widget.id !== "quick-links");
   const quick = core.find((widget) => widget.id === "quick-links");
@@ -81,6 +116,7 @@ export function defaultOverviewLayout(
 /**
  * Merge a saved layout with the currently available catalog.
  * Drops unknown / disabled feature ids, appends new widgets with defaults.
+ * Missing `rowSpan` on older saves migrates to auto (`null`).
  */
 export function resolveOverviewLayout(
   saved: OverviewWidgetPreference[] | null | undefined,
@@ -98,11 +134,12 @@ export function resolveOverviewLayout(
   if (!saved || saved.length === 0) {
     return catalog.map((item) => {
       const fallback = defaults.get(item.id);
-      return {
-        id: item.id,
-        visible: fallback?.visible ?? true,
-        colSpan: fallback?.colSpan ?? defaultColSpan(item.id),
-      };
+      return preference(
+        item.id,
+        fallback?.visible ?? true,
+        fallback?.colSpan ?? defaultColSpan(item.id),
+        fallback?.rowSpan ?? null,
+      );
     });
   }
 
@@ -112,21 +149,27 @@ export function resolveOverviewLayout(
   for (const entry of saved) {
     if (!catalogIds.has(entry.id) || seen.has(entry.id)) continue;
     seen.add(entry.id);
-    ordered.push({
-      id: entry.id,
-      visible: entry.visible !== false,
-      colSpan: normalizeColSpan(entry.colSpan ?? defaults.get(entry.id)?.colSpan),
-    });
+    ordered.push(
+      preference(
+        entry.id,
+        entry.visible !== false,
+        normalizeColSpan(entry.colSpan ?? defaults.get(entry.id)?.colSpan),
+        normalizeRowSpan(entry.rowSpan),
+      ),
+    );
   }
 
   for (const item of catalog) {
     if (seen.has(item.id)) continue;
     const fallback = defaults.get(item.id);
-    ordered.push({
-      id: item.id,
-      visible: fallback?.visible ?? true,
-      colSpan: fallback?.colSpan ?? defaultColSpan(item.id),
-    });
+    ordered.push(
+      preference(
+        item.id,
+        fallback?.visible ?? true,
+        fallback?.colSpan ?? defaultColSpan(item.id),
+        fallback?.rowSpan ?? null,
+      ),
+    );
   }
 
   return ordered;
@@ -144,11 +187,15 @@ export function parseWidgetsJson(
       if (!entry || typeof entry !== "object") continue;
       const record = entry as Record<string, unknown>;
       if (typeof record.id !== "string" || !record.id) continue;
-      items.push({
-        id: record.id,
-        visible: record.visible !== false,
-        colSpan: normalizeColSpan(record.colSpan),
-      });
+      items.push(
+        preference(
+          record.id,
+          record.visible !== false,
+          normalizeColSpan(record.colSpan),
+          // Graceful migration: older layouts have no rowSpan → auto height.
+          normalizeRowSpan(record.rowSpan),
+        ),
+      );
     }
     return items;
   } catch {
@@ -209,4 +256,24 @@ export function setOverviewWidgetSpan(
   colSpan: OverviewColSpan,
 ): OverviewWidgetPreference[] {
   return layout.map((item) => (item.id === id ? { ...item, colSpan } : item));
+}
+
+export function setOverviewWidgetRowSpan(
+  layout: OverviewWidgetPreference[],
+  id: string,
+  rowSpan: number | null,
+): OverviewWidgetPreference[] {
+  const nextSpan = rowSpan == null ? null : normalizeRowSpan(rowSpan);
+  return layout.map((item) => (item.id === id ? { ...item, rowSpan: nextSpan } : item));
+}
+
+/** Apply a corner resize in one layout write so width and height both persist. */
+export function setOverviewWidgetSize(
+  layout: OverviewWidgetPreference[],
+  id: string,
+  size: { colSpan: OverviewColSpan; rowSpan: number | null },
+): OverviewWidgetPreference[] {
+  const colSpan = normalizeColSpan(size.colSpan);
+  const rowSpan = size.rowSpan == null ? null : normalizeRowSpan(size.rowSpan);
+  return layout.map((item) => (item.id === id ? { ...item, colSpan, rowSpan } : item));
 }
