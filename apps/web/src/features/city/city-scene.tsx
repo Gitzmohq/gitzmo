@@ -7,6 +7,7 @@ import {
   type HeightBy,
 } from "@gitzmo/city";
 import { useEffect, useMemo, useRef } from "react";
+import { readVizThemeColors, subscribeThemeChange, type VizThemeColors } from "#/lib/theme-colors";
 
 export type CityCameraPreset = "reset" | "top" | "iso";
 
@@ -27,6 +28,7 @@ type CityApi = {
   camera: any;
   controls: any;
   highlight: (path: string | null) => void;
+  applyTheme: (theme: VizThemeColors) => void;
 };
 
 function applyCameraPreset(camera: any, controls: any, preset: CityCameraPreset) {
@@ -45,13 +47,20 @@ function applyCameraPreset(camera: any, controls: any, preset: CityCameraPreset)
   controls.update();
 }
 
-function districtPadColor(path: string): string {
+const LIGHT_PAD_PALETTE = ["#4a6274", "#3d5566", "#556b7a", "#455d6e", "#5a7384"];
+const DARK_PAD_PALETTE = ["#5b7386", "#4d6678", "#647d8e", "#556f81", "#6a8394"];
+
+function districtPadColor(path: string, mode: "light" | "dark"): string {
   let hash = 0;
   for (let i = 0; i < path.length; i += 1) {
     hash = (hash * 31 + path.charCodeAt(i)) | 0;
   }
-  const palette = ["#4a6274", "#3d5566", "#556b7a", "#455d6e", "#5a7384"];
-  return palette[Math.abs(hash) % palette.length] ?? "#4a6274";
+  const palette = mode === "dark" ? DARK_PAD_PALETTE : LIGHT_PAD_PALETTE;
+  return palette[Math.abs(hash) % palette.length] ?? palette[0] ?? "#4a6274";
+}
+
+function rimColor(mode: "light" | "dark"): string {
+  return mode === "dark" ? "#1c2a33" : "#2f4350";
 }
 
 export function CityScene(props: CitySceneProps) {
@@ -96,10 +105,11 @@ export function CityScene(props: CitySceneProps) {
 
       const width = host.clientWidth || 960;
       const height = host.clientHeight || 540;
+      const initialTheme = readVizThemeColors(host);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#e8eef2");
-      scene.fog = new THREE.Fog("#e8eef2", 160, 320);
+      scene.background = new THREE.Color(initialTheme.bg);
+      scene.fog = new THREE.Fog(initialTheme.bg, 160, 320);
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
       camera.position.set(140, 165, 140);
@@ -125,13 +135,14 @@ export function CityScene(props: CitySceneProps) {
       sun.castShadow = true;
       scene.add(sun);
 
+      const groundMaterial = new THREE.MeshStandardMaterial({
+        color: initialTheme.panel,
+        roughness: 0.98,
+        metalness: 0.01,
+      });
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(layout.width + 24, layout.depth + 24),
-        new THREE.MeshStandardMaterial({
-          color: "#eef3f7",
-          roughness: 0.98,
-          metalness: 0.01,
-        }),
+        groundMaterial,
       );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
@@ -144,33 +155,42 @@ export function CityScene(props: CitySceneProps) {
       const maxColor = Math.max(...layout.buildings.map((b) => b.colorValue), 1);
       const buildingMeshes: InstanceType<typeof THREE.Mesh>[] = [];
       const byPath = new Map<string, InstanceType<typeof THREE.Mesh>>();
+      const padMaterials: Array<{
+        material: InstanceType<typeof THREE.MeshStandardMaterial>;
+        path: string;
+      }> = [];
+      const rimMaterials: InstanceType<typeof THREE.MeshStandardMaterial>[] = [];
 
       const padHeight = 2.6;
       for (const district of layout.districts) {
+        const padMaterial = new THREE.MeshStandardMaterial({
+          color: districtPadColor(district.path, initialTheme.mode),
+          roughness: 0.88,
+          metalness: 0.05,
+        });
         const pad = new THREE.Mesh(
           new THREE.BoxGeometry(district.width * 0.96, padHeight, district.depth * 0.96),
-          new THREE.MeshStandardMaterial({
-            color: districtPadColor(district.path),
-            roughness: 0.88,
-            metalness: 0.05,
-          }),
+          padMaterial,
         );
         pad.position.set(district.x, padHeight / 2, district.y);
         pad.receiveShadow = true;
         pad.castShadow = true;
         scene.add(pad);
+        padMaterials.push({ material: padMaterial, path: district.path });
 
+        const rimMaterial = new THREE.MeshStandardMaterial({
+          color: rimColor(initialTheme.mode),
+          roughness: 0.78,
+          metalness: 0.1,
+        });
         const rim = new THREE.Mesh(
           new THREE.BoxGeometry(district.width * 1.01, 0.28, district.depth * 1.01),
-          new THREE.MeshStandardMaterial({
-            color: "#2f4350",
-            roughness: 0.78,
-            metalness: 0.1,
-          }),
+          rimMaterial,
         );
         rim.position.set(district.x, padHeight + 0.12, district.y);
         rim.receiveShadow = true;
         scene.add(rim);
+        rimMaterials.push(rimMaterial);
       }
 
       const districtLift = padHeight + 0.35;
@@ -208,6 +228,48 @@ export function CityScene(props: CitySceneProps) {
           scene.add(marker);
         }
       }
+
+      const setGridColors = (theme: VizThemeColors) => {
+        const gridObj = grid as InstanceType<typeof THREE.GridHelper> & {
+          material?: InstanceType<typeof THREE.Material> | InstanceType<typeof THREE.Material>[];
+        };
+        const materials = Array.isArray(gridObj.material)
+          ? gridObj.material
+          : gridObj.material
+            ? [gridObj.material]
+            : [];
+        // Border tokens are translucent; grid lines need opaque colors.
+        const major = new THREE.Color(theme.mode === "dark" ? "#3d4b57" : "#d0dae3");
+        const minor = new THREE.Color(theme.mode === "dark" ? "#2a343d" : "#e8eef3");
+        materials.forEach((material, index) => {
+          if ("color" in material) {
+            (material as InstanceType<typeof THREE.LineBasicMaterial>).color =
+              index === 0 ? major : minor;
+          }
+        });
+      };
+
+      const applyTheme = (theme: VizThemeColors) => {
+        scene.background = new THREE.Color(theme.bg);
+        if (scene.fog && "color" in scene.fog) {
+          (scene.fog as InstanceType<typeof THREE.Fog>).color = new THREE.Color(theme.bg);
+        }
+        groundMaterial.color = new THREE.Color(theme.panel);
+        setGridColors(theme);
+        hemi.color = new THREE.Color(theme.mode === "dark" ? "#dbe4ea" : "#f8fafc");
+        hemi.groundColor = new THREE.Color(theme.mode === "dark" ? "#1f2a33" : "#94a3b8");
+        hemi.intensity = theme.mode === "dark" ? 0.72 : 1.05;
+        sun.intensity = theme.mode === "dark" ? 0.85 : 1.15;
+        sun.color = new THREE.Color(theme.mode === "dark" ? "#e8eef2" : "#ffffff");
+        for (const pad of padMaterials) {
+          pad.material.color = new THREE.Color(districtPadColor(pad.path, theme.mode));
+        }
+        for (const rim of rimMaterials) {
+          rim.color = new THREE.Color(rimColor(theme.mode));
+        }
+      };
+
+      applyTheme(initialTheme);
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
@@ -265,6 +327,10 @@ export function CityScene(props: CitySceneProps) {
       };
       window.addEventListener("resize", onResize);
 
+      const unsubscribeTheme = subscribeThemeChange(() => {
+        applyTheme(readVizThemeColors(host));
+      });
+
       const api: CityApi = {
         camera,
         controls,
@@ -275,11 +341,13 @@ export function CityScene(props: CitySceneProps) {
             material.emissiveIntensity = key === path ? 0.45 : 0;
           }
         },
+        applyTheme,
       };
       (host as HTMLDivElement & { __cityApi?: CityApi }).__cityApi = api;
 
       cleanup = () => {
         cancelAnimationFrame(frame);
+        unsubscribeTheme();
         window.removeEventListener("resize", onResize);
         renderer.domElement.removeEventListener("pointermove", onPointerMove);
         renderer.domElement.removeEventListener("click", onClick);
