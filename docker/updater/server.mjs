@@ -22,7 +22,41 @@ import {
   pickCheckoutDir,
   readEnvValue,
   stampEnvContents,
+  upsertEnvValues,
 } from "./lib.mjs";
+
+const DATABASE_URL_PATTERN = /^(postgres|postgresql):\/\//i;
+
+function maskDatabaseUrl(url) {
+  try {
+    const parsed = new URL(String(url || "").trim());
+    const host = parsed.hostname || "unknown-host";
+    const port = parsed.port && parsed.port !== "5432" ? `:${parsed.port}` : "";
+    const database = parsed.pathname || "";
+    const protocol = parsed.protocol.replace(/:$/, "") || "postgres";
+    return `${protocol}://***@${host}${port}${database}`;
+  } catch {
+    return "postgres://***@(unparseable)";
+  }
+}
+
+function validateDatabaseUrlFormat(url) {
+  const trimmed = String(url || "").trim();
+  if (!trimmed) return { ok: false, error: "Database URL is required" };
+  if (!DATABASE_URL_PATTERN.test(trimmed)) {
+    return { ok: false, error: "Database URL must start with postgres:// or postgresql://" };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (!parsed.hostname) return { ok: false, error: "Database URL must include a host" };
+    if (!parsed.pathname || parsed.pathname === "/") {
+      return { ok: false, error: "Database URL must include a database name" };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Database URL is not a valid URL" };
+  }
+}
 
 const PORT = Number.parseInt(process.env.PORT || "9090", 10);
 const TOKEN = process.env.GITZMO_UPDATER_TOKEN || "";
@@ -314,6 +348,67 @@ async function stampVersionEnv(checkoutDir) {
   return { gitSha: sha, buildTime };
 }
 
+async function recreateAppServices(hostProjectDir, projectName, phasePrefix = "rebuild") {
+  const composeOptions = {
+    projectName,
+    hostProjectDir,
+    composeFiles: COMPOSE_FILES,
+    checkoutDir: hostProjectDir,
+  };
+  const composeEnv = {
+    COMPOSE_PROFILES: resolveComposeProfiles(hostProjectDir),
+  };
+  appendLog(`COMPOSE_PROFILES=${composeEnv.COMPOSE_PROFILES}`);
+
+  setPhase("config", "Validating Compose config (quiet; interpolated values are not logged)");
+  const configStderr = await run("docker", buildConfigArgs(composeOptions), {
+    cwd: hostProjectDir,
+    env: composeEnv,
+    logStdout: false,
+  });
+  if (composeReportedUnsetVariables(configStderr)) {
+    throw new Error(
+      "Compose reported unset variables while validating config. Check .env and GITZMO_HOST_PROJECT_DIR.",
+    );
+  }
+
+  setPhase(
+    phasePrefix,
+    "Rebuilding migrate, web, api, and worker (updater left running until the end)",
+  );
+  await run("docker", buildUpdateUpArgs(composeOptions), {
+    cwd: hostProjectDir,
+    env: composeEnv,
+  });
+
+  return { composeOptions, composeEnv };
+}
+
+function scheduleUpdaterRefresh(hostProjectDir, composeOptions, composeEnv) {
+  const refreshArgs = buildUpdaterRefreshHelperArgs({
+    ...composeOptions,
+    composeProfiles: composeEnv.COMPOSE_PROFILES,
+    helperName: `gitzmo-updater-refresh-${Date.now()}`,
+  });
+  setTimeout(() => {
+    appendLog(`$ docker ${refreshArgs.join(" ")} (deferred updater refresh)`);
+    const child = spawn("docker", refreshArgs, {
+      cwd: hostProjectDir,
+      env: { ...process.env, ...composeEnv },
+      stdio: "ignore",
+      detached: true,
+    });
+    child.on("error", (error) => {
+      appendLog(
+        `updater refresh failed to start: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
+    child.unref();
+  }, 4000);
+}
+
 async function runUpdate() {
   status.state = "running";
   status.startedAt = new Date().toISOString();
@@ -336,37 +431,7 @@ async function runUpdate() {
     assertEnvFileReady(checkoutDir);
 
     const { projectName, hostProjectDir } = await resolveComposeContext();
-    const composeOptions = {
-      projectName,
-      hostProjectDir,
-      composeFiles: COMPOSE_FILES,
-      checkoutDir: hostProjectDir,
-    };
-    const composeEnv = {
-      COMPOSE_PROFILES: resolveComposeProfiles(hostProjectDir),
-    };
-    appendLog(`COMPOSE_PROFILES=${composeEnv.COMPOSE_PROFILES}`);
-
-    setPhase("config", "Validating Compose config (quiet; interpolated values are not logged)");
-    const configStderr = await run("docker", buildConfigArgs(composeOptions), {
-      cwd: hostProjectDir,
-      env: composeEnv,
-      logStdout: false,
-    });
-    if (composeReportedUnsetVariables(configStderr)) {
-      throw new Error(
-        "Compose reported unset variables while validating config. Check .env and GITZMO_HOST_PROJECT_DIR.",
-      );
-    }
-
-    setPhase(
-      "rebuild",
-      "Rebuilding migrate, web, api, and worker (updater left running until the end)",
-    );
-    await run("docker", buildUpdateUpArgs(composeOptions), {
-      cwd: hostProjectDir,
-      env: composeEnv,
-    });
+    const { composeOptions, composeEnv } = await recreateAppServices(hostProjectDir, projectName);
 
     setPhase("done", "Update finished. Services are restarting; reconnect shortly.");
     status.state = "succeeded";
@@ -374,34 +439,87 @@ async function runUpdate() {
 
     // Refresh the updater last from a helper container. Recreating this
     // container from inside itself kills the Compose client mid-run.
-    const refreshArgs = buildUpdaterRefreshHelperArgs({
-      ...composeOptions,
-      composeProfiles: composeEnv.COMPOSE_PROFILES,
-      helperName: `gitzmo-updater-refresh-${Date.now()}`,
-    });
-    setTimeout(() => {
-      appendLog(`$ docker ${refreshArgs.join(" ")} (deferred updater refresh)`);
-      const child = spawn("docker", refreshArgs, {
-        cwd: hostProjectDir,
-        env: { ...process.env, ...composeEnv },
-        stdio: "ignore",
-        detached: true,
-      });
-      child.on("error", (error) => {
-        appendLog(
-          `updater refresh failed to start: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      });
-      child.unref();
-    }, 4000);
+    scheduleUpdaterRefresh(hostProjectDir, composeOptions, composeEnv);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Update failed";
     setPhase("error", message);
     status.state = "failed";
     status.finishedAt = new Date().toISOString();
   }
+}
+
+/**
+ * Persist DATABASE_URL into .env and recreate app services.
+ * The raw URL is never written to the status log.
+ * @param {{ databaseUrl: string }} input
+ */
+async function runDatabaseUrlApply(input) {
+  status.state = "running";
+  status.startedAt = new Date().toISOString();
+  status.finishedAt = null;
+  status.log = [];
+  try {
+    const databaseUrl = String(input.databaseUrl || "").trim();
+    const format = validateDatabaseUrlFormat(databaseUrl);
+    if (!format.ok) throw new Error(format.error);
+
+    const checkoutDir = resolveCheckoutDir();
+    const envPath = join(checkoutDir, ".env");
+    if (!existsSync(envPath)) {
+      throw new Error(`.env is missing at ${envPath}`);
+    }
+
+    setPhase("env", `Writing DATABASE_URL (${maskDatabaseUrl(databaseUrl)})`);
+    const existing = readFileSync(envPath, "utf8");
+    const next = upsertEnvValues(existing, { DATABASE_URL: databaseUrl });
+    writeFileSync(envPath, next, "utf8");
+    appendLog("DATABASE_URL updated in .env (value not logged)");
+    assertEnvFileReady(checkoutDir);
+
+    const { projectName, hostProjectDir } = await resolveComposeContext();
+    const { composeOptions, composeEnv } = await recreateAppServices(
+      hostProjectDir,
+      projectName,
+      "reconnect",
+    );
+
+    setPhase("done", "Database URL applied. Services are restarting; reconnect shortly.");
+    status.state = "succeeded";
+    status.finishedAt = new Date().toISOString();
+    scheduleUpdaterRefresh(hostProjectDir, composeOptions, composeEnv);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Database URL update failed";
+    setPhase("error", message);
+    status.state = "failed";
+    status.finishedAt = new Date().toISOString();
+  }
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    /** @type {Buffer[]} */
+    const chunks = [];
+    req.on("data", (chunk) => {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      const total = chunks.reduce((sum, part) => sum + part.length, 0);
+      if (total > 64 * 1024) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      if (chunks.length === 0) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
 }
 
 const server = createServer(async (req, res) => {
@@ -434,6 +552,34 @@ const server = createServer(async (req, res) => {
       message: "Update started",
       state: "running",
     });
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/database-url") {
+    if (status.state === "running") {
+      sendJson(res, 409, { error: "updater already running", ...status });
+      return;
+    }
+    try {
+      const body = await readJsonBody(req);
+      const databaseUrl = String(body.databaseUrl || "").trim();
+      const format = validateDatabaseUrlFormat(databaseUrl);
+      if (!format.ok) {
+        sendJson(res, 400, { error: format.error });
+        return;
+      }
+      void runDatabaseUrlApply({ databaseUrl });
+      sendJson(res, 202, {
+        ok: true,
+        message: "Database URL update started",
+        state: "running",
+        masked: maskDatabaseUrl(databaseUrl),
+      });
+    } catch (error) {
+      sendJson(res, 400, {
+        error: error instanceof Error ? error.message : "Invalid request",
+      });
+    }
     return;
   }
 

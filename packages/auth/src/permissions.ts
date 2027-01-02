@@ -201,6 +201,12 @@ export function canApplyInstanceUpdate(role: string) {
   return roles.some((r) => r === "owner");
 }
 
+/** Org owners and admins can view and update the instance database URL. */
+export function canManageDatabaseSettings(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner" || r === "admin");
+}
+
 export function requireOrgPermission(
   principal: Principal,
   action: AuthAction,

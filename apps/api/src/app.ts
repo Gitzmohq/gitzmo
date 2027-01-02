@@ -1,3 +1,4 @@
+import { resolveDatabaseUrl } from "@gitzmo/config/database-url";
 import { getInstanceVersion, getServerTime, productName } from "@gitzmo/core";
 import { createDb } from "@gitzmo/db";
 import { handleMcpRequest, readTools } from "@gitzmo/mcp";
@@ -18,7 +19,9 @@ export type CreateApiAppOptions = {
 
 export function createApiApp(options: CreateApiAppOptions = {}) {
   const app = new Hono();
-  const databaseUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const databaseUrl =
+    options.databaseUrl ?? resolveDatabaseUrl(process.env) ?? process.env.DATABASE_URL;
+  if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
   const webhookSecret = options.webhookSecret ?? process.env.GITHUB_WEBHOOK_SECRET;
   const processInline =
     options.processInline ??

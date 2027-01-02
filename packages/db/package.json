@@ -23,6 +23,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gitzmo/config": "workspace:*",
     "drizzle-orm": "catalog:",
     "postgres": "3.4.10",
     "tsx": "4.21.0"

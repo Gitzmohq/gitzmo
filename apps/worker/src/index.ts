@@ -1,5 +1,6 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolveDatabaseUrl } from "@gitzmo/config/database-url";
 import { loadKekFromEnv } from "@gitzmo/crypto";
 import {
   connectionErrorCode,
@@ -365,10 +366,11 @@ export async function runWorkerLoop(options: WorkerLoopOptions) {
 }
 
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = resolveDatabaseUrl(process.env);
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is required for worker");
   }
+  process.env.DATABASE_URL = databaseUrl;
   const db = createDb(databaseUrl, {
     max: 5,
     connect_timeout: 10,

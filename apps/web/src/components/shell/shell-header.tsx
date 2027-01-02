@@ -111,6 +111,17 @@ function pageCrumb(pathname: string, orgSlug: string, label: string): ReactNode 
       </Link>
     );
   }
+  if (pathname.startsWith(`${base}/settings/database`)) {
+    return (
+      <Link
+        to="/$org/settings/database"
+        params={{ org: orgSlug }}
+        className="gz-breadcrumb-link gz-topbar-title"
+      >
+        {label}
+      </Link>
+    );
+  }
   if (pathname.startsWith(`${base}/settings`)) {
     return (
       <Link

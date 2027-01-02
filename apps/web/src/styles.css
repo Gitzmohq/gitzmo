@@ -1830,6 +1830,34 @@ html[data-theme="light"] .gz-sidebar-inset {
   flex-wrap: wrap;
 }
 
+.database-meta {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.database-meta > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.database-meta dt {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.database-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.database-masked-url {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
 .updates-meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));

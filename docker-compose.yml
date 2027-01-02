@@ -1,5 +1,5 @@
 # Self-host / local stack (host-agnostic).
-# Bundled Postgres:  docker compose --profile with-postgres up --build
+# Bundled Postgres:  enable profile with-postgres (pnpm gitzmo setup --db=bundled)
 # External Neon DB:  set DATABASE_URL in .env, then docker compose up --build
 # VPS + Caddy HTTPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
@@ -7,6 +7,9 @@
 #
 # Optional secrets come from env_file (.env). Do not use `${VAR:-}` for optionals —
 # that injects "" and used to break Zod `.optional()` / `.url()` parsing.
+#
+# When DATABASE_URL is empty and POSTGRES_PASSWORD is set, the entrypoint derives
+# postgres://USER:PASSWORD@postgres:5432/DB (password URL-encoded) for all services.
 
 x-gitzmo-image: &gitzmo-image
   build:
@@ -22,14 +25,20 @@ x-gitzmo-image: &gitzmo-image
     - path: .env
       required: false
 
+x-gitzmo-db-env: &gitzmo-db-env
+  DATABASE_URL: ${DATABASE_URL:-}
+  POSTGRES_USER: ${POSTGRES_USER:-gitzmo}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+  POSTGRES_DB: ${POSTGRES_DB:-gitzmo}
+
 services:
   migrate:
     <<: *gitzmo-image
     restart: "no"
     environment:
+      <<: *gitzmo-db-env
       SERVICE: migrate
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL}
       GITZMO_VERSION: ${GITZMO_VERSION:-0.0.0}
       GITZMO_GIT_SHA: ${GITZMO_GIT_SHA:-unknown}
       GITZMO_BUILD_TIME: ${GITZMO_BUILD_TIME:-}
@@ -41,10 +50,10 @@ services:
   web:
     <<: *gitzmo-image
     environment:
+      <<: *gitzmo-db-env
       SERVICE: web
       NODE_ENV: production
       PORT: "3000"
-      DATABASE_URL: ${DATABASE_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       APP_URL: ${APP_URL:-${BETTER_AUTH_URL:-http://localhost:3000}}
@@ -82,10 +91,10 @@ services:
   api:
     <<: *gitzmo-image
     environment:
+      <<: *gitzmo-db-env
       SERVICE: api
       NODE_ENV: production
       PORT: "8787"
-      DATABASE_URL: ${DATABASE_URL}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
       GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
       API_URL: ${API_URL:-http://localhost:8787}
@@ -113,9 +122,9 @@ services:
   worker:
     <<: *gitzmo-image
     environment:
+      <<: *gitzmo-db-env
       SERVICE: worker
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-gitzmo-bot}
       GITZMO_KEK_ID: ${GITZMO_KEK_ID:-local-1}
       GITZMO_WORKER_POLL_MS: ${GITZMO_WORKER_POLL_MS:-2000}
@@ -172,14 +181,24 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gitzmo}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gitzmo}
+      # No default password. Setup writes a strong random value into .env.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB:-gitzmo}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    # Fail fast when the bundled profile is on but the password was never set.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$$POSTGRES_PASSWORD" ]; then
+          echo "POSTGRES_PASSWORD is required when the with-postgres profile is enabled. Run: pnpm gitzmo setup" >&2
+          exit 1
+        fi
+        exec docker-entrypoint.sh postgres
+    # Not published on the host by default. Opt in with docker-compose.postgres-host.yml.
     volumes:
       - gitzmo_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gitzmo} -d ${POSTGRES_DB:-gitzmo}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-gitzmo} -d $${POSTGRES_DB:-gitzmo}"]
       interval: 5s
       timeout: 5s
       retries: 10

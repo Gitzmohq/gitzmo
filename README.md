@@ -12,14 +12,14 @@ Gitzmo posts review comments, builds modular insights (maps, Code City, blast ra
 
 ## Highlights
 
-| Area                      | What shipped                                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Modular features CLI      | Interactive `pnpm gitzmo setup` / `pnpm features` with analytics, timeline, maps, city, explain, bugs, MCP |
-| Org Overview              | Customizable 3-column dashboard: drag-and-drop reorder, edge-drag resize, Manage widgets, persisted layout |
-| Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                       |
-| Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                              |
-| Bug Detection             | Evidence-gated Bugs tab + Overview widget, on-demand `code.bugscan`, `/llms.txt` + `SKILL.md` agent flow   |
-| AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                       |
+| Area                      | What shipped                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Modular features CLI      | Interactive `pnpm features` / `pnpm gitzmo features` with analytics, timeline, maps, city, explain, bugs, MCP |
+| Org Overview              | Customizable 3-column dashboard: drag-and-drop reorder, edge-drag resize, Manage widgets, persisted layout    |
+| Code Index + Map + Impact | Repo indexing, dependency/architecture map, PR blast-radius analysis                                          |
+| Modularity + Code City    | 2D community graph and 3D Code City with historical scrubbing                                                 |
+| Bug Detection             | Evidence-gated Bugs tab + Overview widget, on-demand `code.bugscan`, `/llms.txt` + `SKILL.md` agent flow      |
+| AI Explain + MCP          | Explain drawer on visualizations, impact-aware reviews, Streamable HTTP `/mcp` tools                          |
 
 ![Organization Overview](apps/web/public/screenshots/org-overview.png)
 
@@ -54,6 +54,7 @@ packages/*        Shared @gitzmo/* libraries
 docs/             Setup notes (webhooks, GitHub App, features)
 proprietary/      Paid/hosted features (LICENSE_PROPRIETARY)
 docker/           Multi-mode image + compose
+packages/cli      Self-host setup / reset CLI (`pnpm gitzmo setup`)
 scripts/install.sh  One-command self-host stub
 ```
 
@@ -65,7 +66,7 @@ cp .env.example .env
 # GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET, GITZMO_KEK,
 # and GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET for Connect GitHub
 pnpm install
-pnpm features --all -y   # or: pnpm gitzmo setup
+pnpm features --all -y
 pnpm db:migrate
 pnpm dev:web
 ```
@@ -80,7 +81,7 @@ pnpm dev:worker   # processes webhook.ingest, sync.repo, reviews, index, impact,
 ### Optional features
 
 ```bash
-pnpm gitzmo setup                 # interactive: arrows, Space to toggle, Enter to confirm
+pnpm features                     # interactive: arrows, Space to toggle, Enter to confirm
 pnpm features --features analytics,timeline,map,impact,city,explain,bug-detection,mcp
 pnpm features --all
 pnpm features --none              # core app only (CI / Docker)
@@ -93,13 +94,24 @@ Webhook tunneling and the exact GitHub App event list: [docs/README.md](./docs/R
 ## Self-host (Docker Compose)
 
 ```bash
-# Local: bundled Postgres + web/api/worker/migrate
-sh scripts/install.sh
-# or: docker compose --profile with-postgres up --build
+# Interactive: choose bundled Postgres or paste an existing DATABASE_URL
+pnpm gitzmo setup
+
+# Scripted bundled install
+pnpm gitzmo setup --db=bundled -y
+# or: sh scripts/install.sh
+
+# Existing / Neon database
+pnpm gitzmo setup --db=external --database-url='postgres://...' -y
+
+# Wipe local containers/volumes (incl. gitzmo_pg) and set up again
+pnpm gitzmo reset
 
 # VPS: Caddy HTTPS + external Neon (no bundled Postgres)
 # docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
+
+Bundled Postgres has no default password (setup generates one), stays on the Compose network by default, and auto-fills `DATABASE_URL` from `POSTGRES_*` when it is empty. Admins can update the connection URI under **Settings → Database**.
 
 Docs: [docs/self-hosting.md](./docs/self-hosting.md), [docs/deploy-vps.md](./docs/deploy-vps.md).
 

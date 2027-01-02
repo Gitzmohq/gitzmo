@@ -138,7 +138,7 @@ function HomePage() {
           </li>
         </ul>
         <pre className="landing-cli">
-          <code>{`pnpm gitzmo setup
+          <code>{`pnpm features
 pnpm features --features map,impact,city,explain,bug-detection,mcp -y`}</code>
         </pre>
       </section>

@@ -22,16 +22,46 @@ docker build -f docker/Dockerfile -t gitzmo:local .
 
 Secrets come only from the environment / Compose `env_file`. Never bake `.env` into the image (see `.dockerignore`).
 
+## Setup CLI (recommended)
+
+```bash
+pnpm install
+pnpm gitzmo setup
+```
+
+Setup asks whether to **create a bundled Postgres instance** or **connect to an existing database**.
+
+- Bundled: generates a strong random `POSTGRES_PASSWORD`, enables `with-postgres` in `COMPOSE_PROFILES` (preserving other profiles such as `with-updater`), leaves `DATABASE_URL` empty, and starts Compose.
+- Existing: prompts for a masked `DATABASE_URL`, validates the format, runs `SELECT 1` (with a short timeout; Neon `sslmode` in the URL is honored), re-prompts on failure, then writes `.env`.
+
+Non-interactive:
+
+```bash
+pnpm gitzmo setup --db=bundled -y
+pnpm gitzmo setup --db=external --database-url='postgres://...' -y
+pnpm gitzmo setup --db=bundled --no-start -y   # write .env only
+```
+
+One-liner without pnpm prompts: `sh scripts/install.sh` (bundled Postgres).
+
+### Reset / reinstall
+
+```bash
+pnpm gitzmo reset
+```
+
+Stops the stack, removes Gitzmo containers/images/volumes (including `gitzmo_pg`), optionally clears `.env` secrets, then runs setup again. Requires typing the project name. Offers a `pg_dump` of the bundled database first. An external database is never wiped unless you explicitly choose to drop the Gitzmo schema there (second confirmation: `DROP EXTERNAL SCHEMA`).
+
 ## Compose (local / generic)
 
 ```bash
-cp .env.example .env
-# Fill secrets; for bundled Postgres use the DATABASE_URL below.
-
-docker compose --profile with-postgres up --build
+pnpm gitzmo setup --db=bundled
+# or manually:
+# cp .env.example .env  # set POSTGRES_PASSWORD; leave DATABASE_URL empty
+# docker compose --profile with-postgres up --build
 ```
 
-Services: `migrate` (once), `web`, `api`, `worker`, and optional `postgres` (`with-postgres` profile).
+Services: `migrate` (once), `web`, `api`, `worker`, and optional `postgres` (`with-postgres` profile). Migrate waits for bundled Postgres to be healthy when that profile is active.
 
 Health:
 
@@ -42,15 +72,28 @@ Health:
 
 ### Shared / Postgres
 
-| Variable           | Required | Notes                                                                                         |
-| ------------------ | -------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`     | yes      | Owner/direct URL used by **migrate** and by apps unless `DATABASE_APP_URL` is set for runtime |
-| `DATABASE_APP_URL` | no       | Least-privilege `gitzmo_app` role URL                                                         |
+| Variable            | Required | Notes                                                                                                |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`      | yes\*    | Owner/direct URL used by **migrate** and apps unless `DATABASE_APP_URL` is set for runtime           |
+| `DATABASE_APP_URL`  | no       | Least-privilege `gitzmo_app` role URL                                                                |
+| `POSTGRES_USER`     | no       | Bundled only; default `gitzmo`                                                                       |
+| `POSTGRES_PASSWORD` | bundled  | **Required** when `with-postgres` is on. No default password. Setup generates a strong random value. |
+| `POSTGRES_DB`       | no       | Bundled only; default `gitzmo`                                                                       |
+| `COMPOSE_PROFILES`  | no       | e.g. `with-postgres`, `with-updater`, or `with-postgres,with-updater`                                |
 
-Bundled Postgres profile default:
+\* When `DATABASE_URL` is empty and `POSTGRES_PASSWORD` is set, the container entrypoint derives:
 
 ```text
-DATABASE_URL=postgres://gitzmo:gitzmo@postgres:5432/gitzmo
+postgres://USER:PASSWORD@postgres:5432/DB
+```
+
+with the password URL-encoded so migrate, web, api, and worker all agree.
+
+Bundled Postgres is **not** published on the host by default (Compose network only). To expose it on loopback:
+
+```bash
+POSTGRES_PORT=5432 docker compose --profile with-postgres \
+  -f docker-compose.yml -f docker-compose.postgres-host.yml up -d
 ```
 
 Production should point `DATABASE_URL` at Neon (or other hosted Postgres), not the bundled service.
@@ -160,6 +203,12 @@ BETA_NOTICE_ENABLED=1
 
 - **`?error=email_not_found` after GitHub sign-in:** The GitHub App is missing Account permissions → Email addresses (Read-only). Add it in the app settings (or recreate from `app-manifest.template.json`), then try again. Users must also have a public/visible email on their GitHub account (or grant the email scope when prompted).
 - **`?error=private_beta` after GitHub sign-in:** The private-beta allowlist is enabled and this identity is not listed in `BETA_ALLOWED_GITHUB_LOGINS` / `BETA_ALLOWED_EMAILS`.
+
+## Database connection (Settings)
+
+Org **admins** and **owners** can open **Settings → Database** to view the current connection (host and database only; the password is never shown) and paste a new `DATABASE_URL`.
+
+On save the server validates the URL, runs `SELECT 1`, and (when the updater sidecar is enabled) asks the updater to write `DATABASE_URL` into `.env` and recreate `migrate` / `web` / `api` / `worker`. The UI shows a reconnecting state like **Settings → Updates**. If the updater is not enabled, the page shows the exact CLI command instead. An audit log entry is written without the password. Data is not moved between databases.
 
 ## In-app updates
 

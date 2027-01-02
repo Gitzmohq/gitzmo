@@ -47,6 +47,7 @@ export {
   canInvite,
   canManageAiKey,
   canManageApiKey,
+  canManageDatabaseSettings,
   canManageMembers,
   canUpdateOrganization,
   canViewAiKey,

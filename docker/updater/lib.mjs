@@ -14,6 +14,13 @@ export const REQUIRED_ENV_KEYS = [
   "GITZMO_GIT_SHA",
 ];
 
+/** Keys that are always required (DATABASE_URL may be satisfied by POSTGRES_PASSWORD). */
+export const ALWAYS_REQUIRED_ENV_KEYS = [
+  "BETTER_AUTH_SECRET",
+  "GITZMO_UPDATER_TOKEN",
+  "GITZMO_GIT_SHA",
+];
+
 /**
  * @param {string} raw
  * @returns {string[]}
@@ -206,6 +213,7 @@ export function readEnvValue(contents, key) {
 /**
  * Return required keys that are missing, empty, or still "unknown".
  * Never includes values.
+ * DATABASE_URL may be empty when POSTGRES_PASSWORD is set (bundled auto-connect).
  *
  * @param {string} contents
  * @param {string[]} [keys]
@@ -214,7 +222,10 @@ export function readEnvValue(contents, key) {
 export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
   /** @type {string[]} */
   const missing = [];
-  for (const key of keys) {
+  const checkKeys = keys.includes("DATABASE_URL")
+    ? keys.filter((key) => key !== "DATABASE_URL")
+    : keys;
+  for (const key of checkKeys) {
     const value = readEnvValue(contents, key);
     if (value === undefined || value.trim() === "") {
       missing.push(key);
@@ -224,7 +235,57 @@ export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
       missing.push(key);
     }
   }
+  if (keys.includes("DATABASE_URL")) {
+    const databaseUrl = readEnvValue(contents, "DATABASE_URL");
+    const postgresPassword = readEnvValue(contents, "POSTGRES_PASSWORD");
+    const hasDatabaseUrl = Boolean(databaseUrl?.trim());
+    const hasBundledPassword = Boolean(postgresPassword?.trim());
+    if (!hasDatabaseUrl && !hasBundledPassword) {
+      missing.push("DATABASE_URL");
+    }
+  }
   return missing;
+}
+
+/**
+ * Update or append KEY=value lines in .env-style contents.
+ * Values are written as-is (caller must not log them). Existing keys are replaced
+ * on the first uncommented match; other lines stay intact.
+ *
+ * @param {string} contents
+ * @param {Record<string, string>} replacements
+ * @returns {string}
+ */
+export function upsertEnvValues(contents, replacements) {
+  const keys = Object.keys(replacements);
+  if (keys.length === 0) return contents;
+
+  const hadTrailingNewline = contents.length === 0 || contents.endsWith("\n");
+  const rawLines = contents.length === 0 ? [] : contents.split("\n");
+  const lines =
+    rawLines.length > 0 && rawLines[rawLines.length - 1] === "" ? rawLines.slice(0, -1) : rawLines;
+
+  /** @type {Set<string>} */
+  const seen = new Set();
+  const next = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) return line;
+    for (const key of keys) {
+      if (!trimmed.startsWith(`${key}=`)) continue;
+      seen.add(key);
+      return `${key}=${replacements[key]}`;
+    }
+    return line;
+  });
+
+  for (const key of keys) {
+    if (!seen.has(key)) {
+      next.push(`${key}=${replacements[key]}`);
+    }
+  }
+
+  const body = next.join("\n");
+  return hadTrailingNewline ? `${body}\n` : body;
 }
 
 /**

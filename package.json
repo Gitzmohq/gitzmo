@@ -22,7 +22,7 @@
     "db:migrate": "pnpm --filter @gitzmo/db db:migrate",
     "auth:boot-check": "pnpm --filter @gitzmo/auth boot-check",
     "api:boot-webhook-check": "pnpm --filter @gitzmo/api boot-webhook-check",
-    "gitzmo": "pnpm --filter @gitzmo/features exec node --import tsx src/cli.ts --",
+    "gitzmo": "pnpm --filter @gitzmo/cli exec node --import tsx src/cli.ts",
     "features": "pnpm --filter @gitzmo/features exec node --import tsx src/cli.ts --",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },

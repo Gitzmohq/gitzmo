@@ -1,8 +1,8 @@
 #!/bin/sh
 # Gitzmo one-command self-host installer (local Compose with bundled Postgres).
-# Modeled on Dokploy: check Docker, write .env with generated secrets, start Compose.
-# Prefer: download, inspect, verify checksum, then run — do not pipe blindly in production.
+# Prefer: download, inspect, verify checksum, then run. Do not pipe blindly in production.
 # For a VPS with Caddy + Neon, see docs/deploy-vps.md instead.
+# Interactive database choice: pnpm gitzmo setup
 set -eu
 
 echo "Gitzmo install (local Compose + bundled Postgres)"
@@ -18,14 +18,28 @@ if ! docker compose version >/dev/null 2>&1; then
 fi
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$ROOT_DIR"
+
+if command -v pnpm >/dev/null 2>&1; then
+  echo "Running: pnpm gitzmo setup --db=bundled -y"
+  pnpm gitzmo setup --db=bundled -y
+  exit $?
+fi
+
+echo "pnpm not found; writing a minimal .env and starting Compose."
 ENV_FILE="$ROOT_DIR/.env"
 
 if [ ! -f "$ENV_FILE" ]; then
-  AUTH_SECRET=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\n')
+  AUTH_SECRET=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\n+/=' | head -c 43)
   KEK=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\n')
+  PG_PASSWORD=$(dd if=/dev/urandom bs=24 count=1 2>/dev/null | base64 | tr -d '\n+/=' | head -c 32)
   cat > "$ENV_FILE" <<EOF
 NODE_ENV=production
-DATABASE_URL=postgres://gitzmo:gitzmo@postgres:5432/gitzmo
+POSTGRES_USER=gitzmo
+POSTGRES_PASSWORD=${PG_PASSWORD}
+POSTGRES_DB=gitzmo
+DATABASE_URL=
+COMPOSE_PROFILES=with-postgres
 BETTER_AUTH_SECRET=${AUTH_SECRET}
 BETTER_AUTH_URL=http://localhost:3000
 APP_URL=http://localhost:3000
@@ -40,16 +54,15 @@ else
 fi
 
 echo "Starting: docker compose --profile with-postgres up --build -d"
-cd "$ROOT_DIR"
 docker compose --profile with-postgres up --build -d
 
-echo "Waiting for /healthz…"
+echo "Waiting for /healthz..."
 i=0
 while [ "$i" -lt 60 ]; do
   if curl -fsS "http://127.0.0.1:8787/healthz" >/dev/null 2>&1 \
     && curl -fsS "http://127.0.0.1:3000/healthz" >/dev/null 2>&1; then
-    echo "OK — api and web /healthz returned success."
-    echo "Open http://localhost:3000 — see docs/self-hosting.md"
+    echo "OK: api and web /healthz returned success."
+    echo "Open http://localhost:3000 - see docs/self-hosting.md"
     exit 0
   fi
   i=$((i + 1))
