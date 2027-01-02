@@ -31,8 +31,17 @@ RUN pnpm --filter @gitzmo/web... build \
  && pnpm --filter @gitzmo/db build
 
 FROM base AS runtime
+ARG GITZMO_VERSION=0.0.0
+ARG GITZMO_GIT_SHA=unknown
+ARG GITZMO_BUILD_TIME=
 ENV NODE_ENV=production
 ENV SERVICE=all
+ENV GITZMO_VERSION=$GITZMO_VERSION
+ENV GITZMO_GIT_SHA=$GITZMO_GIT_SHA
+ENV GITZMO_BUILD_TIME=$GITZMO_BUILD_TIME
+LABEL org.opencontainers.image.title="Gitzmo" \
+      org.opencontainers.image.version=$GITZMO_VERSION \
+      org.opencontainers.image.revision=$GITZMO_GIT_SHA
 WORKDIR /app
 
 # Non-root: node user (uid 1000) ships with the official image.

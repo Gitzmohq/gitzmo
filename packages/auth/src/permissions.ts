@@ -189,6 +189,18 @@ export function canExportTimeline(role: string) {
   return authorize(principal, { resource: "timeline", action: "export" });
 }
 
+/** Org owners and admins can view instance update status. */
+export function canViewInstanceUpdates(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner" || r === "admin");
+}
+
+/** Only org owners can trigger a one-click instance update. */
+export function canApplyInstanceUpdate(role: string) {
+  const roles = parseRoles(role);
+  return roles.some((r) => r === "owner");
+}
+
 export function requireOrgPermission(
   principal: Principal,
   action: AuthAction,

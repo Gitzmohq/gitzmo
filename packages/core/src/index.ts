@@ -15,3 +15,23 @@ export {
   getServerTime,
   type ServerTimePayload,
 } from "./server-time";
+export {
+  checkForUpdates,
+  clearUpdateCheckCache,
+  getUpdateCheckIntervalMs,
+  getUpdaterConfig,
+  isUpdateCheckEnabled,
+  type LatestReleaseSummary,
+  manualUpdateInstructions,
+  type UpdateCheckOptions,
+  type UpdateCheckResult,
+  type UpdateCommitSummary,
+  type UpdaterStatus,
+} from "./updates";
+export {
+  getInstanceVersion,
+  githubCommitUrl,
+  githubCompareUrl,
+  githubReleaseUrl,
+  type InstanceVersion,
+} from "./version";

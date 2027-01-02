@@ -1,6 +1,6 @@
 import { SettingsSidebar } from "@gitzmo/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Brain, KeyRound, Plug, SlidersHorizontal, Users } from "lucide-react";
+import { Brain, KeyRound, Plug, RefreshCw, SlidersHorizontal, Users } from "lucide-react";
 import { hasMcp } from "#/generated/features";
 
 export function SettingsNav(props: { orgSlug: string }) {
@@ -45,6 +45,13 @@ export function SettingsNav(props: { orgSlug: string }) {
       icon: <Users size={16} aria-hidden="true" />,
       active: pathname.endsWith("/settings/members"),
       to: "/$org/settings/members" as const,
+    },
+    {
+      id: "updates",
+      label: "Updates",
+      icon: <RefreshCw size={16} aria-hidden="true" />,
+      active: pathname.endsWith("/settings/updates"),
+      to: "/$org/settings/updates" as const,
     },
   ];
 

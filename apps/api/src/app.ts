@@ -1,4 +1,4 @@
-import { getServerTime, productName } from "@gitzmo/core";
+import { getInstanceVersion, getServerTime, productName } from "@gitzmo/core";
 import { createDb } from "@gitzmo/db";
 import { handleMcpRequest, readTools } from "@gitzmo/mcp";
 import { createConsoleLogger } from "@gitzmo/observability";
@@ -28,18 +28,34 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
     options.db ??
     (databaseUrl ? createDb(databaseUrl, { max: 5, connect_timeout: 10 }) : undefined);
 
-  app.get("/healthz", (c) => c.json({ ok: true, service: "api", product: productName }));
+  app.get("/healthz", (c) => {
+    const version = getInstanceVersion();
+    return c.json({
+      ok: true,
+      service: "api",
+      product: productName,
+      version: version.version,
+      gitSha: version.gitShaShort,
+    });
+  });
   app.get("/readyz", (c) =>
     c.json({ ok: Boolean(db), database: Boolean(db), webhooks: Boolean(webhookSecret) }),
   );
 
-  app.get("/v1/meta", (c) =>
-    c.json({
+  app.get("/v1/meta", (c) => {
+    const version = getInstanceVersion();
+    return c.json({
       product: productName,
+      version: version.version,
+      gitSha: version.gitSha,
+      gitShaShort: version.gitShaShort,
+      buildTime: version.buildTime,
+      githubRepo: version.githubRepo,
+      githubRef: version.githubRef,
       mcpReadTools: readTools,
       webhookPath: "/webhooks/github",
-    }),
-  );
+    });
+  });
 
   /** Tiny clock endpoint for the app shell server-time pill. */
   app.get("/v1/server-time", (c) => c.json(getServerTime()));

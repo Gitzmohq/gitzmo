@@ -35,6 +35,7 @@ export {
 export {
   assertAssignableRole,
   assignableRoles,
+  canApplyInstanceUpdate,
   canBackfillAnalytics,
   canChangeRoles,
   canCommentDiscussion,
@@ -52,6 +53,7 @@ export {
   canViewAnalytics,
   canViewApiKey,
   canViewDiscussion,
+  canViewInstanceUpdates,
   canViewRepos,
   canViewReview,
   canViewTimeline,
