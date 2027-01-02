@@ -2,6 +2,7 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
+import { ScrollToTopButton } from "#/components/shell/scroll-to-top";
 import { ShellHeader } from "#/components/shell/shell-header";
 
 export const Route = createFileRoute("/ui-gallery")({
@@ -20,7 +21,12 @@ export const Route = createFileRoute("/ui-gallery")({
 });
 
 export const mockOrgs = [
-  { id: "org_1", name: "My Organization", slug: "acme" },
+  {
+    id: "org_1",
+    name: "My Organization",
+    slug: "acme",
+    logo: "/brand/gitzmo-mark-light.svg",
+  },
   { id: "org_2", name: "Gitzmo Labs", slug: "gitzmo-labs" },
 ];
 
@@ -102,6 +108,7 @@ function UiGalleryShell() {
           <ShellHeader orgSlug="acme" orgName="My Organization" />
           <main id="main" className="app-main">
             <Outlet />
+            <ScrollToTopButton />
           </main>
         </SidebarInset>
       </div>

@@ -29,6 +29,7 @@ import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
 import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
+import { Route as UiGalleryGeneralRouteImport } from './routes/ui-gallery/general'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
 import { Route as UiGalleryInboxRouteImport } from './routes/ui-gallery/inbox'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
@@ -37,6 +38,7 @@ import { Route as UiGalleryModularityRouteImport } from './routes/ui-gallery/mod
 import { Route as UiGalleryOverviewRouteImport } from './routes/ui-gallery/overview'
 import { Route as UiGalleryPrDiscussionRouteImport } from './routes/ui-gallery/pr-discussion'
 import { Route as UiGalleryRepoRouteImport } from './routes/ui-gallery/repo'
+import { Route as UiGalleryRepoPullsRouteImport } from './routes/ui-gallery/repo-pulls'
 import { Route as UiGalleryRepoSkeletonRouteImport } from './routes/ui-gallery/repo-skeleton'
 import { Route as UiGalleryReposRouteImport } from './routes/ui-gallery/repos'
 import { Route as UiGalleryReposSkeletonRouteImport } from './routes/ui-gallery/repos-skeleton'
@@ -57,6 +59,7 @@ import { Route as AppOrgReviewsRouteImport } from './routes/_app/$org/reviews'
 import { Route as AppOrgSettingsRouteImport } from './routes/_app/$org/settings'
 import { Route as AppOrgTimelineRouteImport } from './routes/_app/$org/timeline'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiWorkspaceLogoOrgIdRouteImport } from './routes/api/workspace-logo.$orgId'
 import { Route as GithubConnectCallbackRouteImport } from './routes/github/connect/callback'
 import { Route as AppOrgReposIndexRouteImport } from './routes/_app/$org/repos/index'
 import { Route as AppOrgReposRepoIdRouteImport } from './routes/_app/$org/repos/$repoId'
@@ -72,6 +75,7 @@ import { Route as AppOrgReposRepoIdBugsRouteImport } from './routes/_app/$org/re
 import { Route as AppOrgReposRepoIdCityRouteImport } from './routes/_app/$org/repos/$repoId/city'
 import { Route as AppOrgReposRepoIdMapRouteImport } from './routes/_app/$org/repos/$repoId/map'
 import { Route as AppOrgReposRepoIdModularityRouteImport } from './routes/_app/$org/repos/$repoId/modularity'
+import { Route as AppOrgReposRepoIdPullsIndexRouteImport } from './routes/_app/$org/repos/$repoId/pulls/index'
 import { Route as AppOrgReposRepoIdPullsPullNumberRouteImport } from './routes/_app/$org/repos/$repoId/pulls/$pullNumber'
 
 const IndexRoute = IndexRouteImport.update({
@@ -173,6 +177,11 @@ const UiGalleryExplainRoute = UiGalleryExplainRouteImport.update({
   path: '/explain',
   getParentRoute: () => UiGalleryRoute,
 } as any)
+const UiGalleryGeneralRoute = UiGalleryGeneralRouteImport.update({
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
 const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
   id: '/impact',
   path: '/impact',
@@ -211,6 +220,11 @@ const UiGalleryPrDiscussionRoute = UiGalleryPrDiscussionRouteImport.update({
 const UiGalleryRepoRoute = UiGalleryRepoRouteImport.update({
   id: '/repo',
   path: '/repo',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryRepoPullsRoute = UiGalleryRepoPullsRouteImport.update({
+  id: '/repo-pulls',
+  path: '/repo-pulls',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryRepoSkeletonRoute = UiGalleryRepoSkeletonRouteImport.update({
@@ -316,6 +330,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWorkspaceLogoOrgIdRoute = ApiWorkspaceLogoOrgIdRouteImport.update({
+  id: '/api/workspace-logo/$orgId',
+  path: '/api/workspace-logo/$orgId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GithubConnectCallbackRoute = GithubConnectCallbackRouteImport.update({
   id: '/github/connect/callback',
   path: '/github/connect/callback',
@@ -394,6 +413,12 @@ const AppOrgReposRepoIdModularityRoute =
     path: '/modularity',
     getParentRoute: () => AppOrgReposRepoIdRoute,
   } as any)
+const AppOrgReposRepoIdPullsIndexRoute =
+  AppOrgReposRepoIdPullsIndexRouteImport.update({
+    id: '/pulls/',
+    path: '/pulls/',
+    getParentRoute: () => AppOrgReposRepoIdRoute,
+  } as any)
 const AppOrgReposRepoIdPullsPullNumberRoute =
   AppOrgReposRepoIdPullsPullNumberRouteImport.update({
     id: '/pulls/$pullNumber',
@@ -420,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
+  '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -428,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-pulls': typeof UiGalleryRepoPullsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -448,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/workspace-logo/$orgId': typeof ApiWorkspaceLogoOrgIdRoute
   '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org/': typeof AppOrgIndexRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
@@ -465,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
+  '/$org/repos/$repoId/pulls/': typeof AppOrgReposRepoIdPullsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -483,6 +512,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
+  '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -491,6 +521,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-pulls': typeof UiGalleryRepoPullsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -511,6 +542,7 @@ export interface FileRoutesByTo {
   '/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/workspace-logo/$orgId': typeof ApiWorkspaceLogoOrgIdRoute
   '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/$org': typeof AppOrgIndexRoute
   '/$org/settings/ai': typeof AppOrgSettingsAiRoute
@@ -527,6 +559,7 @@ export interface FileRoutesByTo {
   '/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/$org/repos/$repoId': typeof AppOrgReposRepoIdIndexRoute
   '/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
+  '/$org/repos/$repoId/pulls': typeof AppOrgReposRepoIdPullsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -549,6 +582,7 @@ export interface FileRoutesById {
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
+  '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -557,6 +591,7 @@ export interface FileRoutesById {
   '/ui-gallery/overview': typeof UiGalleryOverviewRoute
   '/ui-gallery/pr-discussion': typeof UiGalleryPrDiscussionRoute
   '/ui-gallery/repo': typeof UiGalleryRepoRoute
+  '/ui-gallery/repo-pulls': typeof UiGalleryRepoPullsRoute
   '/ui-gallery/repo-skeleton': typeof UiGalleryRepoSkeletonRoute
   '/ui-gallery/repos': typeof UiGalleryReposRoute
   '/ui-gallery/repos-skeleton': typeof UiGalleryReposSkeletonRoute
@@ -577,6 +612,7 @@ export interface FileRoutesById {
   '/_app/$org/settings': typeof AppOrgSettingsRouteWithChildren
   '/_app/$org/timeline': typeof AppOrgTimelineRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/workspace-logo/$orgId': typeof ApiWorkspaceLogoOrgIdRoute
   '/github/connect/callback': typeof GithubConnectCallbackRoute
   '/_app/$org/': typeof AppOrgIndexRoute
   '/_app/$org/repos/$repoId': typeof AppOrgReposRepoIdRouteWithChildren
@@ -594,6 +630,7 @@ export interface FileRoutesById {
   '/_app/$org/repos/$repoId/modularity': typeof AppOrgReposRepoIdModularityRoute
   '/_app/$org/repos/$repoId/': typeof AppOrgReposRepoIdIndexRoute
   '/_app/$org/repos/$repoId/pulls/$pullNumber': typeof AppOrgReposRepoIdPullsPullNumberRoute
+  '/_app/$org/repos/$repoId/pulls/': typeof AppOrgReposRepoIdPullsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -616,6 +653,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
+    | '/ui-gallery/general'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -624,6 +662,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-pulls'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -644,6 +683,7 @@ export interface FileRouteTypes {
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/api/workspace-logo/$orgId'
     | '/github/connect/callback'
     | '/$org/'
     | '/$org/repos/$repoId'
@@ -661,6 +701,7 @@ export interface FileRouteTypes {
     | '/$org/repos/$repoId/modularity'
     | '/$org/repos/$repoId/'
     | '/$org/repos/$repoId/pulls/$pullNumber'
+    | '/$org/repos/$repoId/pulls/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -679,6 +720,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
+    | '/ui-gallery/general'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -687,6 +729,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-pulls'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -707,6 +750,7 @@ export interface FileRouteTypes {
     | '/$org/settings'
     | '/$org/timeline'
     | '/api/auth/$'
+    | '/api/workspace-logo/$orgId'
     | '/github/connect/callback'
     | '/$org'
     | '/$org/settings/ai'
@@ -723,6 +767,7 @@ export interface FileRouteTypes {
     | '/$org/repos/$repoId/modularity'
     | '/$org/repos/$repoId'
     | '/$org/repos/$repoId/pulls/$pullNumber'
+    | '/$org/repos/$repoId/pulls'
   id:
     | '__root__'
     | '/'
@@ -744,6 +789,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
     | '/ui-gallery/explain'
+    | '/ui-gallery/general'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -752,6 +798,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/overview'
     | '/ui-gallery/pr-discussion'
     | '/ui-gallery/repo'
+    | '/ui-gallery/repo-pulls'
     | '/ui-gallery/repo-skeleton'
     | '/ui-gallery/repos'
     | '/ui-gallery/repos-skeleton'
@@ -772,6 +819,7 @@ export interface FileRouteTypes {
     | '/_app/$org/settings'
     | '/_app/$org/timeline'
     | '/api/auth/$'
+    | '/api/workspace-logo/$orgId'
     | '/github/connect/callback'
     | '/_app/$org/'
     | '/_app/$org/repos/$repoId'
@@ -789,6 +837,7 @@ export interface FileRouteTypes {
     | '/_app/$org/repos/$repoId/modularity'
     | '/_app/$org/repos/$repoId/'
     | '/_app/$org/repos/$repoId/pulls/$pullNumber'
+    | '/_app/$org/repos/$repoId/pulls/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -808,6 +857,7 @@ export interface RootRouteChildren {
   DocsSplatRoute: typeof DocsSplatRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiWorkspaceLogoOrgIdRoute: typeof ApiWorkspaceLogoOrgIdRoute
   GithubConnectCallbackRoute: typeof GithubConnectCallbackRoute
 }
 
@@ -953,6 +1003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiGalleryExplainRouteImport
       parentRoute: typeof UiGalleryRoute
     }
+    '/ui-gallery/general': {
+      id: '/ui-gallery/general'
+      path: '/general'
+      fullPath: '/ui-gallery/general'
+      preLoaderRoute: typeof UiGalleryGeneralRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
     '/ui-gallery/impact': {
       id: '/ui-gallery/impact'
       path: '/impact'
@@ -1007,6 +1064,13 @@ declare module '@tanstack/react-router' {
       path: '/repo'
       fullPath: '/ui-gallery/repo'
       preLoaderRoute: typeof UiGalleryRepoRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/repo-pulls': {
+      id: '/ui-gallery/repo-pulls'
+      path: '/repo-pulls'
+      fullPath: '/ui-gallery/repo-pulls'
+      preLoaderRoute: typeof UiGalleryRepoPullsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/repo-skeleton': {
@@ -1149,6 +1213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/workspace-logo/$orgId': {
+      id: '/api/workspace-logo/$orgId'
+      path: '/api/workspace-logo/$orgId'
+      fullPath: '/api/workspace-logo/$orgId'
+      preLoaderRoute: typeof ApiWorkspaceLogoOrgIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/github/connect/callback': {
       id: '/github/connect/callback'
       path: '/github/connect/callback'
@@ -1254,6 +1325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgReposRepoIdModularityRouteImport
       parentRoute: typeof AppOrgReposRepoIdRoute
     }
+    '/_app/$org/repos/$repoId/pulls/': {
+      id: '/_app/$org/repos/$repoId/pulls/'
+      path: '/pulls'
+      fullPath: '/$org/repos/$repoId/pulls/'
+      preLoaderRoute: typeof AppOrgReposRepoIdPullsIndexRouteImport
+      parentRoute: typeof AppOrgReposRepoIdRoute
+    }
     '/_app/$org/repos/$repoId/pulls/$pullNumber': {
       id: '/_app/$org/repos/$repoId/pulls/$pullNumber'
       path: '/pulls/$pullNumber'
@@ -1294,6 +1372,7 @@ interface AppOrgReposRepoIdRouteChildren {
   AppOrgReposRepoIdModularityRoute: typeof AppOrgReposRepoIdModularityRoute
   AppOrgReposRepoIdIndexRoute: typeof AppOrgReposRepoIdIndexRoute
   AppOrgReposRepoIdPullsPullNumberRoute: typeof AppOrgReposRepoIdPullsPullNumberRoute
+  AppOrgReposRepoIdPullsIndexRoute: typeof AppOrgReposRepoIdPullsIndexRoute
 }
 
 const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
@@ -1304,6 +1383,7 @@ const AppOrgReposRepoIdRouteChildren: AppOrgReposRepoIdRouteChildren = {
   AppOrgReposRepoIdModularityRoute: AppOrgReposRepoIdModularityRoute,
   AppOrgReposRepoIdIndexRoute: AppOrgReposRepoIdIndexRoute,
   AppOrgReposRepoIdPullsPullNumberRoute: AppOrgReposRepoIdPullsPullNumberRoute,
+  AppOrgReposRepoIdPullsIndexRoute: AppOrgReposRepoIdPullsIndexRoute,
 }
 
 const AppOrgReposRepoIdRouteWithChildren =
@@ -1356,6 +1436,7 @@ interface UiGalleryRouteChildren {
   UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
+  UiGalleryGeneralRoute: typeof UiGalleryGeneralRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
   UiGalleryInboxRoute: typeof UiGalleryInboxRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
@@ -1364,6 +1445,7 @@ interface UiGalleryRouteChildren {
   UiGalleryOverviewRoute: typeof UiGalleryOverviewRoute
   UiGalleryPrDiscussionRoute: typeof UiGalleryPrDiscussionRoute
   UiGalleryRepoRoute: typeof UiGalleryRepoRoute
+  UiGalleryRepoPullsRoute: typeof UiGalleryRepoPullsRoute
   UiGalleryRepoSkeletonRoute: typeof UiGalleryRepoSkeletonRoute
   UiGalleryReposRoute: typeof UiGalleryReposRoute
   UiGalleryReposSkeletonRoute: typeof UiGalleryReposSkeletonRoute
@@ -1380,6 +1462,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
+  UiGalleryGeneralRoute: UiGalleryGeneralRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
   UiGalleryInboxRoute: UiGalleryInboxRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,
@@ -1388,6 +1471,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryOverviewRoute: UiGalleryOverviewRoute,
   UiGalleryPrDiscussionRoute: UiGalleryPrDiscussionRoute,
   UiGalleryRepoRoute: UiGalleryRepoRoute,
+  UiGalleryRepoPullsRoute: UiGalleryRepoPullsRoute,
   UiGalleryRepoSkeletonRoute: UiGalleryRepoSkeletonRoute,
   UiGalleryReposRoute: UiGalleryReposRoute,
   UiGalleryReposSkeletonRoute: UiGalleryReposSkeletonRoute,
@@ -1421,6 +1505,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsSplatRoute: DocsSplatRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiWorkspaceLogoOrgIdRoute: ApiWorkspaceLogoOrgIdRoute,
   GithubConnectCallbackRoute: GithubConnectCallbackRoute,
 }
 export const routeTree = rootRouteImport

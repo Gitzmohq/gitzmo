@@ -62,7 +62,7 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId/pulls/$pullNumber
   },
   pendingComponent: PullDetailSkeleton,
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: PullRequestPage,
 });
 
@@ -88,6 +88,11 @@ function PullRequestPage() {
             to: "/$org/repos/$repoId",
             params: { org: organization.slug, repoId: params.repoId },
           },
+          {
+            label: "Pull requests",
+            to: "/$org/repos/$repoId/pulls",
+            params: { org: organization.slug, repoId: params.repoId },
+          },
           { label: pr ? `#${pr.number}` : "PR" },
         ]}
         actions={
@@ -97,11 +102,12 @@ function PullRequestPage() {
             </a>
           ) : (
             <Link
-              to="/$org/repos/$repoId"
+              to="/$org/repos/$repoId/pulls"
               params={{ org: organization.slug, repoId: params.repoId }}
+              search={{}}
               className="sdk-button secondary"
             >
-              Back to repo
+              Back to pull requests
             </Link>
           )
         }

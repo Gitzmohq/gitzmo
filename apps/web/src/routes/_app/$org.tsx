@@ -2,20 +2,34 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
+import { ScrollToTopButton } from "#/components/shell/scroll-to-top";
 import { ShellHeader } from "#/components/shell/shell-header";
 import { getOrganizationBySlug } from "#/lib/org.functions";
+import {
+  getCachedOrganizationBySlug,
+  ROUTE_DATA_CACHE_TTL_MS,
+  setCachedOrganizationBySlug,
+} from "#/lib/route-data-cache";
+
+type OrganizationBySlug = Awaited<ReturnType<typeof getOrganizationBySlug>>;
 
 export const Route = createFileRoute("/_app/$org")({
   beforeLoad: async ({ params, context }) => {
-    const organization = await getOrganizationBySlug({ data: params.org });
+    let organization = getCachedOrganizationBySlug<OrganizationBySlug>(params.org);
+    if (!organization) {
+      organization = await getOrganizationBySlug({ data: params.org });
+      if (organization) {
+        setCachedOrganizationBySlug(params.org, organization, ROUTE_DATA_CACHE_TTL_MS);
+      }
+    }
     if (!organization) {
       throw redirect({ to: "/onboarding" });
     }
     const organizations = context.organizations;
     return { organization, organizations };
   },
-  // Reuse org resolution while browsing within the same workspace.
-  staleTime: 30_000,
+  staleTime: ROUTE_DATA_CACHE_TTL_MS,
+  gcTime: 30 * 60_000,
   component: OrgShell,
 });
 
@@ -54,6 +68,7 @@ function OrgShell() {
           />
           <main id="main" className="app-main">
             <Outlet />
+            <ScrollToTopButton />
           </main>
         </SidebarInset>
       </div>

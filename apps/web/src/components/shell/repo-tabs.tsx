@@ -5,6 +5,11 @@ export function RepoTabs(props: { orgSlug: string; repoId: string; repoName: str
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const base = `/${props.orgSlug}/repos/${props.repoId}`;
   const overviewActive = pathname === base || pathname === `${base}/`;
+  const pullsBase = `${base}/pulls`;
+  const pullsActive =
+    pathname === pullsBase ||
+    pathname.startsWith(`${pullsBase}/`) ||
+    pathname.startsWith("/ui-gallery/repo-pulls");
 
   return (
     <nav className="gz-repo-tabs" aria-label={`${props.repoName} sections`}>
@@ -15,6 +20,14 @@ export function RepoTabs(props: { orgSlug: string; repoId: string; repoName: str
         activeOptions={{ exact: true }}
       >
         Overview
+      </Link>
+      <Link
+        to="/$org/repos/$repoId/pulls"
+        params={{ org: props.orgSlug, repoId: props.repoId }}
+        search={{}}
+        className={pullsActive ? "gz-repo-tab active" : "gz-repo-tab"}
+      >
+        Pull requests
       </Link>
       {featureRepoTabs.map((tab) => {
         const href = `${base}${tab.pathSuffix}`;

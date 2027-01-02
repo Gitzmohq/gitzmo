@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/$org/settings/connections")({
     />
   ),
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: ConnectionsPage,
 });
 

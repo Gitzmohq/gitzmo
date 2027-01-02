@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_app/$org/repos/$repoId")({
   },
   pendingComponent: RepoDetailSkeleton,
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: RepoLayout,
 });
 

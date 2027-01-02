@@ -1067,9 +1067,10 @@ html:not([data-theme="light"]) .gz-sidebar {
 }
 
 .gz-sidebar-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem;
+  column-gap: 0.65rem;
   width: 100%;
   min-height: 2rem;
   padding: 0.35rem 0.55rem;
@@ -1081,6 +1082,7 @@ html:not([data-theme="light"]) .gz-sidebar {
   font: inherit;
   font-size: 13.5px;
   font-weight: 500;
+  line-height: 1;
   cursor: pointer;
   transition:
     background 140ms var(--ease-out, ease),
@@ -1088,11 +1090,30 @@ html:not([data-theme="light"]) .gz-sidebar {
 }
 
 .gz-sidebar-item-icon {
-  display: inline-flex;
+  display: grid;
+  place-items: center;
   width: 1rem;
   height: 1rem;
-  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
   color: var(--ui-text-secondary);
+}
+
+.gz-sidebar-item-icon svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  overflow: visible;
+}
+
+.gz-sidebar-item-label {
+  display: block;
+  margin: 0;
+  padding: 0;
+  line-height: 1rem;
+  min-width: 0;
 }
 
 .gz-sidebar-item:hover,
@@ -1130,7 +1151,9 @@ html:not([data-theme="light"]) .gz-sidebar {
 }
 
 .gz-sidebar-provider[data-collapsed="true"] .gz-sidebar-item {
+  grid-template-columns: 1rem;
   justify-content: center;
+  justify-items: center;
   padding-inline: 0.55rem;
 }
 
@@ -1624,6 +1647,7 @@ a.gz-icon-button {
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1rem;
 }
 
 .gz-settings-nav-item:hover,
@@ -1780,6 +1804,15 @@ html[data-theme="dark"] .text-button.danger {
   justify-content: center;
   align-items: flex-start;
   box-sizing: border-box;
+}
+
+.gz-scroll-to-top {
+  position: fixed;
+  right: 1.35rem;
+  bottom: 1.35rem;
+  z-index: 30;
+  box-shadow: var(--ui-shadow);
+  background: var(--ui-panel-elevated);
 }
 
 .page {
@@ -1939,7 +1972,10 @@ html[data-theme="dark"] .text-button.danger {
   margin: 0;
   padding: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  /* Short auto-rows + JS row spans pack unequal tiles without row gaps. */
+  grid-auto-rows: 8px;
+  grid-auto-flow: dense;
+  align-items: stretch;
 }
 
 .overview-widget-cell {
@@ -1949,6 +1985,7 @@ html[data-theme="dark"] .text-button.danger {
   overflow: hidden;
   display: grid;
   gap: 0.5rem;
+  align-content: start;
   grid-column: span 1;
 }
 
@@ -2169,7 +2206,7 @@ html[data-theme="dark"] .text-button.danger {
 
 .overview-widget-body .overview-widget,
 .overview-widget-body .gz-overview-panel {
-  height: 100%;
+  height: auto;
   max-width: 100%;
   overflow: hidden;
 }
@@ -2387,6 +2424,62 @@ html[data-theme="dark"] .text-button.danger {
   gap: 0.85rem;
   min-width: 0;
   max-width: 100%;
+}
+
+.workspace-logo-settings {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--ui-border);
+}
+
+.workspace-logo-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.workspace-logo-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.workspace-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.workspace-logo-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-panel-elevated) 92%, transparent);
+  overflow: hidden;
+}
+
+.workspace-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.workspace-logo-fallback {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ui-text-secondary);
+}
+
+.workspace-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
 }
 
 html[data-theme="dark"] .status-warn {

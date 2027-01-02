@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_app/$org/settings/mcp")({
     />
   ),
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: McpSettingsPage,
 });
 

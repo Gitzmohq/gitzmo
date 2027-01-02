@@ -24,6 +24,11 @@ export type OrgPullsPageProps = {
   q?: string;
   repoOptions: Array<{ id: string; fullName: string }>;
   githubLogin?: string | null;
+  /** Hide the workspace page chrome when embedded under a repository layout. */
+  embedded?: boolean;
+  /** Lock filters to a single repository and hide the repo picker. */
+  fixedRepoId?: string;
+  repoName?: string;
   onNavigate?: (next: {
     filter: OrgPullFilter;
     repoId?: string;
@@ -55,20 +60,21 @@ function applySearch(next: {
 }
 
 export function OrgPullsPage(props: OrgPullsPageProps) {
+  const fixedRepoId = props.fixedRepoId;
   const [draft, setDraft] = useState({
     filter: props.filter,
-    repoId: props.repoId ?? "",
+    repoId: fixedRepoId ?? props.repoId ?? "",
     state: props.state ?? "all",
     q: props.q ?? "",
   });
 
-  const columns = useMemo<ColumnDef<OrgPullListItem>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<OrgPullListItem>[]>(() => {
+    const base: ColumnDef<OrgPullListItem>[] = [
       {
         id: "title",
         accessorFn: (row) => `#${row.number} ${row.title}`,
         header: "Pull request",
-        meta: { truncate: true, width: "30%" },
+        meta: { truncate: true, width: fixedRepoId ? "36%" : "30%" },
         cell: ({ row }) => {
           const pr = row.original;
           return (
@@ -92,7 +98,9 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
           );
         },
       },
-      {
+    ];
+    if (!fixedRepoId) {
+      base.push({
         accessorKey: "repoFullName",
         header: "Repository",
         meta: { truncate: true, width: "18%" },
@@ -106,7 +114,9 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
             <TruncatedText>{row.original.repoFullName}</TruncatedText>
           </Link>
         ),
-      },
+      });
+    }
+    base.push(
       {
         accessorKey: "state",
         header: "State",
@@ -134,15 +144,15 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
           <RelativeTime value={row.original.githubUpdatedAt ?? row.original.updatedAt} />
         ),
       },
-    ],
-    [props.orgSlug],
-  );
+    );
+    return base;
+  }, [fixedRepoId, props.orgSlug]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next = {
       filter: draft.filter,
-      repoId: draft.repoId || undefined,
+      repoId: fixedRepoId ?? (draft.repoId || undefined),
       state: draft.state === "all" ? undefined : draft.state,
       q: draft.q.trim() || undefined,
       page: 1,
@@ -152,45 +162,35 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
   };
 
   const totalPages = Math.max(1, Math.ceil(props.total / props.pageSize));
-
-  return (
-    <div className="page page-stack">
-      <AppPageHeader
-        title="Pull requests"
-        description="Every pull request across enabled repositories in this workspace."
-        breadcrumbs={[
-          { label: "Overview", to: "/$org", params: { org: props.orgSlug } },
-          { label: "Pull requests" },
-        ]}
-      />
-
-      <Panel className="gitzmo-panel settings-panel">
-        <form className="gz-workspace-filters" onSubmit={submit}>
-          <div className="repos-search">
-            <input
-              type="search"
-              placeholder="Search title, author, or repo"
-              value={draft.q}
-              onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
-              aria-label="Search pull requests"
-            />
-            <Search className="repos-search-icon" size={16} aria-hidden="true" />
-          </div>
-          <div className="gz-workspace-filters-controls">
-            <WorkspaceFilterSelect
-              aria-label="Quick filter"
-              value={draft.filter}
-              onValueChange={(value) =>
-                setDraft((prev) => ({ ...prev, filter: value as OrgPullFilter }))
-              }
-              options={[
-                { value: "all", label: "All" },
-                { value: "needs_review", label: "Needs review" },
-                { value: "reviewed_by_gitzmo", label: "Reviewed by Gitzmo" },
-                { value: "authored_by_me", label: "Authored by me" },
-                { value: "mentioning_me", label: "Mentioning me" },
-              ]}
-            />
+  const panel = (
+    <Panel className="gitzmo-panel settings-panel">
+      <form className="gz-workspace-filters" onSubmit={submit}>
+        <div className="repos-search">
+          <input
+            type="search"
+            placeholder={fixedRepoId ? "Search title or author" : "Search title, author, or repo"}
+            value={draft.q}
+            onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+            aria-label="Search pull requests"
+          />
+          <Search className="repos-search-icon" size={16} aria-hidden="true" />
+        </div>
+        <div className="gz-workspace-filters-controls">
+          <WorkspaceFilterSelect
+            aria-label="Quick filter"
+            value={draft.filter}
+            onValueChange={(value) =>
+              setDraft((prev) => ({ ...prev, filter: value as OrgPullFilter }))
+            }
+            options={[
+              { value: "all", label: "All" },
+              { value: "needs_review", label: "Needs review" },
+              { value: "reviewed_by_gitzmo", label: "Reviewed by Gitzmo" },
+              { value: "authored_by_me", label: "Authored by me" },
+              { value: "mentioning_me", label: "Mentioning me" },
+            ]}
+          />
+          {fixedRepoId ? null : (
             <WorkspaceFilterSelect
               aria-label="Repository"
               value={draft.repoId || "__all__"}
@@ -208,66 +208,101 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
                 })),
               ]}
             />
-            <WorkspaceFilterSelect
-              aria-label="State"
-              value={draft.state}
-              onValueChange={(value) => setDraft((prev) => ({ ...prev, state: value }))}
-              options={[
-                { value: "all", label: "Any state" },
-                { value: "open", label: "Open" },
-                { value: "closed", label: "Closed" },
-                { value: "merged", label: "Merged" },
-              ]}
-            />
-            <button type="submit" className="sdk-button">
-              Apply
-            </button>
-          </div>
-        </form>
+          )}
+          <WorkspaceFilterSelect
+            aria-label="State"
+            value={draft.state}
+            onValueChange={(value) => setDraft((prev) => ({ ...prev, state: value }))}
+            options={[
+              { value: "all", label: "Any state" },
+              { value: "open", label: "Open" },
+              { value: "closed", label: "Closed" },
+              { value: "merged", label: "Merged" },
+            ]}
+          />
+          <button type="submit" className="sdk-button">
+            Apply
+          </button>
+        </div>
+      </form>
 
-        {!props.githubLogin &&
-        (draft.filter === "authored_by_me" || draft.filter === "mentioning_me") ? (
-          <p className="muted tiny" role="status">
-            Connect a GitHub login on your account to use "authored by me" and "mentioning me".
-          </p>
-        ) : null}
+      {!props.githubLogin &&
+      (draft.filter === "authored_by_me" || draft.filter === "mentioning_me") ? (
+        <p className="muted tiny" role="status">
+          Connect a GitHub login on your account to use "authored by me" and "mentioning me".
+        </p>
+      ) : null}
 
-        <DataTable
-          columns={columns}
-          data={props.items}
-          caption="Workspace pull requests"
-          emptyMessage="No pull requests match these filters."
-          footer={
-            <WorkspacePagination
-              page={props.page}
-              totalPages={totalPages}
-              total={props.total}
-              onPrevious={() => {
-                const next = {
-                  filter: props.filter,
-                  repoId: props.repoId,
-                  state: props.state,
-                  q: props.q,
-                  page: props.page - 1,
-                };
-                if (props.onNavigate) props.onNavigate(next);
-                else applySearch(next);
-              }}
-              onNext={() => {
-                const next = {
-                  filter: props.filter,
-                  repoId: props.repoId,
-                  state: props.state,
-                  q: props.q,
-                  page: props.page + 1,
-                };
-                if (props.onNavigate) props.onNavigate(next);
-                else applySearch(next);
-              }}
-            />
-          }
-        />
-      </Panel>
+      <DataTable
+        columns={columns}
+        data={props.items}
+        caption={fixedRepoId ? "Repository pull requests" : "Workspace pull requests"}
+        emptyMessage="No pull requests match these filters."
+        footer={
+          <WorkspacePagination
+            page={props.page}
+            totalPages={totalPages}
+            total={props.total}
+            onPrevious={() => {
+              const next = {
+                filter: props.filter,
+                repoId: fixedRepoId ?? props.repoId,
+                state: props.state,
+                q: props.q,
+                page: props.page - 1,
+              };
+              if (props.onNavigate) props.onNavigate(next);
+              else applySearch(next);
+            }}
+            onNext={() => {
+              const next = {
+                filter: props.filter,
+                repoId: fixedRepoId ?? props.repoId,
+                state: props.state,
+                q: props.q,
+                page: props.page + 1,
+              };
+              if (props.onNavigate) props.onNavigate(next);
+              else applySearch(next);
+            }}
+          />
+        }
+      />
+    </Panel>
+  );
+
+  if (props.embedded) {
+    return panel;
+  }
+
+  return (
+    <div className="page page-stack">
+      <AppPageHeader
+        title="Pull requests"
+        description={
+          fixedRepoId
+            ? `Pull requests in ${props.repoName ?? "this repository"}.`
+            : "Every pull request across enabled repositories in this workspace."
+        }
+        breadcrumbs={
+          fixedRepoId
+            ? [
+                { label: "Overview", to: "/$org", params: { org: props.orgSlug } },
+                { label: "Repositories", to: "/$org/repos", params: { org: props.orgSlug } },
+                {
+                  label: props.repoName ?? "Repository",
+                  to: "/$org/repos/$repoId",
+                  params: { org: props.orgSlug, repoId: fixedRepoId },
+                },
+                { label: "Pull requests" },
+              ]
+            : [
+                { label: "Overview", to: "/$org", params: { org: props.orgSlug } },
+                { label: "Pull requests" },
+              ]
+        }
+      />
+      {panel}
     </div>
   );
 }

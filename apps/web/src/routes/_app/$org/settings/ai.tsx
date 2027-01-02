@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app/$org/settings/ai")({
     />
   ),
   pendingMs: 200,
-  pendingMinMs: 300,
+  pendingMinMs: 0,
   component: AiSettingsPage,
 });
 
