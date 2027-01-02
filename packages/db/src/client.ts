@@ -1,7 +1,12 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres, { type Sql } from "postgres";
-import { isIdempotentReadSql, isTransientConnectionError } from "./errors";
+import {
+  databaseHostFromUrl,
+  isIdempotentReadSql,
+  isTransientConnectionError,
+  registerDatabaseHost,
+} from "./errors";
 import * as schema from "./schema/index";
 
 export type Database = ReturnType<typeof createDb>;
@@ -14,6 +19,11 @@ export type CreateDbOptions = {
   idle_timeout?: number;
   /** Recycle connections after N seconds (default: 30 minutes). */
   max_lifetime?: number;
+  /**
+   * TCP keepalive initial delay in seconds (postgres.js `keep_alive`).
+   * Helps detect half-open sockets after Neon/pooler drops.
+   */
+  keep_alive?: number | null;
   /** Disable the one-shot read retry wrapper (tests). */
   disableReadRetry?: boolean;
 };
@@ -23,12 +33,13 @@ const DEFAULTS = {
   connect_timeout: 10,
   idle_timeout: 20,
   max_lifetime: 60 * 30,
+  keep_alive: 30,
 } as const;
 
 /**
  * Wrap postgres.js `unsafe` so a single dead-connection failure on an
  * idempotent read is retried once on a fresh pool connection.
- * Transaction clients from `begin()` are not wrapped — no write/tx retries.
+ * Transaction clients from `begin()` are not wrapped; no write/tx retries.
  */
 function wrapSqlForReadRetry(client: Sql): Sql {
   const originalUnsafe = client.unsafe.bind(client);
@@ -83,12 +94,15 @@ function wrapSqlForReadRetry(client: Sql): Sql {
 }
 
 export function createDb(connectionString: string, options?: CreateDbOptions) {
+  registerDatabaseHost(databaseHostFromUrl(connectionString));
+
   const client = postgres(connectionString, {
     max: options?.max ?? DEFAULTS.max,
     prepare: false,
     connect_timeout: options?.connect_timeout ?? DEFAULTS.connect_timeout,
     idle_timeout: options?.idle_timeout ?? DEFAULTS.idle_timeout,
     max_lifetime: options?.max_lifetime ?? DEFAULTS.max_lifetime,
+    keep_alive: options?.keep_alive === undefined ? DEFAULTS.keep_alive : options.keep_alive,
   });
 
   const sqlClient = options?.disableReadRetry ? client : wrapSqlForReadRetry(client);

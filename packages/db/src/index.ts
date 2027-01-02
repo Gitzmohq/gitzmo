@@ -6,8 +6,13 @@ export {
   withOrgRls,
 } from "./client";
 export {
+  connectionErrorCode,
+  databaseHostFromUrl,
   isIdempotentReadSql,
   isTransientConnectionError,
+  type ReconnectBackoffOptions,
+  reconnectBackoffMs,
+  registerDatabaseHost,
   withConnectionRetry,
 } from "./errors";
 export * from "./schema/index";

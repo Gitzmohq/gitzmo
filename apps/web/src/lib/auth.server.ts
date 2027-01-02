@@ -28,7 +28,11 @@ export function getAuthContext() {
     from: env.EMAIL_FROM,
     resendApiKey: env.RESEND_API_KEY,
   });
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DATABASE_URL, {
+    connect_timeout: 10,
+    idle_timeout: 20,
+    keep_alive: 30,
+  });
   const auth = createAuth({
     db,
     secret: env.BETTER_AUTH_SECRET,

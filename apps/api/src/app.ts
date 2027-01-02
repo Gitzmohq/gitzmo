@@ -26,7 +26,9 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
 
   const db =
     options.db ??
-    (databaseUrl ? createDb(databaseUrl, { max: 5, connect_timeout: 10 }) : undefined);
+    (databaseUrl
+      ? createDb(databaseUrl, { max: 5, connect_timeout: 10, idle_timeout: 20, keep_alive: 30 })
+      : undefined);
 
   app.get("/healthz", (c) => {
     const version = getInstanceVersion();
