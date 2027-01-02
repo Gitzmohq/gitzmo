@@ -9,6 +9,7 @@ import {
   reorderOverviewLayout,
   resolveOverviewLayout,
   setOverviewWidgetRowSpan,
+  setOverviewWidgetSize,
   setOverviewWidgetSpan,
 } from "./overview-layout";
 
@@ -141,5 +142,24 @@ describe("overview layout", () => {
 
     const auto = setOverviewWidgetRowSpan(taller, "ai-verdicts", null);
     expect(auto.find((item) => item.id === "ai-verdicts")?.rowSpan).toBeNull();
+  });
+
+  it("persists both width and height from a corner resize in one update", () => {
+    const layout = defaultOverviewLayout([]);
+    const widget = layout.find((item) => item.id === "ai-verdicts");
+    expect(widget?.colSpan).toBe(1);
+    expect(widget?.rowSpan).toBeNull();
+
+    // Sequential writes from the same snapshot lose the first change.
+    const staleRow = setOverviewWidgetRowSpan(layout, "ai-verdicts", 24);
+    const staleCorner = setOverviewWidgetSpan(layout, "ai-verdicts", 3);
+    expect(staleCorner.find((item) => item.id === "ai-verdicts")?.rowSpan).toBeNull();
+    expect(staleRow.find((item) => item.id === "ai-verdicts")?.colSpan).toBe(1);
+
+    const resized = setOverviewWidgetSize(layout, "ai-verdicts", { colSpan: 3, rowSpan: 24 });
+    const next = resized.find((item) => item.id === "ai-verdicts");
+    expect(next?.colSpan).toBe(3);
+    expect(next?.rowSpan).toBe(24);
+    expect(resized.find((item) => item.id === "pr-activity")?.colSpan).toBe(2);
   });
 });

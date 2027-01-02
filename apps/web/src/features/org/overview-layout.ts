@@ -266,3 +266,14 @@ export function setOverviewWidgetRowSpan(
   const nextSpan = rowSpan == null ? null : normalizeRowSpan(rowSpan);
   return layout.map((item) => (item.id === id ? { ...item, rowSpan: nextSpan } : item));
 }
+
+/** Apply a corner resize in one layout write so width and height both persist. */
+export function setOverviewWidgetSize(
+  layout: OverviewWidgetPreference[],
+  id: string,
+  size: { colSpan: OverviewColSpan; rowSpan: number | null },
+): OverviewWidgetPreference[] {
+  const colSpan = normalizeColSpan(size.colSpan);
+  const rowSpan = size.rowSpan == null ? null : normalizeRowSpan(size.rowSpan);
+  return layout.map((item) => (item.id === id ? { ...item, colSpan, rowSpan } : item));
+}

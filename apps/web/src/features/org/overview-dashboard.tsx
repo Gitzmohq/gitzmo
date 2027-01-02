@@ -34,6 +34,7 @@ import {
   type OverviewColSpan,
   type OverviewWidgetPreference,
   setOverviewWidgetRowSpan,
+  setOverviewWidgetSize,
   setOverviewWidgetSpan,
 } from "./overview-layout";
 import {
@@ -289,6 +290,7 @@ function OverviewRowResizeHandle(props: {
   onCommitRow: (span: number) => void;
   onPreviewCol?: (span: OverviewColSpan | null) => void;
   onCommitCol?: (span: OverviewColSpan) => void;
+  onCommitSize?: (colSpan: OverviewColSpan, rowSpan: number) => void;
 }) {
   const handleRef = useRef<HTMLButtonElement>(null);
   const onPreviewRow = props.onPreviewRow;
@@ -393,9 +395,10 @@ function OverviewRowResizeHandle(props: {
           handle.removeEventListener("pointercancel", onUp);
           props.onPreviewRow(null);
           props.onPreviewCol?.(null);
-          props.onCommitRow(latestRow);
-          if (props.variant === "corner" && props.onCommitCol && latestCol !== startCol) {
-            props.onCommitCol(latestCol);
+          if (props.variant === "corner" && props.onCommitSize) {
+            props.onCommitSize(latestCol, latestRow);
+          } else {
+            props.onCommitRow(latestRow);
           }
         };
 
@@ -433,6 +436,7 @@ function OverviewWidgetFrame(props: {
   onSpanChange?: (span: OverviewColSpan) => void;
   onPreviewRowSpan?: (span: number | null) => void;
   onRowSpanChange?: (span: number) => void;
+  onSizeChange?: (colSpan: OverviewColSpan, rowSpan: number) => void;
   children: ReactNode;
 }) {
   const displaySpan = props.previewSpan ?? props.colSpan;
@@ -538,6 +542,7 @@ function OverviewWidgetFrame(props: {
             onCommitRow={props.onRowSpanChange}
             onPreviewCol={props.onPreviewSpan}
             onCommitCol={props.onSpanChange}
+            onCommitSize={props.onSizeChange}
           />
         </>
       ) : null}
@@ -552,6 +557,7 @@ function SortableOverviewWidget(props: {
   rowSpan: number | null;
   onSpanChange: (span: OverviewColSpan) => void;
   onRowSpanChange: (span: number) => void;
+  onSizeChange: (colSpan: OverviewColSpan, rowSpan: number) => void;
   children: ReactNode;
 }) {
   const [previewSpan, setPreviewSpan] = useState<OverviewColSpan | null>(null);
@@ -594,6 +600,7 @@ function SortableOverviewWidget(props: {
       onSpanChange={props.onSpanChange}
       onPreviewRowSpan={setPreviewRowSpan}
       onRowSpanChange={props.onRowSpanChange}
+      onSizeChange={props.onSizeChange}
     >
       {props.children}
     </OverviewWidgetFrame>
@@ -698,6 +705,11 @@ export function OverviewDashboardGrid(props: {
               }
               onRowSpanChange={(span) =>
                 props.onLayoutChange(setOverviewWidgetRowSpan(props.layout, item.id, span))
+              }
+              onSizeChange={(colSpan, rowSpan) =>
+                props.onLayoutChange(
+                  setOverviewWidgetSize(props.layout, item.id, { colSpan, rowSpan }),
+                )
               }
             >
               {props.renderWidget(item)}
