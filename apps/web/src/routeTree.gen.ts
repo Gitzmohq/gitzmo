@@ -29,6 +29,7 @@ import { Route as UiGalleryIndexRouteImport } from './routes/ui-gallery/index'
 import { Route as UiGalleryAnalyticsRouteImport } from './routes/ui-gallery/analytics'
 import { Route as UiGalleryBugsRouteImport } from './routes/ui-gallery/bugs'
 import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
+import { Route as UiGalleryErrorRouteImport } from './routes/ui-gallery/error'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryGeneralRouteImport } from './routes/ui-gallery/general'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
@@ -178,6 +179,11 @@ const UiGalleryBugsRoute = UiGalleryBugsRouteImport.update({
 const UiGalleryCityRoute = UiGalleryCityRouteImport.update({
   id: '/city',
   path: '/city',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryErrorRoute = UiGalleryErrorRouteImport.update({
+  id: '/error',
+  path: '/error',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryExplainRoute = UiGalleryExplainRouteImport.update({
@@ -464,6 +470,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -534,6 +541,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -607,6 +615,7 @@ export interface FileRoutesById {
   '/ui-gallery/analytics': typeof UiGalleryAnalyticsRoute
   '/ui-gallery/bugs': typeof UiGalleryBugsRoute
   '/ui-gallery/city': typeof UiGalleryCityRoute
+  '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
@@ -681,6 +690,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
     | '/ui-gallery/impact'
@@ -751,6 +761,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
     | '/ui-gallery/impact'
@@ -823,6 +834,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/analytics'
     | '/ui-gallery/bugs'
     | '/ui-gallery/city'
+    | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
     | '/ui-gallery/impact'
@@ -1038,6 +1050,13 @@ declare module '@tanstack/react-router' {
       path: '/city'
       fullPath: '/ui-gallery/city'
       preLoaderRoute: typeof UiGalleryCityRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/error': {
+      id: '/ui-gallery/error'
+      path: '/error'
+      fullPath: '/ui-gallery/error'
+      preLoaderRoute: typeof UiGalleryErrorRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/explain': {
@@ -1494,6 +1513,7 @@ interface UiGalleryRouteChildren {
   UiGalleryAnalyticsRoute: typeof UiGalleryAnalyticsRoute
   UiGalleryBugsRoute: typeof UiGalleryBugsRoute
   UiGalleryCityRoute: typeof UiGalleryCityRoute
+  UiGalleryErrorRoute: typeof UiGalleryErrorRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryGeneralRoute: typeof UiGalleryGeneralRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
@@ -1523,6 +1543,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryAnalyticsRoute: UiGalleryAnalyticsRoute,
   UiGalleryBugsRoute: UiGalleryBugsRoute,
   UiGalleryCityRoute: UiGalleryCityRoute,
+  UiGalleryErrorRoute: UiGalleryErrorRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryGeneralRoute: UiGalleryGeneralRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
@@ -1577,10 +1598,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

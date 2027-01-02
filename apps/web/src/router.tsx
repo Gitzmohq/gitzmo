@@ -1,4 +1,5 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { DefaultErrorComponent } from "#/components/shell/default-error";
 import { routeTree } from "./routeTree.gen";
 
 const FIVE_MINUTES_MS = 5 * 60_000;
@@ -19,6 +20,7 @@ export function getRouter() {
     // Prefer showing cached UI over a blank pending flash.
     defaultPendingMs: 250,
     defaultPendingMinMs: 0,
+    defaultErrorComponent: DefaultErrorComponent,
   });
 
   return router;
