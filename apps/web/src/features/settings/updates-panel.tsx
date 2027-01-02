@@ -5,6 +5,7 @@ import {
   applyUpdaterPoll,
   applyVersionWatchTimeout,
   clearReloadedFor,
+  clearStartingSha,
   consumeReloadIfReady,
   createUpdatePollSession,
   delay,
@@ -12,10 +13,11 @@ import {
   isVersionWatchTimedOut,
   nextPollDelayMs,
   RECONNECTING_MESSAGE,
-  readUpdatedToMessage,
+  readStartingSha,
   readUpdaterPollResult,
+  rememberStartingSha,
+  resolveInitialUpdateUi,
   UPDATER_POLL_TIMEOUT_MS,
-  updaterSawActivity,
   VERSION_WATCH_TIMEOUT_MESSAGE,
 } from "#/lib/updater-progress";
 import {
@@ -40,34 +42,50 @@ export function UpdatesPanel(props: {
   const [reloadPrompt, setReloadPrompt] = useState(false);
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState<"compose" | "git" | null>(null);
-  const [pollEpoch, setPollEpoch] = useState(() =>
-    updaterSawActivity(props.initial.updater.state) ? 1 : 0,
-  );
-  const baselineShaRef = useRef(props.initial.version.gitShaShort);
-  const targetShaRef = useRef(props.initial.result.latestShaShort);
+  const [bootDone, setBootDone] = useState(false);
+  const [pollEpoch, setPollEpoch] = useState(0);
+  const startingShaRef = useRef(props.initial.version.gitShaShort);
   const sessionRef = useRef(createUpdatePollSession(props.initial.updater));
 
   const updating = data.updater.state === "running";
   const showProgress = updating || data.updater.log.length > 0 || reconnecting || reloadPrompt;
 
   useEffect(() => {
-    const updated = readUpdatedToMessage();
-    if (updated) setMessage(updated);
-  }, []);
-
-  useEffect(() => {
     if (props.previewReconnecting) {
       setReconnecting(true);
+      setBootDone(true);
+      return;
     }
-  }, [props.previewReconnecting]);
 
-  useEffect(() => {
-    targetShaRef.current = data.result.latestShaShort;
-  }, [data.result.latestShaShort]);
+    let cancelled = false;
+    void (async () => {
+      const liveSha = await fetchRunningGitSha();
+      if (cancelled) return;
+      const initialUi = resolveInitialUpdateUi({
+        pageSha: props.initial.version.gitShaShort,
+        updater: props.initial.updater,
+        liveSha,
+      });
+      if (initialUi.message) setMessage(initialUi.message);
+      const recordedStart = readStartingSha();
+      if (recordedStart) startingShaRef.current = recordedStart;
+      if (initialUi.shouldPoll) {
+        sessionRef.current = createUpdatePollSession(props.initial.updater, Date.now(), {
+          forceActivity: Boolean(recordedStart),
+        });
+        setPollEpoch(1);
+      }
+      setBootDone(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [props.initial.updater, props.initial.version.gitShaShort, props.previewReconnecting]);
 
   useEffect(() => {
     if (props.previewReconnecting) return;
-    if (!pollEpoch) return;
+    if (!bootDone || !pollEpoch) return;
 
     let cancelled = false;
 
@@ -76,10 +94,10 @@ export function UpdatesPanel(props: {
       if (cancelled) return false;
       const ready = consumeReloadIfReady({
         liveSha,
-        baselineSha: baselineShaRef.current,
-        targetSha: targetShaRef.current,
+        startingSha: startingShaRef.current,
       });
       if (!ready) return false;
+      clearStartingSha();
       window.location.reload();
       return true;
     };
@@ -126,7 +144,7 @@ export function UpdatesPanel(props: {
     return () => {
       cancelled = true;
     };
-  }, [pollEpoch, props.orgId, props.previewReconnecting]);
+  }, [bootDone, pollEpoch, props.orgId, props.previewReconnecting]);
 
   async function copyText(kind: "compose" | "git", text: string) {
     try {
@@ -314,11 +332,20 @@ export function UpdatesPanel(props: {
                       const started = await triggerInstanceUpdate({
                         data: { orgId: props.orgId },
                       });
+                      const startingSha = data.version.gitShaShort;
+                      startingShaRef.current = startingSha;
+                      rememberStartingSha(startingSha);
                       clearReloadedFor();
-                      sessionRef.current = createUpdatePollSession(started.updater);
+                      // Count unavailable start responses as in-progress update activity.
+                      sessionRef.current = createUpdatePollSession(started.updater, Date.now(), {
+                        forceActivity: true,
+                      });
                       setReloadPrompt(false);
-                      setReconnecting(false);
-                      setData((prev) => ({ ...prev, updater: started.updater }));
+                      setReconnecting(sessionRef.current.reconnecting);
+                      setData((prev) => ({
+                        ...prev,
+                        updater: sessionRef.current.lastGood,
+                      }));
                       setMessage(started.message);
                       setPollEpoch((epoch) => epoch + 1);
                     } catch (err) {

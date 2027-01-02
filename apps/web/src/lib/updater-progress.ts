@@ -3,6 +3,7 @@ import type { UpdaterStatus } from "@gitzmo/core";
 export const UPDATER_POLL_INTERVAL_MS = 2_000;
 export const UPDATER_POLL_TIMEOUT_MS = 8_000;
 export const UPDATER_POLL_MAX_BACKOFF_MS = 16_000;
+export const HEALTHZ_TIMEOUT_MS = 5_000;
 export const VERSION_WATCH_TIMEOUT_MS = 15 * 60_000;
 export const RECONNECTING_MESSAGE = "Reconnecting while the app restarts.";
 export const VERSION_WATCH_TIMEOUT_MESSAGE =
@@ -11,6 +12,7 @@ export const SUCCEEDED_RESTART_MESSAGE =
   "Update finished. The app is restarting. This page will reload when the new version is live.";
 export const UPDATED_TO_STORAGE_KEY = "gitzmo.updatedTo";
 export const RELOADED_FOR_STORAGE_KEY = "gitzmo.reloadedFor";
+export const STARTING_SHA_STORAGE_KEY = "gitzmo.updateStartedFrom";
 
 const UPDATER_STATES = new Set<UpdaterStatus["state"]>([
   "idle",
@@ -19,6 +21,66 @@ const UPDATER_STATES = new Set<UpdaterStatus["state"]>([
   "failed",
   "unavailable",
 ]);
+
+/** In-memory fallback when sessionStorage is blocked or throws. */
+const memoryStorage = new Map<string, string>();
+
+export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function defaultStorage(): StorageLike {
+  try {
+    return sessionStorage;
+  } catch {
+    return {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("sessionStorage unavailable");
+      },
+      removeItem: () => {
+        throw new Error("sessionStorage unavailable");
+      },
+    };
+  }
+}
+
+export function resetMemoryStorageForTests(): void {
+  memoryStorage.clear();
+}
+
+export function storageGet(key: string, storage: StorageLike = defaultStorage()): string | null {
+  try {
+    const value = storage.getItem(key);
+    if (value != null) {
+      memoryStorage.set(key, value);
+      return value;
+    }
+  } catch {
+    // Fall through to memory.
+  }
+  return memoryStorage.get(key) ?? null;
+}
+
+export function storageSet(
+  key: string,
+  value: string,
+  storage: StorageLike = defaultStorage(),
+): void {
+  memoryStorage.set(key, value);
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Memory already holds the value.
+  }
+}
+
+export function storageRemove(key: string, storage: StorageLike = defaultStorage()): void {
+  memoryStorage.delete(key);
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Memory already cleared.
+  }
+}
 
 /** True when a polling payload has a known updater state and a string log array. */
 export function isUpdaterProgress(value: unknown): value is UpdaterStatus {
@@ -109,15 +171,20 @@ export type UpdatePollSession = {
 export function createUpdatePollSession(
   initial: UpdaterStatus,
   now = Date.now(),
+  options?: { forceActivity?: boolean },
 ): UpdatePollSession {
-  const sawActivity = updaterSawActivity(initial.state);
+  const forceActivity = Boolean(options?.forceActivity);
+  // Start-update / first-poll races can return unavailable while the update is underway.
+  const sawActivity = forceActivity || updaterSawActivity(initial.state);
+  const unavailableDuringUpdate = forceActivity && initial.state === "unavailable";
+
   return {
     lastGood: initial,
     sawActivity,
-    watchingVersion: initial.state === "succeeded",
-    reconnecting: false,
-    consecutiveFailures: 0,
-    watchStartedAt: initial.state === "succeeded" ? now : null,
+    watchingVersion: initial.state === "succeeded" || unavailableDuringUpdate,
+    reconnecting: unavailableDuringUpdate,
+    consecutiveFailures: unavailableDuringUpdate ? 1 : 0,
+    watchStartedAt: initial.state === "succeeded" || unavailableDuringUpdate ? now : null,
     stopped: false,
     timedOut: false,
     failedMessage: null,
@@ -150,7 +217,9 @@ export function applyUpdaterPoll(
   }
 
   const updater = result.updater;
-  if (updater.state === "unavailable" && (session.sawActivity || session.watchingVersion)) {
+
+  // Race: first poll returns unavailable after the user started an update.
+  if (updater.state === "unavailable" && session.sawActivity) {
     return startVersionWatch(
       {
         ...session,
@@ -159,6 +228,16 @@ export function applyUpdaterPoll(
       },
       now,
     );
+  }
+
+  if (updater.state === "unavailable" && !session.sawActivity) {
+    return {
+      ...session,
+      lastGood: updater,
+      reconnecting: false,
+      consecutiveFailures: 0,
+      stopped: true,
+    };
   }
 
   const sawActivity = session.sawActivity || updaterSawActivity(updater.state);
@@ -215,19 +294,14 @@ export function applyVersionWatchTimeout(session: UpdatePollSession): UpdatePoll
   };
 }
 
+/** Reload once the live SHA differs from the SHA that was running when the update started. */
 export function shouldReloadForLiveVersion(options: {
   liveSha: string | null;
-  baselineSha: string;
-  targetSha: string | null;
+  startingSha: string;
 }): boolean {
   const live = options.liveSha?.trim() ?? "";
-  if (!live || shaMatches(live, options.baselineSha)) return false;
-  if (options.targetSha) return shaMatches(live, options.targetSha);
-  return true;
-}
-
-export function reloadTargetKey(liveSha: string, targetSha: string | null): string {
-  return (targetSha && shaMatches(liveSha, targetSha) ? targetSha : liveSha).trim().toLowerCase();
+  if (!live) return false;
+  return !shaMatches(live, options.startingSha);
 }
 
 export function parseHealthzGitSha(body: unknown): string | null {
@@ -236,81 +310,182 @@ export function parseHealthzGitSha(body: unknown): string | null {
   return typeof sha === "string" && sha.length > 0 ? sha : null;
 }
 
-export async function fetchRunningGitSha(fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function fetchRunningGitSha(
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs: number = HEALTHZ_TIMEOUT_MS,
+): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl("/healthz", {
       headers: { Accept: "application/json" },
       cache: "no-store",
+      signal: controller.signal,
     });
     if (!response.ok) return null;
     return parseHealthzGitSha(await response.json());
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export function updatedToMessage(sha: string): string {
+  return `Updated to ${sha}`;
+}
 
-export function readUpdatedToMessage(storage: StorageLike = sessionStorage): string | null {
+export function readUpdatedToMessage(storage: StorageLike = defaultStorage()): string | null {
   try {
-    const sha = storage.getItem(UPDATED_TO_STORAGE_KEY);
+    const sha = storageGet(UPDATED_TO_STORAGE_KEY, storage);
     if (!sha) return null;
-    storage.removeItem(UPDATED_TO_STORAGE_KEY);
-    return `Updated to ${sha}`;
+    storageRemove(UPDATED_TO_STORAGE_KEY, storage);
+    return updatedToMessage(sha);
   } catch {
     return null;
   }
 }
 
-export function rememberUpdatedTo(sha: string, storage: StorageLike = sessionStorage): void {
+export function rememberUpdatedTo(sha: string, storage: StorageLike = defaultStorage()): void {
   try {
-    storage.setItem(UPDATED_TO_STORAGE_KEY, sha);
+    storageSet(UPDATED_TO_STORAGE_KEY, sha, storage);
   } catch {
-    // sessionStorage may be unavailable; reload still applies the new build.
+    storageSet(UPDATED_TO_STORAGE_KEY, sha);
   }
 }
 
-export function hasReloadedFor(targetKey: string, storage: StorageLike = sessionStorage): boolean {
+export function rememberStartingSha(sha: string, storage: StorageLike = defaultStorage()): void {
   try {
-    const stored = storage.getItem(RELOADED_FOR_STORAGE_KEY);
-    return Boolean(stored && shaMatches(stored, targetKey));
+    storageSet(STARTING_SHA_STORAGE_KEY, sha, storage);
   } catch {
-    return false;
+    storageSet(STARTING_SHA_STORAGE_KEY, sha);
   }
 }
 
-export function markReloadedFor(targetKey: string, storage: StorageLike = sessionStorage): void {
+export function readStartingSha(storage: StorageLike = defaultStorage()): string | null {
   try {
-    storage.setItem(RELOADED_FOR_STORAGE_KEY, targetKey);
+    return storageGet(STARTING_SHA_STORAGE_KEY, storage);
   } catch {
-    // Reload still proceeds; a later check also compares the live SHA to baseline.
+    return memoryStorage.get(STARTING_SHA_STORAGE_KEY) ?? null;
   }
 }
 
-export function clearReloadedFor(storage: StorageLike = sessionStorage): void {
+export function clearStartingSha(storage: StorageLike = defaultStorage()): void {
   try {
-    storage.removeItem(RELOADED_FOR_STORAGE_KEY);
+    storageRemove(STARTING_SHA_STORAGE_KEY, storage);
   } catch {
-    // Ignore.
+    memoryStorage.delete(STARTING_SHA_STORAGE_KEY);
   }
 }
 
-/** Returns the live SHA to reload for, or null when this target already reloaded. */
+export function hasReloadedFor(liveSha: string, storage: StorageLike = defaultStorage()): boolean {
+  try {
+    const stored = storageGet(RELOADED_FOR_STORAGE_KEY, storage);
+    return Boolean(stored && shaMatches(stored, liveSha));
+  } catch {
+    const stored = memoryStorage.get(RELOADED_FOR_STORAGE_KEY);
+    return Boolean(stored && shaMatches(stored, liveSha));
+  }
+}
+
+export function markReloadedFor(liveSha: string, storage: StorageLike = defaultStorage()): void {
+  try {
+    storageSet(RELOADED_FOR_STORAGE_KEY, liveSha, storage);
+  } catch {
+    storageSet(RELOADED_FOR_STORAGE_KEY, liveSha);
+  }
+}
+
+export function clearReloadedFor(storage: StorageLike = defaultStorage()): void {
+  try {
+    storageRemove(RELOADED_FOR_STORAGE_KEY, storage);
+  } catch {
+    memoryStorage.delete(RELOADED_FOR_STORAGE_KEY);
+  }
+}
+
+/** Returns the live SHA to reload for, or null when this live SHA already reloaded. */
 export function consumeReloadIfReady(options: {
   liveSha: string | null;
-  baselineSha: string;
-  targetSha: string | null;
+  startingSha: string;
   storage?: StorageLike;
 }): string | null {
-  if (!shouldReloadForLiveVersion(options)) return null;
-  const liveSha = options.liveSha;
-  if (!liveSha) return null;
-  const storage = options.storage ?? sessionStorage;
-  const key = reloadTargetKey(liveSha, options.targetSha);
-  if (hasReloadedFor(key, storage)) return null;
-  markReloadedFor(key, storage);
-  rememberUpdatedTo(liveSha, storage);
-  return liveSha;
+  try {
+    if (!shouldReloadForLiveVersion(options)) return null;
+    const liveSha = options.liveSha?.trim() ?? "";
+    if (!liveSha) return null;
+    const storage = options.storage ?? defaultStorage();
+    if (hasReloadedFor(liveSha, storage)) return null;
+    markReloadedFor(liveSha, storage);
+    rememberUpdatedTo(liveSha, storage);
+    return liveSha;
+  } catch {
+    const liveSha = options.liveSha?.trim() ?? "";
+    if (!liveSha || !shouldReloadForLiveVersion(options)) return null;
+    if (hasReloadedFor(liveSha)) return null;
+    markReloadedFor(liveSha);
+    rememberUpdatedTo(liveSha);
+    return liveSha;
+  }
+}
+
+export type InitialUpdateUi = {
+  message: string | null;
+  shouldPoll: boolean;
+};
+
+/**
+ * After a successful reload the updater may still report succeeded/running briefly.
+ * If the live SHA already moved past the recorded starting SHA (or matches the SHA we
+ * reloaded for), treat the update as finished and do not start restart polling.
+ */
+export function resolveInitialUpdateUi(options: {
+  pageSha: string;
+  updater: UpdaterStatus;
+  liveSha: string | null;
+  storage?: StorageLike;
+}): InitialUpdateUi {
+  const storage = options.storage ?? defaultStorage();
+  const startingSha = readStartingSha(storage);
+  const reloadedFor = storageGet(RELOADED_FOR_STORAGE_KEY, storage);
+  const pendingMessage = (() => {
+    try {
+      const sha = storageGet(UPDATED_TO_STORAGE_KEY, storage);
+      if (!sha) return null;
+      storageRemove(UPDATED_TO_STORAGE_KEY, storage);
+      return updatedToMessage(sha);
+    } catch {
+      return null;
+    }
+  })();
+
+  const live = options.liveSha?.trim() ?? "";
+  const finishedBecauseLiveMoved =
+    Boolean(live) && startingSha != null && !shaMatches(live, startingSha);
+  const finishedBecauseReloadedFor =
+    Boolean(live) && reloadedFor != null && shaMatches(live, reloadedFor);
+  const finishedBecausePageIsNew = startingSha != null && !shaMatches(options.pageSha, startingSha);
+
+  if (finishedBecauseLiveMoved || finishedBecauseReloadedFor || finishedBecausePageIsNew) {
+    const sha = live || options.pageSha || reloadedFor || "";
+    clearStartingSha(storage);
+    return {
+      message: pendingMessage ?? (sha ? updatedToMessage(sha) : null),
+      shouldPoll: false,
+    };
+  }
+
+  if (pendingMessage) {
+    return { message: pendingMessage, shouldPoll: false };
+  }
+
+  const pendingUpdate = Boolean(startingSha);
+  const shouldPoll = pendingUpdate || updaterSawActivity(options.updater.state);
+
+  return {
+    message: options.updater.state === "succeeded" && shouldPoll ? SUCCEEDED_RESTART_MESSAGE : null,
+    shouldPoll,
+  };
 }
 
 export function delay(ms: number): Promise<void> {

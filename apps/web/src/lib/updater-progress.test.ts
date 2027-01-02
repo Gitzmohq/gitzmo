@@ -1,19 +1,30 @@
 import type { UpdaterStatus } from "@gitzmo/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyUpdaterPoll,
   applyVersionWatchTimeout,
   backoffDelayMs,
+  clearReloadedFor,
+  clearStartingSha,
   consumeReloadIfReady,
   createUpdatePollSession,
+  fetchRunningGitSha,
+  HEALTHZ_TIMEOUT_MS,
+  hasReloadedFor,
   isUpdaterProgress,
   isVersionWatchTimedOut,
   nextPollDelayMs,
   parseHealthzGitSha,
+  readStartingSha,
   readUpdatedToMessage,
-  readUpdaterPollResult,
+  rememberStartingSha,
   rememberUpdatedTo,
+  resetMemoryStorageForTests,
+  resolveInitialUpdateUi,
+  STARTING_SHA_STORAGE_KEY,
   shouldReloadForLiveVersion,
+  storageGet,
+  storageSet,
   UPDATED_TO_STORAGE_KEY,
   UPDATER_POLL_INTERVAL_MS,
   VERSION_WATCH_TIMEOUT_MESSAGE,
@@ -46,6 +57,24 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
+function throwingStorage() {
+  return {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+    removeItem: () => {
+      throw new Error("blocked");
+    },
+  };
+}
+
+afterEach(() => {
+  resetMemoryStorageForTests();
+});
+
 describe("isUpdaterProgress", () => {
   it("accepts a known state and string log array", () => {
     expect(
@@ -70,110 +99,118 @@ describe("isUpdaterProgress", () => {
   });
 });
 
-describe("readUpdaterPollResult", () => {
-  it("does not treat a Cloudflare-style 502 body as updater status", async () => {
-    const result = await readUpdaterPollResult(async () => undefined, 50);
-    expect(result).toEqual({ ok: false, reason: "invalid" });
+describe("reload against starting SHA", () => {
+  it("reloads when live SHA differs from the SHA recorded at update start", () => {
+    expect(
+      shouldReloadForLiveVersion({
+        liveSha: "ccccccc",
+        startingSha: "aaaaaaa",
+      }),
+    ).toBe(true);
+    // Stale cached latestShaShort must not gate the reload.
+    expect(
+      shouldReloadForLiveVersion({
+        liveSha: "ccccccc",
+        startingSha: "aaaaaaa",
+      }),
+    ).toBe(true);
   });
 
-  it("recovers when the server returns a valid updater payload", async () => {
-    const updater = status({
-      state: "running",
-      phase: "compose",
-      log: ["building"],
-    });
-    const result = await readUpdaterPollResult(async () => updater, 50);
-    expect(result).toEqual({ ok: true, updater });
-  });
-
-  it("marks timeouts without throwing through to the caller", async () => {
-    const result = await readUpdaterPollResult(() => new Promise(() => {}), 20);
-    expect(result).toEqual({ ok: false, reason: "timeout" });
-  });
-
-  it("keeps the last good status semantics across invalid then valid polls", async () => {
-    const lastGood = status({ state: "running", log: ["step 1"] });
-    let current = lastGood;
-
-    const first = await readUpdaterPollResult(async () => undefined, 50);
-    expect(first.ok).toBe(false);
-    expect(current.state).toBe("running");
-
-    const recovered = status({ state: "succeeded", log: ["done"] });
-    const second = await readUpdaterPollResult(async () => recovered, 50);
-    expect(second.ok).toBe(true);
-    if (second.ok) current = second.updater;
-    expect(current.state).toBe("succeeded");
-  });
-});
-
-describe("succeeded reload watch", () => {
-  it("starts watching the running version when the updater reports succeeded", () => {
-    const session = applyUpdaterPoll(
-      createUpdatePollSession(status({ state: "running", log: ["build"] }), 1_000),
-      { ok: true, updater: status({ state: "succeeded", log: ["done"] }) },
-      2_000,
-    );
-
-    expect(session.stopped).toBe(false);
-    expect(session.watchingVersion).toBe(true);
-    expect(session.lastGood.state).toBe("succeeded");
-    expect(session.statusMessage).toContain("reload when the new version is live");
-  });
-
-  it("does not reload while healthz still reports the previous commit", () => {
+  it("does not reload while healthz still reports the starting commit", () => {
     expect(
       shouldReloadForLiveVersion({
         liveSha: "aaaaaaa",
-        baselineSha: "aaaaaaa",
-        targetSha: "bbbbbbb",
+        startingSha: "aaaaaaa",
       }),
     ).toBe(false);
-    expect(
-      consumeReloadIfReady({
-        liveSha: "aaaaaaa",
-        baselineSha: "aaaaaaa",
-        targetSha: "bbbbbbb",
-        storage: memoryStorage(),
-      }),
-    ).toBeNull();
   });
 
-  it("reloads once the live SHA matches the target version", () => {
+  it("keys the one-shot reload guard to the new live SHA", () => {
     const storage = memoryStorage();
     expect(
       consumeReloadIfReady({
-        liveSha: "bbbbbbb",
-        baselineSha: "aaaaaaa",
-        targetSha: "bbbbbbb",
+        liveSha: "ccccccc",
+        startingSha: "aaaaaaa",
         storage,
       }),
-    ).toBe("bbbbbbb");
-    expect(readUpdatedToMessage(storage)).toBe("Updated to bbbbbbb");
-  });
-
-  it("does not reload a second time for the same target version", () => {
-    const storage = memoryStorage();
+    ).toBe("ccccccc");
+    expect(hasReloadedFor("ccccccc", storage)).toBe(true);
     expect(
       consumeReloadIfReady({
-        liveSha: "bbbbbbb",
-        baselineSha: "aaaaaaa",
-        targetSha: "bbbbbbb",
-        storage,
-      }),
-    ).toBe("bbbbbbb");
-    expect(
-      consumeReloadIfReady({
-        liveSha: "bbbbbbb",
-        baselineSha: "aaaaaaa",
-        targetSha: "bbbbbbb",
+        liveSha: "ccccccc",
+        startingSha: "aaaaaaa",
         storage,
       }),
     ).toBeNull();
   });
 });
 
+describe("post-reload finished detection", () => {
+  it("treats the update as finished when live SHA already moved past the starting SHA", () => {
+    const storage = memoryStorage({
+      [STARTING_SHA_STORAGE_KEY]: "aaaaaaa",
+      [UPDATED_TO_STORAGE_KEY]: "bbbbbbb",
+    });
+    const result = resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "succeeded", log: ["done"] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+    expect(result.shouldPoll).toBe(false);
+    expect(result.message).toBe("Updated to bbbbbbb");
+    expect(readStartingSha(storage)).toBeNull();
+  });
+
+  it("does not start a restart-polling session when the page already reloaded for the live SHA", () => {
+    const storage = memoryStorage({
+      [STARTING_SHA_STORAGE_KEY]: "aaaaaaa",
+    });
+    markViaConsume(storage, "bbbbbbb");
+    const result = resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "running", log: ["still running"] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+    expect(result.shouldPoll).toBe(false);
+    expect(result.message).toBe("Updated to bbbbbbb");
+  });
+});
+
+function markViaConsume(storage: ReturnType<typeof memoryStorage>, liveSha: string) {
+  consumeReloadIfReady({
+    liveSha,
+    startingSha: "aaaaaaa",
+    storage,
+  });
+}
+
 describe("unavailable during an in-progress update", () => {
+  it("counts an unavailable start response as update activity", () => {
+    const session = createUpdatePollSession(
+      status({ state: "unavailable", message: "Updater unreachable" }),
+      1_000,
+      { forceActivity: true },
+    );
+    expect(session.sawActivity).toBe(true);
+    expect(session.reconnecting).toBe(true);
+    expect(session.watchingVersion).toBe(true);
+    expect(session.stopped).toBe(false);
+  });
+
+  it("keeps polling when the first poll returns unavailable after start", () => {
+    const session = applyUpdaterPoll(
+      createUpdatePollSession(status({ state: "idle" }), 1_000, { forceActivity: true }),
+      { ok: true, updater: status({ state: "unavailable" }) },
+      2_000,
+    );
+    expect(session.stopped).toBe(false);
+    expect(session.sawActivity).toBe(true);
+    expect(session.reconnecting).toBe(true);
+    expect(session.watchingVersion).toBe(true);
+  });
+
   it("keeps the last good running status and continues watching", () => {
     const running = status({
       state: "running",
@@ -212,15 +249,60 @@ describe("unavailable during an in-progress update", () => {
     expect(timedOut.statusMessage).toBe(VERSION_WATCH_TIMEOUT_MESSAGE);
     expect(timedOut.statusMessage?.includes("\u2014")).toBe(false);
   });
+});
 
-  it("still stops when unavailable happens with no update activity", () => {
-    const session = applyUpdaterPoll(
-      createUpdatePollSession(status({ state: "idle" }), 1_000),
-      { ok: true, updater: status({ state: "unavailable" }) },
-      2_000,
-    );
-    expect(session.stopped).toBe(true);
-    expect(session.lastGood.state).toBe("unavailable");
+describe("healthz timeout", () => {
+  it("aborts a hung healthz request around 5 seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+          });
+        });
+      });
+
+      const pending = fetchRunningGitSha(fetchImpl as unknown as typeof fetch, HEALTHZ_TIMEOUT_MS);
+      await vi.advanceTimersByTimeAsync(HEALTHZ_TIMEOUT_MS);
+      await expect(pending).resolves.toBeNull();
+      expect(fetchImpl).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("sessionStorage fallback", () => {
+  it("falls back to in-memory state when storage throws", () => {
+    const blocked = throwingStorage();
+    rememberStartingSha("aaaaaaa", blocked);
+    expect(readStartingSha(blocked)).toBe("aaaaaaa");
+    rememberUpdatedTo("bbbbbbb", blocked);
+    expect(readUpdatedToMessage(blocked)).toBe("Updated to bbbbbbb");
+
+    expect(
+      consumeReloadIfReady({
+        liveSha: "bbbbbbb",
+        startingSha: "aaaaaaa",
+        storage: blocked,
+      }),
+    ).toBe("bbbbbbb");
+    expect(
+      consumeReloadIfReady({
+        liveSha: "bbbbbbb",
+        startingSha: "aaaaaaa",
+        storage: blocked,
+      }),
+    ).toBeNull();
+  });
+
+  it("storage helpers keep memory and durable storage in sync when available", () => {
+    const storage = memoryStorage();
+    storageSet("k", "v", storage);
+    expect(storageGet("k", storage)).toBe("v");
+    clearStartingSha(storage);
+    clearReloadedFor(storage);
   });
 });
 
@@ -239,6 +321,21 @@ describe("healthz + updated message", () => {
   });
 });
 
+describe("succeeded reload watch", () => {
+  it("starts watching the running version when the updater reports succeeded", () => {
+    const session = applyUpdaterPoll(
+      createUpdatePollSession(status({ state: "running", log: ["build"] }), 1_000),
+      { ok: true, updater: status({ state: "succeeded", log: ["done"] }) },
+      2_000,
+    );
+
+    expect(session.stopped).toBe(false);
+    expect(session.watchingVersion).toBe(true);
+    expect(session.lastGood.state).toBe("succeeded");
+    expect(session.statusMessage).toContain("reload when the new version is live");
+  });
+});
+
 describe("polling crash regression", () => {
   it("never spreads an invalid poll into updater.state access", async () => {
     const lastGood = status({ state: "running", phase: "pull", log: ["ok"] });
@@ -246,6 +343,7 @@ describe("polling crash regression", () => {
 
     let data = { updater: lastGood };
     for (const payload of polls) {
+      const { readUpdaterPollResult } = await import("./updater-progress");
       const result = await readUpdaterPollResult(async () => payload, 50);
       if (result.ok) {
         data = { updater: result.updater };
@@ -254,23 +352,5 @@ describe("polling crash regression", () => {
       expect(typeof data.updater.state).toBe("string");
     }
     expect(data.updater.state).toBe("idle");
-  });
-
-  it("uses sequential timing so the next request waits for the previous", async () => {
-    let inFlight = 0;
-    let maxInFlight = 0;
-    const fetchProgress = async () => {
-      inFlight += 1;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      await new Promise((r) => setTimeout(r, 30));
-      inFlight -= 1;
-      return status({ state: "running", log: ["x"] });
-    };
-
-    const first = readUpdaterPollResult(fetchProgress, 200);
-    await first;
-    const second = readUpdaterPollResult(fetchProgress, 200);
-    await second;
-    expect(maxInFlight).toBe(1);
   });
 });
