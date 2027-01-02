@@ -44,6 +44,16 @@ function RepoCollage() {
       ))}
       <rect x="86" y="25" width="118" height="8" rx="4" className="auth-art-stroke" opacity="0.2" />
 
+      {/* Scan sits under labels/swatches so it never strikes through text. */}
+      <rect
+        x="36"
+        y="88"
+        width="200"
+        height="2"
+        rx="1"
+        className="auth-art-accent-fill auth-art-scan"
+      />
+
       <text
         x="52"
         y="62"
@@ -128,15 +138,6 @@ function RepoCollage() {
         rx="2"
         className="auth-art-stroke"
         opacity="0.3"
-      />
-
-      <rect
-        x="36"
-        y="22"
-        width="200"
-        height="2"
-        rx="1"
-        className="auth-art-accent-fill auth-art-scan"
       />
 
       <rect

@@ -520,8 +520,9 @@ html:not([data-theme="light"]) body {
   line-height: 1.45;
 }
 
-.auth-aside-foot {
-  margin-top: 2.5rem;
+/* Beat `.muted { margin: 0 }` so the foot keeps Skrub's mt-8 gap under features. */
+.auth-aside > .auth-aside-foot {
+  margin: 2rem 0 0;
   line-height: 1.5;
 }
 
@@ -552,6 +553,7 @@ html:not([data-theme="light"]) body {
   fill: var(--ui-accent);
 }
 
+/* Sweep only the lower content band (below labels), matching the y=88 start. */
 @keyframes auth-scan {
   0% {
     transform: translateY(0);
@@ -564,7 +566,7 @@ html:not([data-theme="light"]) body {
     opacity: 0.7;
   }
   100% {
-    transform: translateY(126px);
+    transform: translateY(60px);
     opacity: 0;
   }
 }
