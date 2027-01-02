@@ -12,7 +12,7 @@ export type TreeBlob = {
   mode: string;
   sha: string;
   type: "blob" | "tree" | "commit";
-  /** Byte size from `git ls-tree -l`, when available. */
+  /** Byte size from the GitHub tree API, when available. */
   size?: number;
 };
 
@@ -38,6 +38,10 @@ export function withNoLazyFetch(env: NodeJS.ProcessEnv = process.env): NodeJS.Pr
   };
 }
 
+function gitReadEnv(token?: string): NodeJS.ProcessEnv {
+  return withNoLazyFetch(token ? gitAuthEnv(token) : { ...process.env });
+}
+
 export async function cloneBareBlobless(options: {
   cloneUrl: string;
   branch: string;
@@ -45,7 +49,7 @@ export async function cloneBareBlobless(options: {
   workDir: string;
 }): Promise<{ gitDir: string }> {
   await mkdir(options.workDir, { recursive: true });
-  const env = gitAuthEnv(options.token);
+  const env = withNoLazyFetch(gitAuthEnv(options.token));
   await execFileAsync(
     "git",
     [
@@ -71,48 +75,67 @@ export async function gitExec(
   gitDir: string,
   args: string[],
   token?: string,
-  options?: { noLazyFetch?: boolean },
 ): Promise<{ stdout: string; stderr: string }> {
-  let env = token ? gitAuthEnv(token) : { ...process.env };
-  if (options?.noLazyFetch) env = withNoLazyFetch(env);
   const result = await execFileAsync("git", ["--git-dir", gitDir, ...args], {
-    env,
+    env: gitReadEnv(token),
     maxBuffer: 64 * 1024 * 1024,
   });
   return { stdout: String(result.stdout), stderr: String(result.stderr) };
 }
 
-export async function resolveHeadSha(gitDir: string, commitSha?: string): Promise<string> {
+export async function resolveHeadSha(
+  gitDir: string,
+  commitSha?: string,
+  token?: string,
+): Promise<string> {
   if (commitSha) return commitSha;
-  const { stdout } = await gitExec(gitDir, ["rev-parse", "HEAD"]);
+  const { stdout } = await gitExec(gitDir, ["rev-parse", "HEAD"], token);
   return stdout.trim();
 }
 
 /**
- * List blob entries at a commit. Uses `ls-tree -r -l` so callers can skip
- * oversized files before prefetching contents.
+ * List blob entries at a commit. Uses plain `ls-tree -r` so a blobless clone
+ * does not lazy-fetch file contents just to learn sizes.
  */
-export async function listTreeBlobs(gitDir: string, commitSha: string): Promise<TreeBlob[]> {
-  const { stdout } = await gitExec(gitDir, ["ls-tree", "-r", "-l", commitSha]);
+export async function listTreeBlobs(
+  gitDir: string,
+  commitSha: string,
+  token?: string,
+): Promise<TreeBlob[]> {
+  const { stdout } = await gitExec(gitDir, ["ls-tree", "-r", commitSha], token);
   const blobs: TreeBlob[] = [];
   for (const line of stdout.split("\n")) {
     if (!line.trim()) continue;
-    // With -l: <mode> SP <type> SP <object> SP <size> TAB <file>
-    // Size may be "-" for non-blobs; we only keep blobs.
-    const match = line.match(/^(\d+)\s(\w+)\s([a-f0-9]{40})\s+(\d+|-)\t(.+)$/);
+    const match = line.match(/^(\d+)\s(\w+)\s([a-f0-9]{40})\t(.+)$/);
     if (!match) continue;
-    const [, mode, type, sha, sizeRaw, path] = match;
+    const [, mode, type, sha, path] = match;
     if (type !== "blob") continue;
-    const size = sizeRaw === "-" ? undefined : Number.parseInt(sizeRaw ?? "", 10);
     blobs.push({
       path: path ?? "",
       mode: mode ?? "",
       sha: sha ?? "",
       type: "blob",
-      size: Number.isFinite(size) ? size : undefined,
     });
   }
   return blobs;
+}
+
+/** Object IDs promised by the remote but not present locally. Does not fetch. */
+export async function listMissingObjectIds(
+  gitDir: string,
+  token?: string,
+  rev = "HEAD",
+): Promise<Set<string>> {
+  const { stdout } = await gitExec(
+    gitDir,
+    ["rev-list", "--objects", "--missing=print", "--no-object-names", rev],
+    token,
+  );
+  const missing = new Set<string>();
+  for (const line of stdout.split("\n")) {
+    if (line.startsWith("?")) missing.add(line.slice(1).trim());
+  }
+  return missing;
 }
 
 /**
@@ -190,8 +213,39 @@ export async function prefetchBlobs(
   return { requested: shas.length, unique: unique.length };
 }
 
+/**
+ * Read sizes for object IDs that are already local. Uses `--batch-all-objects`
+ * so missing promised blobs are omitted instead of triggering a fatal fetch.
+ */
+export async function batchCheckBlobSizes(
+  gitDir: string,
+  shas: string[],
+  token?: string,
+): Promise<Map<string, number>> {
+  const sizes = new Map<string, number>();
+  if (shas.length === 0) return sizes;
+
+  const wanted = new Set(shas);
+  const { stdout } = await gitExec(
+    gitDir,
+    ["cat-file", "--batch-check", "--batch-all-objects"],
+    token,
+  );
+  for (const line of stdout.split("\n")) {
+    if (!line.trim()) continue;
+    const parts = line.split(" ");
+    const sha = parts[0] ?? "";
+    if (!wanted.has(sha)) continue;
+    const kind = parts[1] ?? "";
+    if (kind !== "blob") continue;
+    const size = Number.parseInt(parts[2] ?? "", 10);
+    if (Number.isFinite(size) && size >= 0) sizes.set(sha, size);
+  }
+  return sizes;
+}
+
 export async function catBlob(gitDir: string, sha: string, token?: string): Promise<Buffer> {
-  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha], token, { noLazyFetch: true });
+  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha], token);
   return Buffer.from(stdout, "utf8");
 }
 
@@ -207,7 +261,6 @@ export async function fetchBlobBatch(
   const result = new Map<string, Buffer>();
   if (shas.length === 0) return result;
 
-  // Preserve order but avoid asking cat-file for the same oid twice.
   const unique: string[] = [];
   const seen = new Set<string>();
   for (const sha of shas) {
@@ -216,16 +269,26 @@ export async function fetchBlobBatch(
     unique.push(sha);
   }
 
+  // With GIT_NO_LAZY_FETCH, cat-file fatals on the first missing oid instead of
+  // printing "<oid> missing". Filter to local objects first.
+  const localSizes = await batchCheckBlobSizes(gitDir, unique, token);
+  const local = unique.filter((sha) => localSizes.has(sha));
+  const missingCount = unique.length - local.length;
+  if (local.length === 0) {
+    if (missingCount > 0) {
+      log.warn("skipped missing blobs after prefetch", { missingCount });
+    }
+    return result;
+  }
+
   return new Promise((resolve, reject) => {
-    const env = withNoLazyFetch(token ? gitAuthEnv(token) : process.env);
     const child = spawn("git", ["--git-dir", gitDir, "cat-file", "--batch"], {
       stdio: ["pipe", "pipe", "pipe"],
-      env,
+      env: gitReadEnv(token),
     });
     let stdoutBuf = Buffer.alloc(0);
     let stderrBuf = "";
     let settled = false;
-    let missingCount = 0;
 
     const fail = (error: Error) => {
       if (settled) return;
@@ -258,9 +321,7 @@ export async function fetchBlobBatch(
           break;
         }
 
-        // Missing or ambiguous: "<oid> missing" / "<oid> ambiguous"
         if (/\s(?:missing|ambiguous)$/.test(header)) {
-          missingCount += 1;
           stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
           continue;
         }
@@ -269,7 +330,6 @@ export async function fetchBlobBatch(
         const sha = parts[0] ?? "";
         const kind = parts[1] ?? "";
         if (kind === "missing" || kind === "ambiguous") {
-          missingCount += 1;
           stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
           continue;
         }
@@ -283,15 +343,13 @@ export async function fetchBlobBatch(
 
         const bodyStart = headerEnd + 1;
         const bodyEnd = bodyStart + size;
-        const trailerEnd = bodyEnd + 1; // trailing LF after the payload
+        const trailerEnd = bodyEnd + 1;
         if (stdoutBuf.length < trailerEnd) break;
 
-        // Copy out of the sliding buffer so we can release the prefix.
         result.set(sha, Buffer.from(stdoutBuf.subarray(bodyStart, bodyEnd)));
         stdoutBuf = stdoutBuf.subarray(trailerEnd);
       }
 
-      // Cap retained buffer growth if git emits unexpected data.
       if (stdoutBuf.length > 8 * 1024 * 1024 && stdoutBuf.indexOf("\n") < 0) {
         fail(new Error("git cat-file --batch produced an oversized headerless buffer"));
         child.kill("SIGTERM");
@@ -316,8 +374,8 @@ export async function fetchBlobBatch(
     });
 
     const writeNext = (index: number) => {
-      for (let i = index; i < unique.length; i += 1) {
-        const ok = child.stdin.write(`${unique[i]}\n`);
+      for (let i = index; i < local.length; i += 1) {
+        const ok = child.stdin.write(`${local[i]}\n`);
         if (!ok) {
           child.stdin.once("drain", () => writeNext(i + 1));
           return;

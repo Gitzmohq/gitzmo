@@ -21,6 +21,7 @@ import { Octokit } from "@octokit/rest";
 import { eq, inArray } from "drizzle-orm";
 import { INDEX_IGNORE_PATHS, MAX_FILE_BYTES, MAX_FILES, PARSER_VERSION } from "./constants";
 import {
+  batchCheckBlobSizes,
   buildTreeFromGithubApi,
   cleanupWorkspace,
   cloneBareBlobless,
@@ -259,9 +260,9 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       if (options.commitSha) {
         commitSha = options.commitSha;
       } else {
-        commitSha = await resolveHeadSha(gitDir);
+        commitSha = await resolveHeadSha(gitDir, undefined, tokenResult.token);
       }
-      const treeBlobs = await listTreeBlobs(gitDir, commitSha);
+      const treeBlobs = await listTreeBlobs(gitDir, commitSha, tokenResult.token);
       blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size }));
     } catch (cloneError) {
       usedGithubFallback = true;
@@ -292,11 +293,16 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       INDEX_IGNORE_PATHS,
     ).filter((f) => detectLanguage(f.path) !== null);
 
-    const indexedFiles = languageFiles.filter((f) => f.size == null || f.size <= MAX_FILE_BYTES);
-    const oversizedSkipped = languageFiles.length - indexedFiles.length;
+    // GitHub tree API includes sizes. A blobless clone does not, until after prefetch.
+    const sizedLanguageFiles = usedGithubFallback
+      ? languageFiles.filter((f) => f.size == null || f.size <= MAX_FILE_BYTES)
+      : languageFiles;
+    const apiOversizedSkipped = usedGithubFallback
+      ? languageFiles.length - sizedLanguageFiles.length
+      : 0;
 
-    const capped = indexedFiles.slice(0, MAX_FILES);
-    const skippedFileCount = indexedFiles.length - capped.length + oversizedSkipped;
+    const capped = sizedLanguageFiles.slice(0, MAX_FILES);
+    let skippedFileCount = sizedLanguageFiles.length - capped.length + apiOversizedSkipped;
 
     const fileAnalyses = new Map<string, FileAnalysis & { blobSha: string }>();
     const pathsSet = new Set(capped.map((f) => f.path));
@@ -310,6 +316,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     ];
 
     let blobContents: Map<string, Buffer>;
+    const oversizedShas = new Set<string>();
     if (!usedGithubFallback) {
       if (shasNeedingContent.length > 0) {
         const prefetch = await prefetchBlobs(gitDir, shasNeedingContent, tokenResult.token);
@@ -318,7 +325,19 @@ export async function indexRepository(options: IndexRepositoryOptions) {
           unique: prefetch.unique,
         });
       }
-      blobContents = await fetchBlobBatch(gitDir, shasNeedingContent, tokenResult.token);
+      const sizes = await batchCheckBlobSizes(gitDir, shasNeedingContent, tokenResult.token);
+      const readableShas: string[] = [];
+      for (const sha of shasNeedingContent) {
+        const size = sizes.get(sha);
+        if (size == null) continue;
+        if (size > MAX_FILE_BYTES) {
+          oversizedShas.add(sha);
+          continue;
+        }
+        readableShas.push(sha);
+      }
+      skippedFileCount += capped.filter((f) => oversizedShas.has(f.sha)).length;
+      blobContents = await fetchBlobBatch(gitDir, readableShas, tokenResult.token);
     } else {
       blobContents = new Map();
       const octokit = new Octokit({ auth: tokenResult.token });
@@ -330,6 +349,8 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const newCacheRows: Array<typeof codeBlobAnalysis.$inferInsert> = [];
 
     for (const file of capped) {
+      if (oversizedShas.has(file.sha)) continue;
+
       let analysis = cache.get(file.sha);
       if (analysis) {
         fileAnalyses.set(file.path, { ...analysis, blobSha: file.sha });

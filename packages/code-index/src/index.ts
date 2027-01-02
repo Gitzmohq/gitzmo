@@ -5,12 +5,14 @@ export {
   PARSER_VERSION,
 } from "./constants";
 export {
+  batchCheckBlobSizes,
   buildTreeFromGithubApi,
   catBlob,
   cleanupWorkspace,
   cloneBareBlobless,
   fetchBlobBatch,
   gitAuthEnv,
+  listMissingObjectIds,
   listTreeBlobs,
   prefetchBlobs,
   withNoLazyFetch,
