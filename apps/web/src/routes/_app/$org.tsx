@@ -2,6 +2,7 @@ import { SidebarInset, SidebarProvider } from "@gitzmo/ui";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/shell/app-sidebar";
+import { OverviewSkeleton } from "#/components/shell/route-skeletons";
 import { ScrollToTopButton } from "#/components/shell/scroll-to-top";
 import { ShellHeader } from "#/components/shell/shell-header";
 import { getOrganizationBySlug } from "#/lib/org.functions";
@@ -32,6 +33,9 @@ export const Route = createFileRoute("/_app/$org")({
     const organizations = context.organizations;
     return { organization, organizations };
   },
+  pendingComponent: OverviewSkeleton,
+  pendingMs: 0,
+  pendingMinMs: 0,
   staleTime: ROUTE_DATA_CACHE_TTL_MS,
   gcTime: 30 * 60_000,
   component: OrgShell,

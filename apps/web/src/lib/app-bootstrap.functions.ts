@@ -26,7 +26,15 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
     };
   }
   const headers = getRequestHeaders();
-  const session = await getAuth().api.getSession({ headers });
+  // Session and org list both authenticate from the same request cookies, so
+  // fetch them together. On Neon this overlaps cold-start latency instead of
+  // paying two serial round trips.
+  const [session, organizationsResult] = await Promise.all([
+    getAuth().api.getSession({ headers }),
+    getAuth()
+      .api.listOrganizations({ headers })
+      .catch(() => [] as Array<{ id: string; name: string; slug: string; logo?: string | null }>),
+  ]);
   if (!session) {
     return {
       session: null,
@@ -35,7 +43,7 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
       instanceVersion,
     };
   }
-  const organizations = (await getAuth().api.listOrganizations({ headers })) ?? [];
+  const organizations = organizationsResult ?? [];
   return {
     session: sanitizeSessionForClient(session),
     organizations,

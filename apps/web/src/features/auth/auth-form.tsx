@@ -1,7 +1,14 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
-import { type FormEvent, type ReactNode, useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
 import { authClient } from "#/lib/auth-browser";
+import {
+  DEFAULT_POST_AUTH_CALLBACK,
+  navigatePostAuthDestination,
+  preparePostAuthNavigation,
+} from "#/lib/post-auth-navigation";
 
 export type AuthFormMode = "sign-in" | "register" | "forgot" | "reset";
 
@@ -14,6 +21,7 @@ function Field(props: {
   placeholder?: string;
   required?: boolean;
   minLength?: number;
+  disabled?: boolean;
   side?: ReactNode;
   onChange: (value: string) => void;
 }) {
@@ -32,37 +40,95 @@ function Field(props: {
         placeholder={props.placeholder}
         required={props.required}
         minLength={props.minLength}
+        disabled={props.disabled}
         onChange={(event) => props.onChange(event.target.value)}
       />
     </div>
   );
 }
 
+function AuthSubmitButton(props: {
+  pending: boolean;
+  disabled?: boolean;
+  pendingLabel: string;
+  idleLabel: string;
+}) {
+  return (
+    <Button
+      className="sdk-button auth-cta"
+      type="submit"
+      disabled={props.disabled || props.pending}
+      aria-busy={props.pending || undefined}
+    >
+      {props.pending ? (
+        <span className="auth-cta-pending">
+          <Loader2 className="auth-cta-spinner" aria-hidden="true" size={16} />
+          {props.pendingLabel}
+        </span>
+      ) : (
+        props.idleLabel
+      )}
+    </Button>
+  );
+}
+
+async function completeAuthAndNavigate(options: {
+  callbackURL?: string;
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  const prepared = await preparePostAuthNavigation({
+    callbackURL: options.callbackURL || DEFAULT_POST_AUTH_CALLBACK,
+    fetchBootstrap: () => getAppBootstrap(),
+  });
+
+  if (typeof console !== "undefined" && console.debug) {
+    console.debug("[gitzmo:auth] post-auth timings", prepared.timings, prepared.destination);
+  }
+
+  await navigatePostAuthDestination(
+    options.navigate as (opts: never) => Promise<unknown> | unknown,
+    prepared.destination,
+  );
+}
+
 export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setError(null);
-    startTransition(async () => {
+    setPending(true);
+    try {
       const result = await authClient.signIn.email({
         email: email.trim(),
         password,
-        callbackURL: props.callbackURL || "/onboarding",
+        // Navigation is owned by the client so we can seed the route cache and
+        // skip the legacy full-page /onboarding bounce.
+        callbackURL: props.callbackURL || DEFAULT_POST_AUTH_CALLBACK,
       });
       if (result.error) {
         setError(result.error.message || "Sign-in failed. Please try again.");
+        setPending(false);
         return;
       }
-      window.location.href = props.callbackURL || "/onboarding";
-    });
+      await completeAuthAndNavigate({
+        callbackURL: props.callbackURL,
+        navigate,
+      });
+      // Stay pending through the route transition; the destination skeleton takes over.
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
+      setPending(false);
+    }
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate>
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-busy={pending || undefined}>
       <Field
         id="sign-in-email"
         label="Email"
@@ -71,6 +137,7 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
         autoComplete="email"
         placeholder="you@example.com"
         required
+        disabled={pending || props.disabled}
         onChange={setEmail}
       />
       <Field
@@ -82,6 +149,7 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
         placeholder="************"
         required
         minLength={8}
+        disabled={pending || props.disabled}
         side={
           <Link to="/forgot-password" className="auth-field-side-link">
             Forgot your password?
@@ -94,9 +162,12 @@ export function SignInForm(props: { callbackURL?: string; disabled?: boolean }) 
           {error}
         </p>
       ) : null}
-      <Button className="sdk-button auth-cta" type="submit" disabled={props.disabled || pending}>
-        {pending ? "Signing in…" : "Sign in"}
-      </Button>
+      <AuthSubmitButton
+        pending={pending}
+        disabled={props.disabled}
+        pendingLabel="Signing in..."
+        idleLabel="Sign in"
+      />
     </form>
   );
 }
@@ -107,15 +178,17 @@ export function RegisterForm(props: {
   defaultEmail?: string;
   titleHint?: string;
 }) {
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState(props.defaultEmail ?? "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setError(null);
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -125,23 +198,31 @@ export function RegisterForm(props: {
       setError("Password must be at least 8 characters.");
       return;
     }
-    startTransition(async () => {
+    setPending(true);
+    try {
       const result = await authClient.signUp.email({
         name: name.trim() || email.trim().split("@")[0] || "Owner",
         email: email.trim(),
         password,
-        callbackURL: props.callbackURL || "/onboarding",
+        callbackURL: props.callbackURL || DEFAULT_POST_AUTH_CALLBACK,
       });
       if (result.error) {
         setError(result.error.message || "Could not create your account.");
+        setPending(false);
         return;
       }
-      window.location.href = props.callbackURL || "/onboarding";
-    });
+      await completeAuthAndNavigate({
+        callbackURL: props.callbackURL,
+        navigate,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create your account.");
+      setPending(false);
+    }
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate>
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-busy={pending || undefined}>
       {props.titleHint ? <p className="muted tiny">{props.titleHint}</p> : null}
       <Field
         id="register-name"
@@ -150,6 +231,7 @@ export function RegisterForm(props: {
         autoComplete="name"
         placeholder="Ada Lovelace"
         required
+        disabled={pending || props.disabled}
         onChange={setName}
       />
       <Field
@@ -160,6 +242,7 @@ export function RegisterForm(props: {
         autoComplete="email"
         placeholder="you@example.com"
         required
+        disabled={pending || props.disabled}
         onChange={setEmail}
       />
       <Field
@@ -171,6 +254,7 @@ export function RegisterForm(props: {
         placeholder="At least 8 characters"
         required
         minLength={8}
+        disabled={pending || props.disabled}
         onChange={setPassword}
       />
       <Field
@@ -182,6 +266,7 @@ export function RegisterForm(props: {
         placeholder="************"
         required
         minLength={8}
+        disabled={pending || props.disabled}
         onChange={setConfirmPassword}
       />
       {error ? (
@@ -189,9 +274,12 @@ export function RegisterForm(props: {
           {error}
         </p>
       ) : null}
-      <Button className="sdk-button auth-cta" type="submit" disabled={props.disabled || pending}>
-        {pending ? "Creating account…" : "Create account"}
-      </Button>
+      <AuthSubmitButton
+        pending={pending}
+        disabled={props.disabled}
+        pendingLabel="Creating account..."
+        idleLabel="Create account"
+      />
     </form>
   );
 }
@@ -200,13 +288,15 @@ export function ForgotPasswordForm(props: { disabled?: boolean }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setError(null);
     setMessage(null);
-    startTransition(async () => {
+    setPending(true);
+    try {
       const result = await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo: `${window.location.origin}/reset-password`,
@@ -218,11 +308,15 @@ export function ForgotPasswordForm(props: { disabled?: boolean }) {
       setMessage(
         "If that email exists in Gitzmo, check your inbox for a reset link. With EMAIL_PROVIDER=console, the link is printed in the web server logs.",
       );
-    });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send a reset email.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate>
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-busy={pending || undefined}>
       <Field
         id="forgot-email"
         label="Email"
@@ -231,6 +325,7 @@ export function ForgotPasswordForm(props: { disabled?: boolean }) {
         autoComplete="email"
         placeholder="you@example.com"
         required
+        disabled={pending || props.disabled}
         onChange={setEmail}
       />
       {error ? (
@@ -243,21 +338,26 @@ export function ForgotPasswordForm(props: { disabled?: boolean }) {
           {message}
         </p>
       ) : null}
-      <Button className="sdk-button auth-cta" type="submit" disabled={props.disabled || pending}>
-        {pending ? "Sending…" : "Send reset link"}
-      </Button>
+      <AuthSubmitButton
+        pending={pending}
+        disabled={props.disabled}
+        pendingLabel="Sending..."
+        idleLabel="Send reset link"
+      />
     </form>
   );
 }
 
 export function ResetPasswordForm(props: { token: string; disabled?: boolean }) {
+  const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setError(null);
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -267,21 +367,26 @@ export function ResetPasswordForm(props: { token: string; disabled?: boolean }) 
       setError("Password must be at least 8 characters.");
       return;
     }
-    startTransition(async () => {
+    setPending(true);
+    try {
       const result = await authClient.resetPassword({
         newPassword: password,
         token: props.token,
       });
       if (result.error) {
         setError(result.error.message || "Could not reset your password.");
+        setPending(false);
         return;
       }
-      window.location.href = "/sign-in?reset=1";
-    });
+      await navigate({ to: "/sign-in", search: { reset: "1" } });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reset your password.");
+      setPending(false);
+    }
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate>
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-busy={pending || undefined}>
       <Field
         id="reset-password"
         label="New password"
@@ -291,6 +396,7 @@ export function ResetPasswordForm(props: { token: string; disabled?: boolean }) 
         placeholder="At least 8 characters"
         required
         minLength={8}
+        disabled={pending || props.disabled}
         onChange={setPassword}
       />
       <Field
@@ -302,6 +408,7 @@ export function ResetPasswordForm(props: { token: string; disabled?: boolean }) 
         placeholder="************"
         required
         minLength={8}
+        disabled={pending || props.disabled}
         onChange={setConfirmPassword}
       />
       {error ? (
@@ -309,9 +416,12 @@ export function ResetPasswordForm(props: { token: string; disabled?: boolean }) 
           {error}
         </p>
       ) : null}
-      <Button className="sdk-button auth-cta" type="submit" disabled={props.disabled || pending}>
-        {pending ? "Saving…" : "Update password"}
-      </Button>
+      <AuthSubmitButton
+        pending={pending}
+        disabled={props.disabled}
+        pendingLabel="Saving..."
+        idleLabel="Update password"
+      />
     </form>
   );
 }

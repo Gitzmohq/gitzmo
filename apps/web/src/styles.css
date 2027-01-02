@@ -900,6 +900,29 @@ html[data-theme="dark"] .status-ok {
   width: 100%;
 }
 
+.auth-cta-pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.auth-cta-spinner {
+  animation: auth-cta-spin 0.8s linear infinite;
+}
+
+@keyframes auth-cta-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-cta-spinner {
+    animation: none;
+  }
+}
+
 .sdk-button.secondary {
   background: transparent;
   border-color: var(--ui-border);

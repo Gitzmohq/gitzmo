@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { OverviewSkeleton } from "#/components/shell/route-skeletons";
 import { getAppBootstrap } from "#/lib/app-bootstrap.functions";
 import {
   clearRouteDataCache,
@@ -37,6 +38,10 @@ export const Route = createFileRoute("/_app")({
     }
     return { session, organizations, betaNotice, instanceVersion };
   },
+  // Post-auth client navigations should show the app skeleton instead of a frozen auth form.
+  pendingComponent: OverviewSkeleton,
+  pendingMs: 0,
+  pendingMinMs: 0,
   staleTime: ROUTE_DATA_CACHE_TTL_MS,
   gcTime: 30 * 60_000,
   component: AppLayout,
