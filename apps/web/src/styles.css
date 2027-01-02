@@ -322,12 +322,13 @@ html:not([data-theme="light"]) body {
 .auth-atmosphere-grid {
   position: absolute;
   inset: 0;
-  opacity: 0.35;
+  /* Stronger than the old card-era look, so the open two-column shell still reads the grid. */
+  opacity: 0.55;
   background-image:
-    linear-gradient(color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px);
+    linear-gradient(color-mix(in oklab, var(--ui-text) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--ui-text) 14%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 75%);
+  mask-image: radial-gradient(circle at 50% 40%, black 40%, transparent 88%);
   animation: auth-grid-drift 28s linear infinite;
 }
 
@@ -377,28 +378,46 @@ html:not([data-theme="light"]) body {
   }
 }
 
-.auth-card {
-  width: min(26rem, 100%);
+.auth-shell-split {
+  align-items: stretch;
+  place-items: stretch;
+  padding: 2.5rem 1.25rem 3rem;
+}
+
+.auth-split {
+  position: relative;
+  z-index: 1;
+  width: min(64rem, 100%);
+  margin: 0 auto;
   display: grid;
-  gap: 1.1rem;
-  padding: 1.75rem 1.5rem 1.4rem;
-  background: color-mix(in oklab, var(--ui-panel-elevated) 92%, transparent);
-  border: 1px solid var(--ui-border);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-form-column {
+  width: min(26rem, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 1rem 0.85rem;
   border-radius: 14px;
-  box-shadow: var(--ui-shadow);
-  backdrop-filter: blur(10px);
+  background: color-mix(in oklab, var(--ui-bg) 72%, transparent);
+  backdrop-filter: blur(8px);
   animation: rise-in 480ms var(--ease-out, ease) both;
 }
 
-.auth-card-header {
+.auth-form-header {
   display: grid;
   gap: 0.35rem;
   justify-items: start;
 }
 
 .auth-logo {
-  margin-bottom: 0.35rem;
-  animation: rise-in 420ms var(--ease-out, ease) both;
+  margin-bottom: 0.2rem;
 }
 
 .auth-eyebrow {
@@ -410,41 +429,42 @@ html:not([data-theme="light"]) body {
   text-transform: uppercase;
 }
 
-.auth-card h1 {
+.auth-form-column h1 {
   margin: 0;
   font-family: "Fraunces", "IBM Plex Serif", Georgia, serif;
-  font-size: clamp(1.7rem, 3vw, 2rem);
+  font-size: clamp(1.85rem, 3vw, 2.25rem);
   font-weight: 650;
   letter-spacing: -0.03em;
   line-height: 1.15;
 }
 
 .auth-lead {
-  max-width: 34ch;
+  max-width: 38ch;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-.auth-card-body,
-.auth-card-footer {
+.auth-form-body,
+.auth-form-footer {
   display: grid;
   gap: 0.85rem;
 }
 
-.auth-card-footer {
-  padding-top: 0.15rem;
-  border-top: 1px solid var(--ui-border);
+.auth-form-footer {
   color: var(--ui-text-secondary);
   font-size: 13px;
+  text-align: center;
 }
 
-.auth-card-footer a,
-.auth-secondary-links a {
-  color: var(--ui-text);
+.auth-form-footer a,
+.auth-aside-foot a {
+  color: var(--ui-accent-text);
   font-weight: 600;
   text-decoration: none;
 }
 
-.auth-card-footer a:hover,
-.auth-secondary-links a:hover {
+.auth-form-footer a:hover,
+.auth-aside-foot a:hover {
   text-decoration: underline;
 }
 
@@ -461,13 +481,33 @@ html:not([data-theme="light"]) body {
   color: var(--ui-text);
 }
 
+.auth-field-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.auth-field-side-link {
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-field-side-link:hover {
+  color: var(--ui-accent-text);
+  text-decoration: underline;
+}
+
 .auth-input {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--ui-bg) 80%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ui-panel-elevated) 88%, transparent);
   color: var(--ui-text);
   font: inherit;
   font-weight: 500;
@@ -487,21 +527,258 @@ html:not([data-theme="light"]) body {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ui-accent) 18%, transparent);
 }
 
-.auth-secondary-links {
-  margin: 0;
-  display: flex;
-  justify-content: flex-end;
-  font-size: 13px;
-  color: var(--ui-text-secondary);
-}
-
-.auth-migration-note {
-  margin-top: 0.15rem;
-}
-
 .auth-cta {
   width: 100%;
   min-height: 2.55rem;
+}
+
+.auth-visual-column {
+  display: none;
+  min-width: 0;
+  padding: 1rem 0 1rem 3rem;
+  border-left: 1px solid color-mix(in oklab, var(--ui-border) 85%, transparent);
+}
+
+.auth-aside {
+  min-width: 0;
+}
+
+.auth-aside-art {
+  margin-bottom: 2rem;
+  max-width: 22rem;
+  padding: 0.65rem;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--ui-bg) 68%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.auth-aside-label {
+  margin: 0 0 1.15rem;
+  color: var(--ui-text-secondary);
+  font-family: "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-aside-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.15rem;
+}
+
+.auth-aside-feature {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+}
+
+.auth-aside-feature-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-accent-text);
+}
+
+.auth-aside-feature-copy {
+  min-width: 0;
+  padding-top: 0.15rem;
+}
+
+.auth-aside-feature-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-aside-feature-copy .muted {
+  margin-top: 0.2rem;
+  line-height: 1.45;
+}
+
+/* Beat `.muted { margin: 0 }` so the foot keeps Skrub's mt-8 gap under features. */
+.auth-aside > .auth-aside-foot {
+  margin: 2rem 0 0;
+  line-height: 1.5;
+}
+
+.auth-art {
+  width: 100%;
+  height: auto;
+  color: var(--ui-text);
+}
+
+.auth-art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-art-stroke {
+  stroke: currentColor;
+}
+
+.auth-art-fill {
+  fill: currentColor;
+}
+
+.auth-art-accent {
+  stroke: var(--ui-accent);
+}
+
+.auth-art-accent-fill {
+  fill: var(--ui-accent);
+}
+
+.auth-art-edge {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+}
+
+.auth-art-node-halo {
+  opacity: 0.08;
+}
+
+.auth-art-node-core {
+  fill: var(--ui-bg);
+}
+
+.auth-art-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-art-callout {
+  opacity: 0.95;
+  /* Keep the chip parked; fade only so it never drifts into node labels. */
+  transform: none;
+}
+
+@keyframes auth-edge-draw {
+  0%,
+  8% {
+    stroke-dashoffset: 120;
+    opacity: 0.12;
+  }
+  28%,
+  72% {
+    stroke-dashoffset: 0;
+    opacity: 0.38;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.22;
+  }
+}
+
+@keyframes auth-node-lit {
+  0%,
+  10% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  30%,
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes auth-node-halo {
+  0%,
+  12% {
+    opacity: 0.04;
+    transform: scale(0.7);
+  }
+  36%,
+  62% {
+    opacity: 0.18;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.06;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes auth-pulse-ring {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes auth-callout-in {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-art .auth-art-edge {
+    animation: auth-edge-draw 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-node {
+    animation: auth-node-lit 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-node-halo {
+    animation: auth-node-halo 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-pulse {
+    animation: auth-pulse-ring 3.6s ease-out infinite both;
+  }
+
+  .auth-art .auth-art-callout {
+    animation: auth-callout-in 3.6s ease-out infinite both;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth-shell-split {
+    padding-block: 3rem;
+  }
+
+  .auth-split {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: 5rem;
+  }
+
+  .auth-form-column {
+    margin: 0;
+  }
+
+  .auth-visual-column {
+    display: block;
+  }
 }
 
 .auth-panel {
@@ -611,8 +888,16 @@ html[data-theme="dark"] .status-ok {
 }
 
 .auth-cta {
-  justify-self: start;
   text-decoration: none;
+}
+
+.auth-panel > .auth-cta {
+  justify-self: start;
+}
+
+.auth-form .auth-cta {
+  justify-self: stretch;
+  width: 100%;
 }
 
 .sdk-button.secondary {
@@ -3678,6 +3963,8 @@ html[data-theme="dark"] .repo-card:hover {
   .sdk-button,
   .sdk-switch-thumb,
   .brand-mark,
+  .auth-form-column,
+  .auth-form-column h1,
   .auth-panel h1,
   .page-header h1,
   .gz-page-header h1,
@@ -3685,6 +3972,13 @@ html[data-theme="dark"] .repo-card:hover {
   .auth-panel > .auth-cta,
   .auth-panel > .status-warn,
   .auth-panel > form,
+  .auth-art .auth-art-edge,
+  .auth-art .auth-art-node,
+  .auth-art .auth-art-node-halo,
+  .auth-art .auth-art-pulse,
+  .auth-art .auth-art-callout,
+  .auth-atmosphere-grid,
+  .auth-atmosphere-glow,
   .app-shell,
   .gz-sidebar,
   .gz-sidebar-item,
