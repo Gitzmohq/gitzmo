@@ -300,7 +300,81 @@ html:not([data-theme="light"]) body {
   display: grid;
   place-items: center;
   padding: 2rem 1rem;
-  background: var(--ui-bg);
+}
+
+.auth-shell-v2 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 10% -10%, color-mix(in oklab, var(--ui-accent) 12%, transparent), transparent 55%),
+    radial-gradient(90% 70% at 100% 0%, color-mix(in oklab, var(--ui-accent) 8%, transparent), transparent 50%),
+    var(--ui-bg);
+}
+
+.auth-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.auth-atmosphere-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 75%);
+  animation: auth-grid-drift 28s linear infinite;
+}
+
+.auth-atmosphere-glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(48px);
+  opacity: 0.45;
+}
+
+.auth-atmosphere-glow-a {
+  width: 22rem;
+  height: 22rem;
+  top: -6rem;
+  left: -4rem;
+  background: color-mix(in oklab, var(--ui-accent) 28%, transparent);
+  animation: auth-glow-pulse 8s var(--ease-in-out, ease-in-out) infinite;
+}
+
+.auth-atmosphere-glow-b {
+  width: 18rem;
+  height: 18rem;
+  right: -3rem;
+  bottom: 8%;
+  background: color-mix(in oklab, var(--ui-accent) 18%, transparent);
+  animation: auth-glow-pulse 10s var(--ease-in-out, ease-in-out) infinite reverse;
+}
+
+@keyframes auth-grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -48px, 0);
+  }
+}
+
+@keyframes auth-glow-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.55;
+  }
 }
 
 .auth-shell-split {
@@ -310,6 +384,8 @@ html:not([data-theme="light"]) body {
 }
 
 .auth-split {
+  position: relative;
+  z-index: 1;
   width: min(64rem, 100%);
   margin: 0 auto;
   display: grid;
@@ -326,6 +402,10 @@ html:not([data-theme="light"]) body {
   display: grid;
   gap: 1.5rem;
   min-width: 0;
+  padding: 1rem 0.85rem;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--ui-bg) 72%, transparent);
+  backdrop-filter: blur(8px);
   animation: rise-in 480ms var(--ease-out, ease) both;
 }
 
@@ -454,8 +534,8 @@ html:not([data-theme="light"]) body {
 .auth-visual-column {
   display: none;
   min-width: 0;
-  padding-left: 3rem;
-  border-left: 1px solid var(--ui-border);
+  padding: 1rem 0 1rem 3rem;
+  border-left: 1px solid color-mix(in oklab, var(--ui-border) 85%, transparent);
 }
 
 .auth-aside {
@@ -465,6 +545,10 @@ html:not([data-theme="light"]) body {
 .auth-aside-art {
   margin-bottom: 2rem;
   max-width: 22rem;
+  padding: 0.65rem;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--ui-bg) 68%, transparent);
+  backdrop-filter: blur(6px);
 }
 
 .auth-aside-label {
@@ -553,44 +637,102 @@ html:not([data-theme="light"]) body {
   fill: var(--ui-accent);
 }
 
-/* Sweep only the lower content band (below labels), matching the y=88 start. */
-@keyframes auth-scan {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.7;
-  }
-  90% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateY(60px);
-    opacity: 0;
-  }
+.auth-art-edge {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
 }
 
-@keyframes auth-swatch {
+.auth-art-node-halo {
+  opacity: 0.08;
+}
+
+.auth-art-node-core {
+  fill: var(--ui-bg);
+}
+
+.auth-art-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-art-callout {
+  opacity: 0.95;
+}
+
+@keyframes auth-edge-draw {
   0%,
   8% {
-    transform: scale(0.7);
-    opacity: 0;
+    stroke-dashoffset: 120;
+    opacity: 0.12;
   }
   28%,
+  72% {
+    stroke-dashoffset: 0;
+    opacity: 0.38;
+  }
   100% {
-    transform: scale(1);
-    opacity: 1;
+    stroke-dashoffset: 0;
+    opacity: 0.22;
   }
 }
 
-@keyframes auth-rise {
+@keyframes auth-node-lit {
   0%,
   10% {
-    opacity: 0;
-    transform: translateY(5px);
+    opacity: 0.35;
+    transform: scale(0.92);
   }
-  32%,
+  30%,
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes auth-node-halo {
+  0%,
+  12% {
+    opacity: 0.04;
+    transform: scale(0.7);
+  }
+  36%,
+  62% {
+    opacity: 0.18;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.06;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes auth-pulse-ring {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes auth-callout-in {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  60%,
   100% {
     opacity: 1;
     transform: none;
@@ -598,16 +740,24 @@ html:not([data-theme="light"]) body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .auth-art .auth-art-scan {
-    animation: auth-scan 3.2s linear infinite;
+  .auth-art .auth-art-edge {
+    animation: auth-edge-draw 3.6s ease-in-out infinite both;
   }
 
-  .auth-art .auth-art-swatch {
-    animation: auth-swatch 2.8s cubic-bezier(0.3, 1.3, 0.5, 1) infinite both;
+  .auth-art .auth-art-node {
+    animation: auth-node-lit 3.6s ease-in-out infinite both;
   }
 
-  .auth-art .auth-art-rise {
-    animation: auth-rise 2.8s ease-out infinite both;
+  .auth-art .auth-art-node-halo {
+    animation: auth-node-halo 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-pulse {
+    animation: auth-pulse-ring 3.6s ease-out infinite both;
+  }
+
+  .auth-art .auth-art-callout {
+    animation: auth-callout-in 3.6s ease-out infinite both;
   }
 }
 
@@ -3821,9 +3971,13 @@ html[data-theme="dark"] .repo-card:hover {
   .auth-panel > .auth-cta,
   .auth-panel > .status-warn,
   .auth-panel > form,
-  .auth-art .auth-art-scan,
-  .auth-art .auth-art-swatch,
-  .auth-art .auth-art-rise,
+  .auth-art .auth-art-edge,
+  .auth-art .auth-art-node,
+  .auth-art .auth-art-node-halo,
+  .auth-art .auth-art-pulse,
+  .auth-art .auth-art-callout,
+  .auth-atmosphere-grid,
+  .auth-atmosphere-glow,
   .app-shell,
   .gz-sidebar,
   .gz-sidebar-item,

@@ -1,8 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 
-const NOTICE =
-  "Gitzmo is in beta. Access is invite-only. Sign-in is limited to allowlisted accounts.";
+const NOTICE = "Gitzmo is in private beta.";
 
 export function BetaNoticeBanner(props: { className?: string }) {
   return (
@@ -21,7 +20,7 @@ export function BetaNoticeBadge() {
   return (
     <Badge variant="warning" className="beta-notice-badge" title={NOTICE}>
       <FlaskConical size={12} aria-hidden="true" />
-      <span>Beta · invite-only</span>
+      <span>Private beta</span>
     </Badge>
   );
 }

@@ -19,8 +19,35 @@ const FEATURES: { title: string; body: string; Icon: LucideIcon }[] = [
   },
 ];
 
-/** Line drawing of a repo dashboard with a PR card. Original art, not a third-party copy. */
-function RepoCollage() {
+type GraphNode = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  delay: string;
+};
+
+const NODES: GraphNode[] = [
+  { id: "web", label: "web", x: 58, y: 48, delay: "0ms" },
+  { id: "api", label: "api", x: 160, y: 32, delay: "180ms" },
+  { id: "auth", label: "auth", x: 262, y: 52, delay: "360ms" },
+  { id: "jobs", label: "jobs", x: 96, y: 118, delay: "540ms" },
+  { id: "db", label: "db", x: 210, y: 128, delay: "720ms" },
+];
+
+const EDGES: { from: string; to: string; delay: string }[] = [
+  { from: "web", to: "api", delay: "0ms" },
+  { from: "api", to: "auth", delay: "120ms" },
+  { from: "web", to: "jobs", delay: "240ms" },
+  { from: "api", to: "db", delay: "360ms" },
+  { from: "jobs", to: "db", delay: "480ms" },
+  { from: "auth", to: "db", delay: "600ms" },
+];
+
+const NODE_MAP = new Map(NODES.map((node) => [node.id, node]));
+
+/** Original Gitzmo dependency-map sketch. Not derived from Skrub's browser collage. */
+function DependencyGraphArt() {
   return (
     <svg
       viewBox="0 0 320 190"
@@ -30,154 +57,88 @@ function RepoCollage() {
       aria-hidden="true"
     >
       <rect
-        x="36"
-        y="18"
-        width="200"
-        height="138"
-        rx="10"
+        x="12"
+        y="12"
+        width="296"
+        height="166"
+        rx="16"
         className="auth-art-stroke"
-        opacity="0.45"
+        opacity="0.18"
       />
-      <path d="M36 40h200" className="auth-art-stroke" opacity="0.28" />
-      {[48, 60, 72].map((x) => (
-        <circle key={x} cx={x} cy={29} r="2.2" className="auth-art-stroke" opacity="0.4" />
+
+      {EDGES.map((edge) => {
+        const from = NODE_MAP.get(edge.from);
+        const to = NODE_MAP.get(edge.to);
+        if (!from || !to) return null;
+        return (
+          <path
+            key={`${edge.from}-${edge.to}`}
+            d={`M${from.x} ${from.y} L${to.x} ${to.y}`}
+            className="auth-art-stroke auth-art-edge"
+            opacity="0.28"
+            style={{ animationDelay: edge.delay }}
+          />
+        );
+      })}
+
+      {NODES.map((node) => (
+        <g key={node.id} className="auth-art-node" style={{ animationDelay: node.delay }}>
+          <circle
+            cx={node.x}
+            cy={node.y}
+            r="18"
+            className="auth-art-node-halo auth-art-accent-fill"
+          />
+          <circle
+            cx={node.x}
+            cy={node.y}
+            r="11"
+            className="auth-art-stroke auth-art-node-core"
+            fill="var(--ui-bg)"
+          />
+          <text
+            x={node.x}
+            y={node.y + 28}
+            textAnchor="middle"
+            className="auth-art-fill"
+            fontFamily="IBM Plex Mono, ui-monospace, monospace"
+            fontSize="9"
+            fontWeight="600"
+            opacity="0.72"
+          >
+            {node.label}
+          </text>
+        </g>
       ))}
-      <rect x="86" y="25" width="118" height="8" rx="4" className="auth-art-stroke" opacity="0.2" />
 
-      {/* Scan sits under labels/swatches so it never strikes through text. */}
-      <rect
-        x="36"
-        y="88"
-        width="200"
-        height="2"
-        rx="1"
-        className="auth-art-accent-fill auth-art-scan"
-      />
-
-      <text
-        x="52"
-        y="62"
-        className="auth-art-fill auth-art-rise"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
-        fontSize="15"
-        fontWeight="600"
-        opacity="0.85"
-      >
-        main
-      </text>
-      <text
-        x="96"
-        y="61"
-        className="auth-art-fill"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
-        fontSize="8"
-        opacity="0.4"
-      >
-        branch
-      </text>
-      <text
-        x="52"
-        y="80"
-        className="auth-art-fill auth-art-rise"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
-        fontSize="11"
-        fontWeight="500"
-        opacity="0.7"
-        style={{ animationDelay: "150ms" }}
-      >
-        12 open PRs
-      </text>
-
-      <g className="auth-art-swatch">
-        <rect
-          x="52"
-          y="96"
-          width="18"
-          height="18"
-          rx="4"
-          className="auth-art-accent-fill auth-art-accent"
-        />
-      </g>
-      <g className="auth-art-swatch" style={{ animationDelay: "120ms" }}>
-        <rect
-          x="76"
-          y="96"
-          width="18"
-          height="18"
-          rx="4"
-          className="auth-art-stroke"
-          fillOpacity="0.08"
-        />
-      </g>
-      <g className="auth-art-swatch" style={{ animationDelay: "240ms" }}>
-        <rect
-          x="100"
-          y="96"
-          width="18"
-          height="18"
-          rx="4"
-          className="auth-art-stroke"
-          fillOpacity="0.08"
-        />
+      <g className="auth-art-pulse" style={{ animationDelay: "900ms" }}>
+        <circle cx="210" cy="128" r="22" className="auth-art-accent" opacity="0.55" />
+        <circle cx="210" cy="128" r="30" className="auth-art-accent" opacity="0.28" />
       </g>
 
-      <rect
-        x="52"
-        y="124"
-        width="54"
-        height="14"
-        rx="7"
-        className="auth-art-accent auth-art-rise"
-        style={{ animationDelay: "300ms" }}
-      />
-      <rect
-        x="112"
-        y="126"
-        width="36"
-        height="10"
-        rx="2"
-        className="auth-art-stroke"
-        opacity="0.3"
-      />
-
-      <rect
-        x="214"
-        y="58"
-        width="78"
-        height="86"
-        rx="8"
-        className="auth-art-stroke auth-art-rise"
-        opacity="0.45"
-        style={{ animationDelay: "200ms" }}
-      />
-      <rect x="226" y="72" width="54" height="10" rx="5" className="auth-art-accent" />
-      <rect
-        x="226"
-        y="90"
-        width="54"
-        height="8"
-        rx="2"
-        className="auth-art-stroke"
-        opacity="0.28"
-      />
-      <rect
-        x="226"
-        y="104"
-        width="36"
-        height="8"
-        rx="2"
-        className="auth-art-stroke"
-        opacity="0.2"
-      />
-      <rect
-        x="226"
-        y="118"
-        width="54"
-        height="14"
-        rx="4"
-        className="auth-art-stroke"
-        opacity="0.35"
-      />
+      <g className="auth-art-callout">
+        <rect
+          x="24"
+          y="156"
+          width="92"
+          height="20"
+          rx="10"
+          className="auth-art-accent-fill"
+          opacity="0.14"
+        />
+        <text
+          x="70"
+          y="169"
+          textAnchor="middle"
+          className="auth-art-fill"
+          fontFamily="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+          fontSize="9"
+          fontWeight="600"
+          opacity="0.8"
+        >
+          blast radius
+        </text>
+      </g>
     </svg>
   );
 }
@@ -186,7 +147,7 @@ export function AuthAside(props: { className?: string }) {
   return (
     <aside className={["auth-aside", props.className].filter(Boolean).join(" ")}>
       <div className="auth-aside-art">
-        <RepoCollage />
+        <DependencyGraphArt />
       </div>
 
       <p className="auth-aside-label">Once you are signed in</p>

@@ -9,7 +9,13 @@ export function AuthLayout(props: {
   eyebrow?: string;
 }) {
   return (
-    <main className="auth-shell auth-shell-split">
+    <main className="auth-shell auth-shell-v2 auth-shell-split">
+      <div className="auth-atmosphere" aria-hidden="true">
+        <div className="auth-atmosphere-grid" />
+        <div className="auth-atmosphere-glow auth-atmosphere-glow-a" />
+        <div className="auth-atmosphere-glow auth-atmosphere-glow-b" />
+      </div>
+
       <div className="auth-split">
         <section className="auth-form-column" aria-labelledby="auth-heading">
           <header className="auth-form-header">
