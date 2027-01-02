@@ -124,14 +124,17 @@ function useOverviewMasonryLayout(
     };
 
     schedule();
+    // Observe content hosts (and the grid width), not the cell box: cell size is
+    // derived from the span we set, so watching it can only feedback-grow.
     const observer = new ResizeObserver(schedule);
     observer.observe(grid);
     for (const cell of grid.querySelectorAll<HTMLElement>(".overview-widget-cell")) {
-      observer.observe(cell);
       const host = cell.querySelector(".overview-widget-span-host");
       if (host) observer.observe(host);
       const body = cell.querySelector(".overview-widget-body");
       if (body) observer.observe(body);
+      const panel = cell.querySelector(".overview-widget, .gz-overview-panel, .gitzmo-panel");
+      if (panel) observer.observe(panel);
     }
     return () => {
       if (frame) window.cancelAnimationFrame(frame);

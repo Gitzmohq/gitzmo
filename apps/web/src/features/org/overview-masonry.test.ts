@@ -36,17 +36,20 @@ describe("overview height resize helpers", () => {
     expect(overviewRowSpanFromHeight(480, 16, 8, 6)).toBe(21);
   });
 
-  it("grows auto tiles with content and honors manual spans for scrollable shrink", () => {
-    expect(resolveOverviewTileRowSpan({ measuredSpan: 20, minSpan: 14, userRowSpan: null })).toBe(
-      20,
-    );
+  it("auto tiles match measured content with no padding rows", () => {
+    expect(resolveOverviewTileRowSpan({ measuredSpan: 20, userRowSpan: null })).toBe(20);
     expect(resolveOverviewTileRowSpan({ measuredSpan: 10, minSpan: 14, userRowSpan: null })).toBe(
+      10,
+    );
+    expect(resolveOverviewTileRowSpan({ measuredSpan: 14, minSpan: 18, userRowSpan: null })).toBe(
       14,
     );
+  });
+
+  it("honors manual spans for scrollable shrink above the absolute floor", () => {
     expect(resolveOverviewTileRowSpan({ measuredSpan: 22, minSpan: 14, userRowSpan: 16 })).toBe(16);
-    // Manual shrink below content min is allowed; the tile scrolls instead of clipping.
-    expect(resolveOverviewTileRowSpan({ measuredSpan: 22, minSpan: 14, userRowSpan: 8 })).toBe(8);
-    expect(resolveOverviewTileRowSpan({ measuredSpan: 22, minSpan: 14, userRowSpan: 2 })).toBe(
+    expect(resolveOverviewTileRowSpan({ measuredSpan: 22, minSpan: 6, userRowSpan: 8 })).toBe(8);
+    expect(resolveOverviewTileRowSpan({ measuredSpan: 22, userRowSpan: 2 })).toBe(
       OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
     );
   });

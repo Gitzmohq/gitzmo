@@ -60,33 +60,16 @@ const DEFAULT_SPANS: Record<string, OverviewColSpan> = {
   "bugs-snapshot": 2,
 };
 
-/** Minimum masonry rows so chart / list tiles are not clipped in the default layout. */
-const DEFAULT_MIN_ROW_SPANS: Record<string, number> = {
-  "pr-activity": 18,
-  "ai-verdicts": 18,
-  "needs-attention": 12,
-  "recent-ai-reviews": 14,
-  "ci-trend": 18,
-  "ci-health": 10,
-  "top-repos": 18,
-  "findings-severity": 18,
-  "author-activity": 18,
-  "quick-links": 8,
-  "analytics-snapshot": 22,
-  "recently-shipped": 12,
-  "code-health-snapshot": 14,
-  "bugs-snapshot": 18,
-};
-
 export function defaultColSpan(id: string): OverviewColSpan {
   return DEFAULT_SPANS[id] ?? 1;
 }
 
-export function defaultMinRowSpan(id: string): number {
-  return clampOverviewRowSpan(
-    DEFAULT_MIN_ROW_SPANS[id] ?? OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
-    OVERVIEW_ABSOLUTE_MIN_ROW_SPAN,
-  );
+/**
+ * Floor for manual height resize only. Auto-height tiles use measured content
+ * with no extra padding rows, so this must not inflate the default layout.
+ */
+export function defaultMinRowSpan(_id: string): number {
+  return OVERVIEW_ABSOLUTE_MIN_ROW_SPAN;
 }
 
 export function normalizeColSpan(value: unknown): OverviewColSpan {

@@ -116,12 +116,12 @@ describe("overview layout", () => {
     expect(normalizeRowSpan(12)).toBe(12);
   });
 
-  it("exposes per-widget minimum row spans so chart tiles cannot clip by default", () => {
-    expect(defaultMinRowSpan("analytics-snapshot")).toBeGreaterThanOrEqual(18);
-    expect(defaultMinRowSpan("bugs-snapshot")).toBeGreaterThanOrEqual(18);
-    expect(defaultMinRowSpan("code-health-snapshot")).toBeGreaterThanOrEqual(12);
-    expect(defaultMinRowSpan("findings-severity")).toBeGreaterThanOrEqual(18);
-    expect(defaultMinRowSpan("unknown-widget")).toBeGreaterThanOrEqual(6);
+  it("uses a shared absolute floor for manual resize, not inflated auto padding", () => {
+    expect(defaultMinRowSpan("analytics-snapshot")).toBe(6);
+    expect(defaultMinRowSpan("bugs-snapshot")).toBe(6);
+    expect(defaultMinRowSpan("code-health-snapshot")).toBe(6);
+    expect(defaultMinRowSpan("findings-severity")).toBe(6);
+    expect(defaultMinRowSpan("unknown-widget")).toBe(6);
   });
 
   it("normalizes spans and supports reorder and height helpers", () => {

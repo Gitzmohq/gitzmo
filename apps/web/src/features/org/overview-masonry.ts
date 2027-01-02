@@ -59,19 +59,22 @@ export function clampOverviewRowSpan(
 
 /**
  * Choose the grid row span for a tile.
- * Auto mode grows with content (and a per-widget minimum) so nothing is clipped.
+ * Auto mode is exactly the measured content span (no padding rows).
  * Manual mode uses the saved span and may be shorter than content (scroll inside).
  */
 export function resolveOverviewTileRowSpan(options: {
   measuredSpan: number;
-  minSpan: number;
+  minSpan?: number;
   userRowSpan?: number | null;
 }): number {
-  const autoMin = clampOverviewRowSpan(options.minSpan);
   if (options.userRowSpan == null) {
-    return clampOverviewRowSpan(Math.max(options.measuredSpan, autoMin), autoMin);
+    const measured = Number.isFinite(options.measuredSpan)
+      ? Math.max(1, Math.round(options.measuredSpan))
+      : 1;
+    return Math.min(OVERVIEW_MAX_ROW_SPAN, measured);
   }
-  return clampOverviewRowSpan(options.userRowSpan, OVERVIEW_ABSOLUTE_MIN_ROW_SPAN);
+  const resizeMin = options.minSpan ?? OVERVIEW_ABSOLUTE_MIN_ROW_SPAN;
+  return clampOverviewRowSpan(options.userRowSpan, resizeMin);
 }
 
 function sumVerticalBox(el: HTMLElement): number {
@@ -83,9 +86,8 @@ function sumVerticalBox(el: HTMLElement): number {
 
 /**
  * Measure a widget cell's natural content height for masonry packing.
- * Avoids reading sizes while the cell is collapsed to a single 8px track:
- * nested overflow:hidden + stretch alignment otherwise reports a clipped height
- * and the ResizeObserver on the cell never recovers.
+ * Only sums toolbar + content host sizes. Never reads the cell's own box:
+ * a previously stretched gridRowEnd would otherwise feed a grow-only loop.
  */
 export function measureOverviewWidgetCellHeight(cell: HTMLElement): number {
   const styles = window.getComputedStyle(cell);
@@ -106,9 +108,9 @@ export function measureOverviewWidgetCellHeight(cell: HTMLElement): number {
   if (host) {
     // Prefer the span host: charts remount inside it and its scrollHeight tracks content
     // even when an ancestor grid track is still short.
-    content += Math.max(host.scrollHeight, host.offsetHeight, sumContentHeight(host), 0);
+    content += Math.max(host.scrollHeight, sumContentHeight(host), 0);
   } else if (body) {
-    content += Math.max(body.scrollHeight, body.offsetHeight, sumContentHeight(body), 0);
+    content += Math.max(body.scrollHeight, sumContentHeight(body), 0);
   } else {
     const children = Array.from(cell.children) as HTMLElement[];
     children.forEach((child, index) => {
@@ -120,7 +122,7 @@ export function measureOverviewWidgetCellHeight(cell: HTMLElement): number {
     });
   }
 
-  return Math.max(content + padding, cell.scrollHeight, 1);
+  return Math.max(content + padding, 1);
 }
 
 /** Walk direct content children when scrollHeight is collapsed by overflow clipping. */
