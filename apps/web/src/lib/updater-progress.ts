@@ -436,8 +436,9 @@ export type InitialUpdateUi = {
 
 /**
  * After a successful reload the updater may still report succeeded/running briefly.
- * If the live SHA already moved past the recorded starting SHA (or matches the SHA we
- * reloaded for), treat the update as finished and do not start restart polling.
+ * Decide finished UI from one-time markers (`updatedTo` / starting SHA) that are
+ * consumed on this render. `reloadedFor` is only a reload-loop guard and must not
+ * suppress polling on later visits.
  */
 export function resolveInitialUpdateUi(options: {
   pageSha: string;
@@ -447,13 +448,12 @@ export function resolveInitialUpdateUi(options: {
 }): InitialUpdateUi {
   const storage = options.storage ?? defaultStorage();
   const startingSha = readStartingSha(storage);
-  const reloadedFor = storageGet(RELOADED_FOR_STORAGE_KEY, storage);
-  const pendingMessage = (() => {
+  const updatedToSha = (() => {
     try {
       const sha = storageGet(UPDATED_TO_STORAGE_KEY, storage);
       if (!sha) return null;
       storageRemove(UPDATED_TO_STORAGE_KEY, storage);
-      return updatedToMessage(sha);
+      return sha;
     } catch {
       return null;
     }
@@ -462,23 +462,20 @@ export function resolveInitialUpdateUi(options: {
   const live = options.liveSha?.trim() ?? "";
   const finishedBecauseLiveMoved =
     Boolean(live) && startingSha != null && !shaMatches(live, startingSha);
-  const finishedBecauseReloadedFor =
-    Boolean(live) && reloadedFor != null && shaMatches(live, reloadedFor);
   const finishedBecausePageIsNew = startingSha != null && !shaMatches(options.pageSha, startingSha);
+  const justFinishedOurUpdate =
+    updatedToSha != null || finishedBecauseLiveMoved || finishedBecausePageIsNew;
 
-  if (finishedBecauseLiveMoved || finishedBecauseReloadedFor || finishedBecausePageIsNew) {
-    const sha = live || options.pageSha || reloadedFor || "";
+  if (justFinishedOurUpdate) {
+    const sha = updatedToSha || live || options.pageSha || "";
     clearStartingSha(storage);
     return {
-      message: pendingMessage ?? (sha ? updatedToMessage(sha) : null),
+      message: sha ? updatedToMessage(sha) : null,
       shouldPoll: false,
     };
   }
 
-  if (pendingMessage) {
-    return { message: pendingMessage, shouldPoll: false };
-  }
-
+  // No one-time success marker: poll our in-flight update, or an update started elsewhere.
   const pendingUpdate = Boolean(startingSha);
   const shouldPoll = pendingUpdate || updaterSawActivity(options.updater.state);
 

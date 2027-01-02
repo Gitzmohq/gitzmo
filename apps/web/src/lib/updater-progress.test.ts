@@ -162,19 +162,68 @@ describe("post-reload finished detection", () => {
     expect(readStartingSha(storage)).toBeNull();
   });
 
-  it("does not start a restart-polling session when the page already reloaded for the live SHA", () => {
+  it("consumes the one-time Updated to marker on the first post-reload render", () => {
     const storage = memoryStorage({
       [STARTING_SHA_STORAGE_KEY]: "aaaaaaa",
     });
     markViaConsume(storage, "bbbbbbb");
-    const result = resolveInitialUpdateUi({
+    const first = resolveInitialUpdateUi({
       pageSha: "bbbbbbb",
-      updater: status({ state: "running", log: ["still running"] }),
+      updater: status({ state: "succeeded", log: ["done"] }),
       liveSha: "bbbbbbb",
       storage,
     });
-    expect(result.shouldPoll).toBe(false);
-    expect(result.message).toBe("Updated to bbbbbbb");
+    expect(first.shouldPoll).toBe(false);
+    expect(first.message).toBe("Updated to bbbbbbb");
+    expect(storage.store.has(UPDATED_TO_STORAGE_KEY)).toBe(false);
+    expect(readStartingSha(storage)).toBeNull();
+  });
+
+  it("shows a normal idle state on a second visit after a successful update", () => {
+    const storage = memoryStorage({
+      [STARTING_SHA_STORAGE_KEY]: "aaaaaaa",
+    });
+    markViaConsume(storage, "bbbbbbb");
+    resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "succeeded", log: ["done"] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+
+    // reloadedFor remains as a loop guard, but must not keep showing success forever.
+    expect(hasReloadedFor("bbbbbbb", storage)).toBe(true);
+    const second = resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "idle", log: [] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+    expect(second.shouldPoll).toBe(false);
+    expect(second.message).toBeNull();
+  });
+
+  it("still polls when an update is started elsewhere after a reload", () => {
+    const storage = memoryStorage({
+      [STARTING_SHA_STORAGE_KEY]: "aaaaaaa",
+    });
+    markViaConsume(storage, "bbbbbbb");
+    resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "idle", log: [] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+
+    const elsewhere = resolveInitialUpdateUi({
+      pageSha: "bbbbbbb",
+      updater: status({ state: "running", phase: "compose", log: ["building"] }),
+      liveSha: "bbbbbbb",
+      storage,
+    });
+    expect(hasReloadedFor("bbbbbbb", storage)).toBe(true);
+    expect(elsewhere.shouldPoll).toBe(true);
+    expect(elsewhere.message).toBeNull();
   });
 });
 
