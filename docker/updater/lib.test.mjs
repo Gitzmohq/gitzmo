@@ -4,9 +4,14 @@ import {
   buildComposeArgs,
   buildConfigArgs,
   buildUpdaterRefreshArgs,
+  buildUpdaterRefreshHelperArgs,
   buildUpdateUpArgs,
+  composeReportedUnsetVariables,
   formatCommandError,
+  hostMountMissingMessage,
+  missingRequiredEnvKeys,
   parseComposeFiles,
+  pickCheckoutDir,
   readEnvValue,
   resolveComposeFilePath,
   stampEnvContents,
@@ -23,15 +28,29 @@ describe("parseComposeFiles", () => {
 });
 
 describe("resolveComposeFilePath", () => {
-  it("keeps absolute paths and prefixes relative ones with checkout", () => {
-    assert.equal(resolveComposeFilePath("/abs/file.yml"), "/abs/file.yml");
+  it("keeps absolute paths and prefixes relative ones with the checkout dir", () => {
+    assert.equal(resolveComposeFilePath("/abs/file.yml", "/Users/me/gitzmo"), "/abs/file.yml");
     assert.equal(
-      resolveComposeFilePath("docker-compose.yml", "/checkout"),
-      "/checkout/docker-compose.yml",
+      resolveComposeFilePath("docker-compose.yml", "/Users/me/gitzmo"),
+      "/Users/me/gitzmo/docker-compose.yml",
     );
     assert.equal(
-      resolveComposeFilePath("docker-compose.yml", "/checkout/"),
-      "/checkout/docker-compose.yml",
+      resolveComposeFilePath("docker-compose.yml", "/Users/me/gitzmo/"),
+      "/Users/me/gitzmo/docker-compose.yml",
+    );
+  });
+});
+
+describe("pickCheckoutDir", () => {
+  it("returns the first existing candidate", () => {
+    const exists = new Set(["/opt/gitzmo", "/checkout"]);
+    assert.equal(
+      pickCheckoutDir(["", "/missing", "/opt/gitzmo", "/checkout"], (dir) => exists.has(dir)),
+      "/opt/gitzmo",
+    );
+    assert.equal(
+      pickCheckoutDir(["/nope"], (dir) => exists.has(dir)),
+      "",
     );
   });
 });
@@ -41,7 +60,6 @@ describe("buildComposeArgs", () => {
     projectName: "gitzmo",
     hostProjectDir: "/Users/me/gitzmo",
     composeFiles: ["docker-compose.yml", "docker-compose.mac.yml"],
-    checkoutDir: "/checkout",
   };
 
   it("includes the compose subcommand, -p, and --project-directory", () => {
@@ -59,10 +77,10 @@ describe("buildComposeArgs", () => {
     assert.equal(args[0], "compose");
   });
 
-  it("points -f at checkout paths so files are readable inside the container", () => {
+  it("reads compose files from the host path mounted inside the updater", () => {
     const args = buildComposeArgs({
       ...base,
-      subcommand: ["config"],
+      subcommand: ["config", "--quiet"],
     });
     assert.deepEqual(args, [
       "compose",
@@ -71,10 +89,11 @@ describe("buildComposeArgs", () => {
       "--project-directory",
       "/Users/me/gitzmo",
       "-f",
-      "/checkout/docker-compose.yml",
+      "/Users/me/gitzmo/docker-compose.yml",
       "-f",
-      "/checkout/docker-compose.mac.yml",
+      "/Users/me/gitzmo/docker-compose.mac.yml",
       "config",
+      "--quiet",
     ]);
   });
 
@@ -84,7 +103,7 @@ describe("buildComposeArgs", () => {
         buildComposeArgs({
           ...base,
           projectName: "",
-          subcommand: ["config"],
+          subcommand: ["config", "--quiet"],
         }),
       /project name/i,
     );
@@ -93,7 +112,7 @@ describe("buildComposeArgs", () => {
         buildComposeArgs({
           ...base,
           hostProjectDir: "",
-          subcommand: ["config"],
+          subcommand: ["config", "--quiet"],
         }),
       /host project directory/i,
     );
@@ -118,16 +137,30 @@ describe("buildUpdateUpArgs", () => {
 });
 
 describe("buildConfigArgs / buildUpdaterRefreshArgs", () => {
-  it("builds config and deferred updater refresh commands", () => {
+  it("validates with config --quiet and refreshes updater last", () => {
     const shared = {
       projectName: "gitzmo",
       hostProjectDir: "/opt/gitzmo",
       composeFiles: ["docker-compose.yml", "docker-compose.prod.yml"],
     };
-    assert.ok(buildConfigArgs(shared).includes("config"));
+    const configArgs = buildConfigArgs(shared);
+    assert.ok(configArgs.includes("config"));
+    assert.ok(configArgs.includes("--quiet"));
+    assert.equal(configArgs.includes("/checkout/docker-compose.yml"), false);
     const refresh = buildUpdaterRefreshArgs(shared);
     assert.ok(refresh.includes("updater"));
     assert.ok(refresh.includes("--no-deps"));
+    const helper = buildUpdaterRefreshHelperArgs({
+      ...shared,
+      composeProfiles: "with-updater",
+      helperName: "gitzmo-updater-refresh-test",
+    });
+    assert.equal(helper[0], "run");
+    assert.ok(helper.includes("-d"));
+    assert.ok(helper.includes("docker:27-cli"));
+    assert.ok(helper.includes("/opt/gitzmo:/opt/gitzmo"));
+    assert.ok(helper.includes("compose"));
+    assert.ok(helper.includes("updater"));
   });
 });
 
@@ -205,6 +238,40 @@ describe("readEnvValue", () => {
     );
     assert.equal(readEnvValue(contents, "COMPOSE_PROFILES"), "with-updater");
     assert.equal(readEnvValue(contents, "MISSING"), undefined);
+  });
+});
+
+describe("missingRequiredEnvKeys", () => {
+  it("reports missing keys without returning values", () => {
+    const contents = [
+      "DATABASE_URL=postgres://secret",
+      "BETTER_AUTH_SECRET=",
+      "GITZMO_UPDATER_TOKEN=token-value-here",
+      "GITZMO_GIT_SHA=unknown",
+    ].join("\n");
+    assert.deepEqual(missingRequiredEnvKeys(contents), ["BETTER_AUTH_SECRET", "GITZMO_GIT_SHA"]);
+  });
+});
+
+describe("composeReportedUnsetVariables", () => {
+  it("detects Compose unset-variable warnings", () => {
+    assert.equal(
+      composeReportedUnsetVariables(
+        'time="..." level=warning msg="The \\"DATABASE_URL\\" variable is not set. Defaulting to a blank string."',
+      ),
+      true,
+    );
+    assert.equal(composeReportedUnsetVariables("config is valid"), false);
+  });
+});
+
+describe("hostMountMissingMessage", () => {
+  it("tells operators to recreate the updater with the host path", () => {
+    const message = hostMountMissingMessage("/Users/me/gitzmo");
+    assert.match(message, /\/Users\/me\/gitzmo/);
+    assert.match(message, /GITZMO_HOST_PROJECT_DIR/);
+    assert.match(message, /up -d --build updater/);
+    assert.equal(message.includes("\u2014"), false);
   });
 });
 

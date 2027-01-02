@@ -12,17 +12,20 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import {
   buildConfigArgs,
-  buildUpdaterRefreshArgs,
+  buildUpdaterRefreshHelperArgs,
   buildUpdateUpArgs,
+  composeReportedUnsetVariables,
   formatCommandError,
+  hostMountMissingMessage,
+  missingRequiredEnvKeys,
   parseComposeFiles,
+  pickCheckoutDir,
   readEnvValue,
   stampEnvContents,
 } from "./lib.mjs";
 
 const PORT = Number.parseInt(process.env.PORT || "9090", 10);
 const TOKEN = process.env.GITZMO_UPDATER_TOKEN || "";
-const PROJECT_DIR = process.env.GITZMO_COMPOSE_PROJECT_DIR || "/checkout";
 const GITHUB_REF = process.env.GITZMO_GITHUB_REF || "main";
 const COMPOSE_FILES = parseComposeFiles(
   process.env.GITZMO_COMPOSE_FILES || "docker-compose.yml,docker-compose.prod.yml",
@@ -84,21 +87,46 @@ function sendJson(res, statusCode, body) {
   res.end(payload);
 }
 
+function checkoutLooksPresent(dir) {
+  return existsSync(join(dir, ".git")) || existsSync(join(dir, "docker-compose.yml"));
+}
+
+function resolveCheckoutDir(preferred) {
+  const found = pickCheckoutDir(
+    [
+      preferred,
+      process.env.GITZMO_COMPOSE_PROJECT_DIR,
+      process.env.GITZMO_HOST_PROJECT_DIR,
+      "/checkout",
+    ],
+    (dir) => existsSync(dir) && checkoutLooksPresent(dir),
+  );
+  if (!found) {
+    throw new Error(
+      "Checkout is not visible inside the updater. Set GITZMO_HOST_PROJECT_DIR to the absolute host path and recreate the updater.",
+    );
+  }
+  return found;
+}
+
 /**
  * @param {string} command
  * @param {string[]} args
- * @param {{ cwd?: string; env?: NodeJS.ProcessEnv }} [options]
+ * @param {{ cwd?: string; env?: NodeJS.ProcessEnv; logStdout?: boolean }} [options]
  */
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     appendLog(`$ ${command} ${args.join(" ")}`);
     let stderr = "";
+    const logStdout = options.logStdout !== false;
     const child = spawn(command, args, {
-      cwd: options.cwd || PROJECT_DIR,
+      cwd: options.cwd || resolveCheckoutDir(),
       env: { ...process.env, ...(options.env || {}) },
       stdio: ["ignore", "pipe", "pipe"],
     });
-    child.stdout.on("data", (chunk) => appendLog(chunk.toString("utf8")));
+    child.stdout.on("data", (chunk) => {
+      if (logStdout) appendLog(chunk.toString("utf8"));
+    });
     child.stderr.on("data", (chunk) => {
       const text = chunk.toString("utf8");
       stderr += text;
@@ -112,7 +140,7 @@ function run(command, args, options = {}) {
       );
     });
     child.on("close", (code) => {
-      if (code === 0) resolve();
+      if (code === 0) resolve(stderr);
       else reject(new Error(formatCommandError(command, args, code, stderr)));
     });
   });
@@ -129,7 +157,7 @@ function runCapture(command, args, options = {}) {
     let stdout = "";
     let stderr = "";
     const child = spawn(command, args, {
-      cwd: options.cwd || PROJECT_DIR,
+      cwd: options.cwd || resolveCheckoutDir(),
       env: { ...process.env, ...(options.env || {}) },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -223,16 +251,20 @@ async function resolveComposeContext() {
     );
   }
 
+  if (!existsSync(hostProjectDir) || !checkoutLooksPresent(hostProjectDir)) {
+    throw new Error(hostMountMissingMessage(hostProjectDir));
+  }
+
   appendLog(`compose project: ${projectName}`);
   appendLog(`host project dir: ${hostProjectDir}`);
   return { projectName, hostProjectDir };
 }
 
-function resolveComposeProfiles() {
+function resolveComposeProfiles(checkoutDir) {
   const fromEnv = (process.env.COMPOSE_PROFILES || "").trim();
   if (fromEnv) return fromEnv;
 
-  const envPath = join(PROJECT_DIR, ".env");
+  const envPath = join(checkoutDir, ".env");
   if (existsSync(envPath)) {
     try {
       const fromFile = readEnvValue(readFileSync(envPath, "utf8"), "COMPOSE_PROFILES");
@@ -251,18 +283,34 @@ function resolveComposeProfiles() {
   return "with-updater";
 }
 
-async function stampVersionEnv() {
-  const envPath = join(PROJECT_DIR, ".env");
-  const sha = (await runCapture("git", ["rev-parse", "HEAD"])).trim();
+function assertEnvFileReady(checkoutDir) {
+  const envPath = join(checkoutDir, ".env");
+  if (!existsSync(envPath)) {
+    throw new Error(`.env is missing at ${envPath}. Compose cannot resolve required variables.`);
+  }
+  const contents = readFileSync(envPath, "utf8");
+  const missing = missingRequiredEnvKeys(contents);
+  if (missing.length > 0) {
+    throw new Error(
+      `Required variables are missing or unset in .env: ${missing.join(", ")}. Update aborted.`,
+    );
+  }
+}
+
+async function stampVersionEnv(checkoutDir) {
+  const envPath = join(checkoutDir, ".env");
+  if (!existsSync(envPath)) {
+    throw new Error(`.env is missing at ${envPath}. Compose cannot resolve required variables.`);
+  }
+  const sha = (await runCapture("git", ["rev-parse", "HEAD"], { cwd: checkoutDir })).trim();
   if (!/^[a-f0-9]{7,40}$/i.test(sha)) {
     throw new Error(`Could not resolve HEAD sha after pull (got: ${sha || "empty"})`);
   }
   const buildTime = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const existing = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  const existing = readFileSync(envPath, "utf8");
   const next = stampEnvContents(existing, { gitSha: sha, buildTime });
   writeFileSync(envPath, next, "utf8");
-  appendLog(`stamped .env GITZMO_GIT_SHA=${sha}`);
-  appendLog(`stamped .env GITZMO_BUILD_TIME=${buildTime}`);
+  appendLog("stamped GITZMO_GIT_SHA and GITZMO_BUILD_TIME in .env");
   return { gitSha: sha, buildTime };
 }
 
@@ -272,50 +320,69 @@ async function runUpdate() {
   status.finishedAt = null;
   status.log = [];
   try {
+    const checkoutDir = resolveCheckoutDir();
+
     setPhase("fetch", `Fetching origin/${GITHUB_REF}`);
-    await run("git", ["fetch", "origin", GITHUB_REF]);
+    await run("git", ["fetch", "origin", GITHUB_REF], { cwd: checkoutDir });
 
     setPhase("checkout", `Checking out ${GITHUB_REF}`);
-    await run("git", ["checkout", GITHUB_REF]);
+    await run("git", ["checkout", GITHUB_REF], { cwd: checkoutDir });
 
     setPhase("pull", `Fast-forwarding to origin/${GITHUB_REF}`);
-    await run("git", ["pull", "--ff-only", "origin", GITHUB_REF]);
+    await run("git", ["pull", "--ff-only", "origin", GITHUB_REF], { cwd: checkoutDir });
 
-    setPhase("stamp", "Writing GITZMO_GIT_SHA and GITZMO_BUILD_TIME into .env");
-    await stampVersionEnv();
+    setPhase("stamp", "Writing version fields into .env");
+    await stampVersionEnv(checkoutDir);
+    assertEnvFileReady(checkoutDir);
 
     const { projectName, hostProjectDir } = await resolveComposeContext();
     const composeOptions = {
       projectName,
       hostProjectDir,
       composeFiles: COMPOSE_FILES,
-      checkoutDir: PROJECT_DIR,
+      checkoutDir: hostProjectDir,
     };
     const composeEnv = {
-      COMPOSE_PROFILES: resolveComposeProfiles(),
+      COMPOSE_PROFILES: resolveComposeProfiles(hostProjectDir),
     };
     appendLog(`COMPOSE_PROFILES=${composeEnv.COMPOSE_PROFILES}`);
 
-    setPhase("config", "Validating Compose config (project name and host paths)");
-    await run("docker", buildConfigArgs(composeOptions), { env: composeEnv });
+    setPhase("config", "Validating Compose config (quiet; interpolated values are not logged)");
+    const configStderr = await run("docker", buildConfigArgs(composeOptions), {
+      cwd: hostProjectDir,
+      env: composeEnv,
+      logStdout: false,
+    });
+    if (composeReportedUnsetVariables(configStderr)) {
+      throw new Error(
+        "Compose reported unset variables while validating config. Check .env and GITZMO_HOST_PROJECT_DIR.",
+      );
+    }
 
     setPhase(
       "rebuild",
       "Rebuilding migrate, web, api, and worker (updater left running until the end)",
     );
-    await run("docker", buildUpdateUpArgs(composeOptions), { env: composeEnv });
+    await run("docker", buildUpdateUpArgs(composeOptions), {
+      cwd: hostProjectDir,
+      env: composeEnv,
+    });
 
     setPhase("done", "Update finished. Services are restarting; reconnect shortly.");
     status.state = "succeeded";
     status.finishedAt = new Date().toISOString();
 
-    // Refresh the updater image last so this process is not killed mid-update.
-    // Delay briefly so clients can observe the succeeded status first.
-    const refreshArgs = buildUpdaterRefreshArgs(composeOptions);
+    // Refresh the updater last from a helper container. Recreating this
+    // container from inside itself kills the Compose client mid-run.
+    const refreshArgs = buildUpdaterRefreshHelperArgs({
+      ...composeOptions,
+      composeProfiles: composeEnv.COMPOSE_PROFILES,
+      helperName: `gitzmo-updater-refresh-${Date.now()}`,
+    });
     setTimeout(() => {
       appendLog(`$ docker ${refreshArgs.join(" ")} (deferred updater refresh)`);
       const child = spawn("docker", refreshArgs, {
-        cwd: PROJECT_DIR,
+        cwd: hostProjectDir,
         env: { ...process.env, ...composeEnv },
         stdio: "ignore",
         detached: true,
@@ -380,6 +447,12 @@ if (!TOKEN || TOKEN.length < 16) {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`gitzmo updater listening on :${PORT}`);
-  console.log(`project dir: ${PROJECT_DIR}`);
+  try {
+    console.log(`project dir: ${resolveCheckoutDir()}`);
+  } catch (error) {
+    console.log(
+      `project dir: unresolved (${error instanceof Error ? error.message : String(error)})`,
+    );
+  }
   console.log(`compose files: ${COMPOSE_FILES.join(", ")}`);
 });

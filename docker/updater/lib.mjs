@@ -6,6 +6,14 @@
 /** Services rebuilt on update. Excludes updater so the sidecar is not killed mid-run. */
 export const UPDATE_SERVICES = ["migrate", "web", "api", "worker"];
 
+/** Keys that must resolve before a Compose rebuild. Values are never logged. */
+export const REQUIRED_ENV_KEYS = [
+  "DATABASE_URL",
+  "BETTER_AUTH_SECRET",
+  "GITZMO_UPDATER_TOKEN",
+  "GITZMO_GIT_SHA",
+];
+
 /**
  * @param {string} raw
  * @returns {string[]}
@@ -19,21 +27,42 @@ export function parseComposeFiles(raw) {
 
 /**
  * Resolve a compose file path for use inside the updater container.
- * Relative names are read from the bind-mounted checkout; absolute paths are kept.
+ * Relative names are read from the checkout mount; absolute paths are kept.
  *
  * @param {string} file
  * @param {string} checkoutDir
  */
-export function resolveComposeFilePath(file, checkoutDir = "/checkout") {
+export function resolveComposeFilePath(file, checkoutDir) {
   if (file.startsWith("/")) return file;
-  const base = checkoutDir.replace(/\/$/, "");
+  const base = String(checkoutDir || "").replace(/\/$/, "");
+  if (!base) {
+    throw new Error("checkout directory is required to resolve compose files");
+  }
   return `${base}/${file}`;
 }
 
 /**
+ * Pick the first existing checkout directory from candidate paths.
+ *
+ * @param {Array<string | undefined | null>} candidates
+ * @param {(path: string) => boolean} existsFn
+ * @returns {string}
+ */
+export function pickCheckoutDir(candidates, existsFn) {
+  for (const raw of candidates) {
+    const dir = String(raw || "").trim();
+    if (!dir) continue;
+    if (existsFn(dir)) return dir;
+  }
+  return "";
+}
+
+/**
  * Build argv for `docker` that invokes the Compose plugin correctly.
- * Always includes the `compose` subcommand, project name (`-p`), and host
- * `--project-directory` so relative bind mounts resolve on the Docker host.
+ * Always includes the `compose` subcommand, project name (`-p`), and
+ * `--project-directory` set to the host checkout path. That path must also
+ * be mounted at the same location inside the updater so Compose can read
+ * `.env` and compose files, while bind-mount sources stay host paths.
  *
  * @param {{
  *   projectName: string;
@@ -49,7 +78,7 @@ export function buildComposeArgs(options) {
     projectName,
     hostProjectDir,
     composeFiles,
-    checkoutDir = "/checkout",
+    checkoutDir = hostProjectDir,
     subcommand,
   } = options;
 
@@ -88,14 +117,14 @@ export function buildUpdateUpArgs(options) {
 }
 
 /**
- * Args to validate the resolved Compose project (paths, project name, profiles).
+ * Args to validate the resolved Compose project without printing interpolated config.
  *
  * @param {Omit<Parameters<typeof buildComposeArgs>[0], "subcommand">} options
  */
 export function buildConfigArgs(options) {
   return buildComposeArgs({
     ...options,
-    subcommand: ["config"],
+    subcommand: ["config", "--quiet"],
   });
 }
 
@@ -109,6 +138,44 @@ export function buildUpdaterRefreshArgs(options) {
     ...options,
     subcommand: ["up", "-d", "--build", "--no-deps", "updater"],
   });
+}
+
+/**
+ * Recreate the updater from a helper container so the current updater is not
+ * killed in the middle of `docker compose up`.
+ *
+ * @param {Parameters<typeof buildUpdaterRefreshArgs>[0] & {
+ *   composeProfiles?: string;
+ *   helperName?: string;
+ * }} options
+ * @returns {string[]}
+ */
+export function buildUpdaterRefreshHelperArgs(options) {
+  const hostProjectDir = options.hostProjectDir;
+  if (!hostProjectDir) {
+    throw new Error("host project directory is required");
+  }
+  const profiles = String(options.composeProfiles || "with-updater").trim() || "with-updater";
+  const helperName = options.helperName || "gitzmo-updater-refresh";
+  return [
+    "run",
+    "-d",
+    "--rm",
+    "--name",
+    helperName,
+    "-v",
+    "/var/run/docker.sock:/var/run/docker.sock",
+    "-v",
+    `${hostProjectDir}:${hostProjectDir}`,
+    "-w",
+    hostProjectDir,
+    "-e",
+    `COMPOSE_PROFILES=${profiles}`,
+    "-e",
+    `GITZMO_HOST_PROJECT_DIR=${hostProjectDir}`,
+    "docker:27-cli",
+    ...buildUpdaterRefreshArgs(options),
+  ];
 }
 
 /**
@@ -134,6 +201,39 @@ export function readEnvValue(contents, key) {
     return value;
   }
   return undefined;
+}
+
+/**
+ * Return required keys that are missing, empty, or still "unknown".
+ * Never includes values.
+ *
+ * @param {string} contents
+ * @param {string[]} [keys]
+ * @returns {string[]}
+ */
+export function missingRequiredEnvKeys(contents, keys = REQUIRED_ENV_KEYS) {
+  /** @type {string[]} */
+  const missing = [];
+  for (const key of keys) {
+    const value = readEnvValue(contents, key);
+    if (value === undefined || value.trim() === "") {
+      missing.push(key);
+      continue;
+    }
+    if (key === "GITZMO_GIT_SHA" && value.trim().toLowerCase() === "unknown") {
+      missing.push(key);
+    }
+  }
+  return missing;
+}
+
+/**
+ * True when Compose reported unset interpolation variables.
+ *
+ * @param {string} stderr
+ */
+export function composeReportedUnsetVariables(stderr) {
+  return /variable is not set/i.test(String(stderr || ""));
 }
 
 /**
@@ -194,4 +294,17 @@ export function formatCommandError(command, args, code, stderr = "") {
   const tail = stderr.replace(/\r/g, "").trim().split("\n").filter(Boolean).slice(-12).join("\n");
   const detail = tail ? `\n${tail}` : "";
   return `${summary}${suffix} exited with code ${code ?? "unknown"}${detail}`;
+}
+
+/**
+ * Message used when the host checkout is not visible inside the updater.
+ *
+ * @param {string} hostProjectDir
+ */
+export function hostMountMissingMessage(hostProjectDir) {
+  return (
+    `Host project directory is not mounted inside the updater: ${hostProjectDir}. ` +
+    "Set GITZMO_HOST_PROJECT_DIR to the absolute host checkout path in .env, then recreate the updater once: " +
+    "docker compose --profile with-updater -f docker-compose.yml -f docker-compose.prod.yml up -d --build updater"
+  );
 }
