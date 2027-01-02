@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { EmptyState, type IllustrationName } from "#/components/illustrations";
 import {
   Table,
   TableBody,
@@ -23,6 +24,8 @@ export type DataTableProps<TData> = {
   data: TData[];
   caption?: string;
   emptyMessage?: string;
+  emptyIllustration?: IllustrationName;
+  emptyTitle?: string;
   loading?: boolean;
   loadingRows?: number;
   footer?: ReactNode;
@@ -46,6 +49,8 @@ export function DataTable<TData>({
   data,
   caption,
   emptyMessage = "No results.",
+  emptyIllustration = "generic",
+  emptyTitle = "Nothing here yet",
   loading = false,
   loadingRows = 6,
   footer,
@@ -170,9 +175,13 @@ export function DataTable<TData>({
           {showEmpty ? (
             <TableRow className="is-empty">
               <TableCell colSpan={colCount}>
-                <div className="gz-table-empty" role="status">
-                  <p className="gz-table-empty-title">Nothing here yet</p>
-                  <p className="gz-table-empty-copy">{emptyMessage}</p>
+                <div className="gz-table-empty">
+                  <EmptyState
+                    illustration={emptyIllustration}
+                    title={emptyTitle}
+                    description={emptyMessage}
+                    size="md"
+                  />
                 </div>
               </TableCell>
             </TableRow>

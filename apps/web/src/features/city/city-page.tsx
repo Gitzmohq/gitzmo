@@ -10,6 +10,7 @@ import {
 import { Panel } from "@gitzmo/ui";
 import { Building2, Camera, RefreshCw, RotateCcw, Shield } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
 import type { ExplanationView } from "#/lib/explain.functions";
 import type { CityCameraPreset } from "./city-scene";
@@ -233,7 +234,12 @@ export function RepoCityPage(props: RepoCityPageProps) {
                 />
               ) : (
                 <div className="gz-modularity-empty">
-                  <p>No indexed snapshots yet. Run a code index to raise the city skyline.</p>
+                  <EmptyState
+                    illustration="indexing"
+                    animate
+                    size="sm"
+                    description="No indexed snapshots yet. Run a code index to raise the city skyline."
+                  />
                 </div>
               )}
             </Suspense>
@@ -286,7 +292,11 @@ export function RepoCityPage(props: RepoCityPageProps) {
           <Panel title={selected ? "Inspector" : "Details"}>
             {!selected ? (
               <div className="gz-map-empty-inspector">
-                <p>Click a building to inspect metrics and open the commit-pinned GitHub link.</p>
+                <EmptyState
+                  illustration="generic"
+                  size="sm"
+                  description="Click a building to inspect metrics and open the commit-pinned GitHub link."
+                />
                 <dl className="gz-map-metrics">
                   <div>
                     <dt>Buildings</dt>

@@ -2,6 +2,7 @@ import { assignableRoles } from "@gitzmo/auth";
 import { Badge } from "@gitzmo/ui";
 import { Button } from "@ui-sdk/react/button";
 import { useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { authClient } from "#/lib/auth-browser";
 
 type Member = {
@@ -153,7 +154,7 @@ export function MembersPanel(props: {
                         Remove
                       </button>
                     ) : (
-                      <span className="muted tiny">—</span>
+                      <span className="muted tiny">-</span>
                     )}
                   </td>
                 </tr>
@@ -166,7 +167,7 @@ export function MembersPanel(props: {
       <section className="settings-panel gitzmo-panel">
         <h2>Pending invitations</h2>
         {invitations.length === 0 ? (
-          <p className="muted">No pending invitations.</p>
+          <EmptyState illustration="members" size="sm" description="No pending invitations." />
         ) : (
           <ul className="invite-list">
             {invitations.map((invite) => (

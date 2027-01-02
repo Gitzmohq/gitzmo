@@ -1,6 +1,7 @@
 import { Badge, Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { disconnectInstallation, setRepoEnabled, startGithubConnect } from "#/lib/github.functions";
 
 type Installation = {
@@ -86,7 +87,12 @@ export function ConnectionsPanel(props: {
         </div>
 
         {installations.length === 0 ? (
-          <p className="muted empty-state">No installations connected yet.</p>
+          <EmptyState
+            illustration="repos"
+            title="No installations connected yet"
+            description="Connect a GitHub App installation to sync repositories."
+            size="md"
+          />
         ) : (
           <div className="data-table-wrap">
             <table className="data-table">
@@ -163,7 +169,12 @@ export function ConnectionsPanel(props: {
         <h2>Repositories</h2>
         <p className="muted tiny">Enable repositories you want Gitzmo to sync and review.</p>
         {repos.length === 0 ? (
-          <p className="muted empty-state">No repositories yet. Connect GitHub to import repos.</p>
+          <EmptyState
+            illustration="repos"
+            title="No repositories yet"
+            description="Connect GitHub to import and enable repositories."
+            size="md"
+          />
         ) : (
           <div className="data-table-wrap">
             <table className="data-table">

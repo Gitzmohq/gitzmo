@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
-import { MessageSquare, Pencil, Reply, Trash2 } from "lucide-react";
+import { Pencil, Reply, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { CommentMarkdown } from "#/features/github/pr-comment-markdown";
 import { MemberAvatar, MentionComposer } from "#/features/github/pr-mention-composer";
@@ -286,8 +287,12 @@ export function PrMemberCommentsPanel(props: {
 
       {props.threads.length === 0 ? (
         <div className="pr-comments-empty">
-          <MessageSquare size={20} aria-hidden="true" />
-          <p className="muted empty-state">No discussion yet. Start a thread for your teammates.</p>
+          <EmptyState
+            illustration="discussion"
+            title="No discussion yet"
+            description="Start a thread for your teammates."
+            size="md"
+          />
         </div>
       ) : (
         <div className="pr-comment-threads">

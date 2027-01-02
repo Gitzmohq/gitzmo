@@ -11,6 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { Badge } from "#/components/ui/badge";
 import { DataTable } from "#/components/ui/data-table";
 import { SyncStatusBadge } from "#/components/ui/status-badge";
@@ -280,10 +281,12 @@ export function ReposList(props: {
           </div>
 
           {filtered.length === 0 ? (
-            <p className="muted empty-state">
-              {props.repos.length === 0 ? (
-                <>
-                  No repositories yet.{" "}
+            props.repos.length === 0 ? (
+              <EmptyState
+                illustration="repos"
+                title="No repositories yet"
+                description="Connect GitHub to import repositories into this workspace."
+                action={
                   <Link
                     to="/$org/settings/connections"
                     params={{ org: props.orgSlug }}
@@ -291,13 +294,18 @@ export function ReposList(props: {
                     className="text-button"
                   >
                     Connect GitHub
-                  </Link>{" "}
-                  to import them.
-                </>
-              ) : (
-                "No repositories match this filter."
-              )}
-            </p>
+                  </Link>
+                }
+                size="md"
+              />
+            ) : (
+              <EmptyState
+                illustration="search"
+                title="No matching repositories"
+                description="Try a different search or filter."
+                size="md"
+              />
+            )
           ) : view === "grid" ? (
             <ul className="repo-grid">
               {filtered.map((repo) => {
@@ -349,6 +357,7 @@ export function ReposList(props: {
               columns={columns}
               data={filtered}
               caption="Organization repositories"
+              emptyIllustration="repos"
               emptyMessage="No repositories yet."
             />
           )}

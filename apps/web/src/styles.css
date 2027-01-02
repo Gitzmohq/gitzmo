@@ -643,23 +643,17 @@ html:not([data-theme="light"]) body {
   stroke-dashoffset: 0;
 }
 
-.auth-art-node-halo {
-  opacity: 0.08;
-}
-
-.auth-art-node-core {
-  fill: var(--ui-bg);
-}
-
 .auth-art-pulse {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.auth-art-callout {
-  opacity: 0.95;
-  /* Keep the chip parked; fade only so it never drifts into node labels. */
-  transform: none;
+.auth-art-panel,
+.auth-art-map-node,
+.auth-art-mascot,
+.auth-art-lens {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 @keyframes auth-edge-draw {
@@ -679,64 +673,87 @@ html:not([data-theme="light"]) body {
   }
 }
 
-@keyframes auth-node-lit {
+@keyframes auth-panel-in {
   0%,
-  10% {
+  8% {
     opacity: 0.35;
-    transform: scale(0.92);
+    transform: translateY(4px);
   }
-  30%,
-  58% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  28%,
   100% {
-    opacity: 0.7;
-    transform: scale(0.98);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-@keyframes auth-node-halo {
+@keyframes auth-map-node-lit {
   0%,
   12% {
-    opacity: 0.04;
-    transform: scale(0.7);
+    opacity: 0.4;
   }
   36%,
-  62% {
-    opacity: 0.18;
-    transform: scale(1);
+  70% {
+    opacity: 1;
   }
   100% {
-    opacity: 0.06;
-    transform: scale(0.9);
+    opacity: 0.75;
   }
 }
 
 @keyframes auth-pulse-ring {
   0%,
   15% {
-    opacity: 0;
-    transform: scale(0.7);
+    opacity: 0.35;
+    transform: scale(0.96);
   }
   40% {
-    opacity: 0.55;
+    opacity: 1;
     transform: scale(1);
   }
   100% {
-    opacity: 0;
-    transform: scale(1.18);
+    opacity: 0.55;
+    transform: scale(0.98);
   }
 }
 
-@keyframes auth-callout-in {
+@keyframes auth-lens-sweep {
   0%,
-  45% {
-    opacity: 0;
+  20% {
+    opacity: 0.25;
+    transform: translate(-4px, -2px) scale(0.92);
   }
-  60%,
+  45%,
+  70% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(1);
+  }
   100% {
-    opacity: 1;
+    opacity: 0.45;
+    transform: translate(2px, 1px) scale(0.97);
+  }
+}
+
+@keyframes auth-mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes auth-scanline {
+  0%,
+  20% {
+    opacity: 0.12;
+  }
+  45%,
+  70% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0.2;
   }
 }
 
@@ -745,20 +762,28 @@ html:not([data-theme="light"]) body {
     animation: auth-edge-draw 3.6s ease-in-out infinite both;
   }
 
-  .auth-art .auth-art-node {
-    animation: auth-node-lit 3.6s ease-in-out infinite both;
+  .auth-art .auth-art-panel {
+    animation: auth-panel-in 3.6s ease-out infinite both;
   }
 
-  .auth-art .auth-art-node-halo {
-    animation: auth-node-halo 3.6s ease-in-out infinite both;
+  .auth-art .auth-art-map-node {
+    animation: auth-map-node-lit 3.6s ease-in-out infinite both;
   }
 
   .auth-art .auth-art-pulse {
     animation: auth-pulse-ring 3.6s ease-out infinite both;
   }
 
-  .auth-art .auth-art-callout {
-    animation: auth-callout-in 3.6s ease-out infinite both;
+  .auth-art .auth-art-lens {
+    animation: auth-lens-sweep 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-mascot {
+    animation: auth-mascot-bob 3.6s ease-in-out infinite both;
+  }
+
+  .auth-art .auth-art-scanline {
+    animation: auth-scanline 3.6s ease-in-out infinite both;
   }
 }
 
@@ -885,6 +910,144 @@ html[data-theme="dark"] .status-ok {
 
 .empty-state {
   padding: 0.75rem 0;
+}
+
+/* Gitzmo illustration system ------------------------------------------------ */
+.gz-illust-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 10rem;
+  color: var(--ui-text);
+  flex: 0 0 auto;
+}
+
+.gz-illust-svg.is-xs {
+  max-width: 4.5rem;
+}
+
+.gz-illust-svg.is-sm {
+  max-width: 6.5rem;
+}
+
+.gz-illust-svg.is-md {
+  max-width: 9rem;
+}
+
+.gz-illust-svg.is-lg {
+  max-width: 12rem;
+}
+
+.gz-illust-stroke {
+  stroke: currentColor;
+}
+
+.gz-illust-fill {
+  fill: currentColor;
+}
+
+.gz-illust-accent {
+  stroke: var(--ui-accent);
+}
+
+.gz-illust-accent-fill {
+  fill: var(--ui-accent);
+}
+
+.gz-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.35rem;
+  text-align: center;
+}
+
+.gz-empty-state.is-xs,
+.gz-empty-state.is-sm {
+  gap: 0.4rem;
+  padding: 0.55rem 0.25rem;
+}
+
+.gz-empty-state-copy {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  max-width: 28rem;
+}
+
+.gz-empty-state-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.gz-empty-state.is-sm .gz-empty-state-title,
+.gz-empty-state.is-xs .gz-empty-state-title {
+  font-size: 0.88rem;
+}
+
+.gz-empty-state-description {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.gz-empty-state.is-sm .gz-empty-state-description,
+.gz-empty-state.is-xs .gz-empty-state-description {
+  font-size: 0.8rem;
+}
+
+.gz-empty-state-description > p,
+.gz-empty-state-description .muted,
+.gz-empty-state-description .empty-state {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.gz-empty-state-action {
+  margin-top: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.gz-table-empty .gz-empty-state {
+  padding: 0.5rem 0;
+}
+
+.notifications-empty.gz-empty-state,
+.notifications-menu .gz-empty-state {
+  padding: 0.65rem 0.35rem;
+}
+
+.route-error-panel .gz-empty-state {
+  padding: 0;
+}
+
+.route-error-panel .gz-empty-state-title {
+  font-size: 1.35rem;
+}
+
+.route-error-panel .gz-empty-state-description {
+  max-width: 28rem;
+}
+
+@keyframes gz-illust-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gz-illust-spin {
+    transform-origin: 80px 64px;
+    animation: gz-illust-spin 1.8s linear infinite;
+  }
 }
 
 .auth-cta {
@@ -4181,10 +4344,14 @@ html[data-theme="dark"] .repo-card:hover {
   .auth-panel > .status-warn,
   .auth-panel > form,
   .auth-art .auth-art-edge,
-  .auth-art .auth-art-node,
-  .auth-art .auth-art-node-halo,
+  .auth-art .auth-art-panel,
+  .auth-art .auth-art-map-node,
   .auth-art .auth-art-pulse,
-  .auth-art .auth-art-callout,
+  .auth-art .auth-art-lens,
+  .auth-art .auth-art-mascot,
+  .auth-art .auth-art-scanline,
+  .gz-illust-spin,
+  .gz-illust-svg.is-animated .gz-illust-spin,
   .auth-atmosphere-grid,
   .auth-atmosphere-glow,
   .app-shell,

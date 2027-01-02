@@ -133,6 +133,7 @@ export function PullRequestsPanel(props: {
         columns={columns}
         data={props.pullRequests}
         caption={`Pull requests for ${props.repoName}`}
+        emptyIllustration="pulls"
         emptyMessage="No pull requests synced yet."
       />
     </Panel>

@@ -206,6 +206,7 @@ export function BugsPage(props: {
           columns={columns}
           data={filtered}
           caption="Bug findings"
+          emptyIllustration="bugs"
           emptyMessage="No bugs yet. Run a scan or report a verified finding via MCP."
         />
       </Panel>

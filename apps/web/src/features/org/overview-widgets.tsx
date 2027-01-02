@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
 import { type ComponentType, useEffect, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { ChecksBadge, ReviewOutcomeBadge, ReviewStatusBadge } from "#/components/ui/status-badge";
 import { overviewWidgets } from "#/generated/features";
@@ -144,7 +145,12 @@ export function NeedsAttentionWidget(props: { orgSlug: string; items: OverviewAt
         </div>
       </div>
       {props.items.length === 0 ? (
-        <p className="muted empty-state">Nothing needs attention right now.</p>
+        <EmptyState
+          illustration="attention"
+          title="All clear"
+          description="Nothing needs attention right now."
+          size="md"
+        />
       ) : (
         <div className="data-table-wrap">
           <table className="data-table">
@@ -204,7 +210,7 @@ export function RecentAiReviewsWidget(props: { orgSlug: string; items: OverviewA
         </div>
       </div>
       {props.items.length === 0 ? (
-        <p className="muted empty-state">No AI reviews yet.</p>
+        <EmptyState illustration="reviews" size="sm" description="No AI reviews yet." />
       ) : (
         <div className="data-table-wrap">
           <table className="data-table">
@@ -289,11 +295,15 @@ export function CiHealthWidget(props: { orgSlug: string; ciHealth: OverviewCiHea
       </ul>
 
       {ciHealth.failingPrs.length === 0 && ciHealth.failingRepos.length === 0 ? (
-        <p className="muted empty-state">
-          {ciHealth.sampleSize === 0
-            ? "No recent CI activity yet."
-            : "No failing checks in the recent window."}
-        </p>
+        <EmptyState
+          illustration="chart"
+          size="sm"
+          description={
+            ciHealth.sampleSize === 0
+              ? "No recent CI activity yet."
+              : "No failing checks in the recent window."
+          }
+        />
       ) : (
         <div className="overview-ci-columns">
           {ciHealth.failingPrs.length > 0 ? (

@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "#/components/illustrations";
 import { aiUsageOption, ciTrendOption, throughputOption } from "./charts/analytics-chart-options";
 import { LazyChart, useAnalyticsChartTheme } from "./charts/lazy-chart";
 
@@ -38,11 +39,7 @@ function hasSeriesActivity(points: Array<Record<string, number | null | string>>
 }
 
 function ChartEmpty({ message }: { message: string }) {
-  return (
-    <p className="muted empty-state" role="status">
-      {message}
-    </p>
-  );
+  return <EmptyState illustration="chart" size="sm" description={message} />;
 }
 
 export function RepoOverviewCharts(props: {
@@ -67,7 +64,12 @@ export function RepoOverviewCharts(props: {
             <p className="muted tiny">Throughput, CI, and AI review signals for this repository.</p>
           </div>
         </div>
-        <ChartEmpty message={props.error || "Analytics data is not available yet."} />
+        <EmptyState
+          illustration={props.error ? "error" : "chart"}
+          size="sm"
+          description={props.error || "Analytics data is not available yet."}
+          role={props.error ? "alert" : "status"}
+        />
       </Panel>
     );
   }

@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "#/components/illustrations";
 import { LazyChart, type LazyChartOption } from "./charts/lazy-chart";
 
 export type AnalyticsOverviewData = {
@@ -86,9 +87,12 @@ export function AnalyticsOverviewWidget(props: { orgSlug: string; data: unknown 
             <p className="muted tiny">Review latency and repository momentum.</p>
           </div>
         </div>
-        <p className="muted empty-state" role="status">
-          {error || "Analytics data is not available yet."}
-        </p>
+        <EmptyState
+          illustration={error ? "error" : "analytics"}
+          size="sm"
+          description={error || "Analytics data is not available yet."}
+          role={error ? "alert" : "status"}
+        />
       </Panel>
     );
   }
@@ -145,7 +149,11 @@ export function AnalyticsOverviewWidget(props: { orgSlug: string; data: unknown 
           ariaLabel="Repository momentum"
         />
       ) : (
-        <p className="muted empty-state">Momentum appears after analytics backfill.</p>
+        <EmptyState
+          illustration="chart"
+          size="sm"
+          description="Momentum appears after analytics backfill."
+        />
       )}
     </Panel>
   );

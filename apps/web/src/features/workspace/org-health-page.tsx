@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
 import { Building2, GitBranch, Map as MapIcon, Network, Shield } from "lucide-react";
+import { EmptyState } from "#/components/illustrations";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 
 export type OrgHealthRepoItem = {
@@ -42,7 +43,12 @@ export function OrgHealthPage(props: OrgHealthPageProps) {
 
       {props.items.length === 0 ? (
         <Panel className="gitzmo-panel">
-          <p className="muted">No enabled repositories yet.</p>
+          <EmptyState
+            illustration="repos"
+            title="No enabled repositories yet"
+            description="Enable repositories in connections settings to see health scores."
+            size="md"
+          />
         </Panel>
       ) : (
         <ul className="repo-grid" aria-label="Repository health">

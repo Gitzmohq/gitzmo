@@ -237,6 +237,8 @@ export function OrgPullsPage(props: OrgPullsPageProps) {
         columns={columns}
         data={props.items}
         caption={fixedRepoId ? "Repository pull requests" : "Workspace pull requests"}
+        emptyIllustration="search"
+        emptyTitle="No matching pull requests"
         emptyMessage="No pull requests match these filters."
         footer={
           <WorkspacePagination

@@ -248,6 +248,7 @@ export function OrgReviewsPage(props: OrgReviewsPageProps) {
           columns={columns}
           data={props.items}
           caption="AI review runs"
+          emptyIllustration="reviews"
           emptyMessage="No AI review runs yet."
           footer={
             <WorkspacePagination

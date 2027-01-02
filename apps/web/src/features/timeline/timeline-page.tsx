@@ -3,6 +3,7 @@ import type { TimelineGroup, TimelineGroupBy, TimelineSummary } from "@gitzmo/ti
 import { Panel } from "@gitzmo/ui";
 import { Download, GitMerge } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { Badge } from "#/components/ui/badge";
 import { RelativeTime } from "#/components/ui/relative-time";
@@ -311,7 +312,12 @@ export function TimelinePage(props: TimelinePageProps) {
 
       {props.groups.length === 0 ? (
         <Panel className="settings-panel gitzmo-panel">
-          <p className="muted empty-state">No merged pull requests match these filters.</p>
+          <EmptyState
+            illustration="search"
+            title="No merged pull requests"
+            description="No merged pull requests match these filters."
+            size="md"
+          />
         </Panel>
       ) : (
         props.groups.map((group) => (

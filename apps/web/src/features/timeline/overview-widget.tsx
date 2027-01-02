@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "#/components/illustrations";
 import { Badge } from "#/components/ui/badge";
 import { RelativeTime } from "#/components/ui/relative-time";
 
@@ -51,7 +52,7 @@ export function TimelineOverviewWidget(props: { orgSlug: string; data: unknown }
           {error}
         </p>
       ) : items.length === 0 ? (
-        <p className="muted empty-state">No merges in the last 14 days.</p>
+        <EmptyState illustration="pulls" size="sm" description="No merges in the last 14 days." />
       ) : (
         <ul className="overview-list">
           {items.map((item) => (

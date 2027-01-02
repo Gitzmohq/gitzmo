@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { CommentMarkdown } from "#/features/github/pr-comment-markdown";
 import {
   activeMentionQuery,
@@ -193,7 +194,7 @@ export function MentionComposer(props: {
           {value.trim() ? (
             <CommentMarkdown body={value} members={props.members} />
           ) : (
-            <p className="muted empty-state">Nothing to preview.</p>
+            <EmptyState illustration="generic" size="xs" description="Nothing to preview." />
           )}
         </div>
       )}

@@ -1,5 +1,6 @@
 import type { AnalyticsRangePreset } from "@gitzmo/analytics";
 import { Panel } from "@gitzmo/ui";
+import { EmptyState } from "#/components/illustrations";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { RelativeTime } from "#/components/ui/relative-time";
 import {
@@ -217,7 +218,7 @@ function backfillLabel(status: AnalyticsBackfillStatus): string {
 }
 
 function ChartEmpty({ message }: { message: string }) {
-  return <p className="muted empty-state">{message}</p>;
+  return <EmptyState illustration="chart" size="sm" description={message} />;
 }
 
 function hasSeriesActivity(points: Array<Record<string, number | null | string>>): boolean {
