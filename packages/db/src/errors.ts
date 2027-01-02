@@ -43,8 +43,13 @@ export function databaseHostFromUrl(connectionString: string): string | undefine
   }
 }
 
+function isNodeErrnoName(code: string): boolean {
+  // Node system errors (EPIPE, EPERM, EBADF, ...). Never a Postgres SQLSTATE.
+  return /^E[A-Z]+$/i.test(code);
+}
+
 function isSqlState(code: string): boolean {
-  return /^[0-9A-Z]{5}$/i.test(code);
+  return /^[0-9A-Z]{5}$/i.test(code) && !isNodeErrnoName(code);
 }
 
 function isTransientSqlState(code: string): boolean {
@@ -57,6 +62,13 @@ function readErrorCode(record: { code?: string; errno?: string | number }): stri
   if (record.code != null && String(record.code).length > 0) return String(record.code);
   if (typeof record.errno === "string" && record.errno.length > 0) return record.errno;
   return undefined;
+}
+
+/** postgres.js PostgresError objects carry a SQLSTATE on `code` plus `severity`. */
+function isPostgresErrorRecord(record: Record<string, unknown>): boolean {
+  if (record.name === "PostgresError") return true;
+  if (typeof record.severity === "string" && record.severity.length > 0) return true;
+  return false;
 }
 
 function walkErrorChain(error: unknown): Array<Record<string, unknown>> {
@@ -73,6 +85,7 @@ function walkErrorChain(error: unknown): Array<Record<string, unknown>> {
 
 function findSqlState(error: unknown): string | undefined {
   for (const record of walkErrorChain(error)) {
+    if (!isPostgresErrorRecord(record)) continue;
     const code = readErrorCode(record as { code?: string; errno?: string | number });
     if (code && isSqlState(code)) return code;
   }

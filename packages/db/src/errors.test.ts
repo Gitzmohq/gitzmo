@@ -8,12 +8,23 @@ import {
   withConnectionRetry,
 } from "./errors";
 
+function postgresError(message: string, code: string, severity = "ERROR") {
+  return Object.assign(new Error(message), {
+    name: "PostgresError",
+    code,
+    severity,
+  });
+}
+
 describe("isTransientConnectionError", () => {
-  it("detects ECONNRESET and nested drizzle causes", () => {
+  it("detects ECONNRESET, EPIPE, and nested drizzle causes", () => {
     expect(
       isTransientConnectionError(
         Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
       ),
+    ).toBe(true);
+    expect(
+      isTransientConnectionError(Object.assign(new Error("write EPIPE"), { code: "EPIPE" })),
     ).toBe(true);
     expect(
       isTransientConnectionError({
@@ -23,19 +34,15 @@ describe("isTransientConnectionError", () => {
         }),
       }),
     ).toBe(true);
-    expect(
-      isTransientConnectionError(Object.assign(new Error("admin shutdown"), { code: "57P01" })),
-    ).toBe(true);
+    expect(isTransientConnectionError(postgresError("admin shutdown", "57P01", "FATAL"))).toBe(
+      true,
+    );
     expect(isTransientConnectionError(new Error("unique violation"))).toBe(false);
   });
 
   it("detects 08xxx SQLSTATEs and administrator command text", () => {
-    expect(
-      isTransientConnectionError(Object.assign(new Error("connection_failure"), { code: "08006" })),
-    ).toBe(true);
-    expect(
-      isTransientConnectionError(Object.assign(new Error("protocol violation"), { code: "08P01" })),
-    ).toBe(true);
+    expect(isTransientConnectionError(postgresError("connection_failure", "08006"))).toBe(true);
+    expect(isTransientConnectionError(postgresError("protocol violation", "08P01"))).toBe(true);
     expect(
       isTransientConnectionError(new Error("terminating connection due to administrator command")),
     ).toBe(true);
@@ -48,20 +55,30 @@ describe("isTransientConnectionError", () => {
     ).toBe(true);
   });
 
-  it("does not treat a unique violation as a connection error when params contain 080bc", () => {
+  it("does not treat PostgresError 23505 as a connection error when params contain 080bc", () => {
     expect(
       isTransientConnectionError({
         message: 'Failed query: insert into "session" ("id") values ($1)\nparams: 080bc',
-        cause: Object.assign(new Error("duplicate key value violates unique constraint"), {
-          code: "23505",
-        }),
+        cause: postgresError("duplicate key value violates unique constraint", "23505"),
       }),
     ).toBe(false);
     expect(
       isTransientConnectionError(
-        Object.assign(new Error("duplicate key value violates unique constraint"), {
-          code: "23505",
-        }),
+        postgresError("duplicate key value violates unique constraint", "23505"),
+      ),
+    ).toBe(false);
+  });
+
+  it("does not treat Node errno names like EPIPE as SQLSTATEs", () => {
+    expect(connectionErrorCode(Object.assign(new Error("write EPIPE"), { code: "EPIPE" }))).toBe(
+      "EPIPE",
+    );
+    expect(
+      isTransientConnectionError(Object.assign(new Error("write EPIPE"), { code: "EPIPE" })),
+    ).toBe(true);
+    expect(
+      isTransientConnectionError(
+        Object.assign(new Error("operation not permitted"), { code: "EPERM" }),
       ),
     ).toBe(false);
   });
