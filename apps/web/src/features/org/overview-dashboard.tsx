@@ -113,13 +113,16 @@ function useOverviewMasonryLayout(
             : null;
 
         // Clear placement and force auto sizing so content reports natural height,
-        // not a previously stretched manual card or packed track.
+        // not a previously stretched manual card or packed track. Use a tall
+        // temporary span so overflow:hidden cannot clip tables during measure.
         clearOverviewCellPlacement(cell);
         cell.dataset.heightMode = "auto";
         cell.dataset.contentOverflow = "false";
-        cell.style.gridRow = "span 1";
+        cell.style.overflow = "visible";
+        cell.style.gridRow = "span 10000";
 
         const measuredHeight = measureOverviewWidgetCellHeight(cell);
+        cell.style.overflow = "";
         const measuredSpan = overviewMasonryRowSpan(
           measuredHeight,
           gapPx,
@@ -193,11 +196,17 @@ function useOverviewMasonryLayout(
     const mutationObserver = new MutationObserver(schedule);
     for (const cell of grid.querySelectorAll<HTMLElement>(".overview-widget-cell")) {
       const host = cell.querySelector(".overview-widget-span-host");
-      if (host) observer.observe(host);
+      if (host) {
+        observer.observe(host);
+        // Async widget bodies (tables/lists) can arrive after the first pack.
+        mutationObserver.observe(host, { childList: true, subtree: true, characterData: true });
+      }
       const body = cell.querySelector(".overview-widget-body");
       if (body) observer.observe(body);
       const panel = cell.querySelector(".overview-widget, .gz-overview-panel, .gitzmo-panel");
       if (panel) observer.observe(panel);
+      const table = cell.querySelector("table, .data-table-wrap, .overview-list");
+      if (table) observer.observe(table);
       // Height/width preview updates data attributes before content resizes.
       mutationObserver.observe(cell, {
         attributes: true,

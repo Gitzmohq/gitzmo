@@ -315,7 +315,36 @@ function sumVerticalBox(el: HTMLElement): number {
   const styles = window.getComputedStyle(el);
   const margin =
     (Number.parseFloat(styles.marginTop) || 0) + (Number.parseFloat(styles.marginBottom) || 0);
-  return Math.max(el.scrollHeight, el.offsetHeight, 0) + margin;
+  return Math.max(el.scrollHeight, el.offsetHeight, naturalContentHeight(el), 0) + margin;
+}
+
+/**
+ * Read an element's natural block size even when a short flex/grid ancestor has
+ * shrunk it. Tables and lists keep their full scrollHeight while the flex item
+ * box reports only the clipped offsetHeight.
+ */
+export function naturalContentHeight(el: HTMLElement): number {
+  const styles = window.getComputedStyle(el);
+  const padding =
+    (Number.parseFloat(styles.paddingTop) || 0) + (Number.parseFloat(styles.paddingBottom) || 0);
+  const gap = Number.parseFloat(styles.rowGap || styles.columnGap || styles.gap || "0") || 0;
+
+  // Tables report a reliable scrollHeight even inside overflow:hidden flex chains.
+  if (el.tagName === "TABLE" || el.classList.contains("data-table")) {
+    return Math.max(el.scrollHeight, el.offsetHeight, 0);
+  }
+
+  const children = Array.from(el.children) as HTMLElement[];
+  if (children.length === 0) {
+    return Math.max(el.scrollHeight, el.offsetHeight, 0);
+  }
+
+  let total = padding;
+  children.forEach((child, index) => {
+    total += Math.max(child.scrollHeight, child.offsetHeight, naturalContentHeight(child), 0);
+    if (index < children.length - 1) total += gap;
+  });
+  return Math.max(total, el.scrollHeight, el.offsetHeight, 0);
 }
 
 /**
@@ -334,17 +363,28 @@ export function measureOverviewWidgetCellHeight(cell: HTMLElement): number {
   const host =
     body?.querySelector<HTMLElement>(":scope > .overview-widget-span-host") ??
     body?.querySelector<HTMLElement>(".overview-widget-span-host");
+  const panel =
+    host?.querySelector<HTMLElement>(
+      ":scope > .overview-widget, :scope > .gz-overview-panel, :scope > .gitzmo-panel",
+    ) ?? body?.querySelector<HTMLElement>(".overview-widget, .gz-overview-panel, .gitzmo-panel");
+  const heading = panel?.querySelector<HTMLElement>(".panel-heading");
+  const table = panel?.querySelector<HTMLElement>("table, .data-table-wrap");
 
   let content = 0;
   if (toolbar) content += sumVerticalBox(toolbar);
   if (toolbar && body) content += innerGap;
 
   if (host) {
-    // Prefer the span host: charts remount inside it and its scrollHeight tracks content
-    // even when an ancestor grid track is still short.
-    content += Math.max(host.scrollHeight, sumContentHeight(host), 0);
+    // Prefer the span host / panel natural height so tables clipped by a short
+    // flex track still contribute their full scrollHeight.
+    content += Math.max(
+      host.scrollHeight,
+      naturalContentHeight(host),
+      panel ? naturalContentHeight(panel) : 0,
+      0,
+    );
   } else if (body) {
-    content += Math.max(body.scrollHeight, sumContentHeight(body), 0);
+    content += Math.max(body.scrollHeight, naturalContentHeight(body), 0);
   } else {
     const children = Array.from(cell.children) as HTMLElement[];
     children.forEach((child, index) => {
@@ -356,25 +396,33 @@ export function measureOverviewWidgetCellHeight(cell: HTMLElement): number {
     });
   }
 
-  return Math.max(content + padding, 1);
+  const measured = Math.max(content + padding, 1);
+
+  // Guardrail for table widgets: never pack to heading-only height when a table exists.
+  if (heading && table) {
+    const headingHeight = Math.max(heading.scrollHeight, heading.offsetHeight, 0);
+    const tableHeight = Math.max(
+      table.scrollHeight,
+      table.offsetHeight,
+      naturalContentHeight(table),
+      0,
+    );
+    if (tableHeight > 0) {
+      return Math.max(measured, headingHeight + tableHeight + padding);
+    }
+  }
+
+  return measured;
 }
 
-/** Walk direct content children when scrollHeight is collapsed by overflow clipping. */
-function sumContentHeight(root: HTMLElement): number {
-  const styles = window.getComputedStyle(root);
-  const padding =
-    (Number.parseFloat(styles.paddingTop) || 0) + (Number.parseFloat(styles.paddingBottom) || 0);
-  const gap = Number.parseFloat(styles.rowGap || styles.columnGap || styles.gap || "0") || 0;
-  const children = Array.from(root.children) as HTMLElement[];
-  if (children.length === 0) {
-    return Math.max(root.scrollHeight, root.offsetHeight, 0);
-  }
-  let total = padding;
-  children.forEach((child, index) => {
-    total += Math.max(child.scrollHeight, child.offsetHeight, 0);
-    if (index < children.length - 1) total += gap;
-  });
-  return total;
+/** True when a table widget's measured height exceeds its panel heading alone. */
+export function overviewTableWidgetTallerThanHeader(options: {
+  measuredHeightPx: number;
+  headerHeightPx: number;
+}): boolean {
+  const measured = Number.isFinite(options.measuredHeightPx) ? options.measuredHeightPx : 0;
+  const header = Number.isFinite(options.headerHeightPx) ? options.headerHeightPx : 0;
+  return measured > header + 1;
 }
 
 /**

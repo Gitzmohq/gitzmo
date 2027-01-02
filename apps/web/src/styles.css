@@ -2660,11 +2660,6 @@ html[data-theme="dark"] .text-button.danger {
   overflow: hidden;
 }
 
-.overview-widget-cell[data-content-overflow="true"] .overview-widget-body {
-  /* User shrunk below content: scroll instead of silently clipping. */
-  overflow: auto;
-}
-
 .overview-widget-span-host {
   max-width: 100%;
   min-width: 0;
@@ -2687,11 +2682,29 @@ html[data-theme="dark"] .text-button.danger {
   overflow: hidden;
 }
 
+/*
+ * Auto tiles must NOT flex-shrink: a temporary 1px measure track (or a short
+ * pack) would otherwise collapse tables/lists to the heading and clip them.
+ */
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-body,
+.overview-widget-cell[data-height-mode="auto"] .overview-widget-span-host {
+  flex: 0 0 auto;
+  min-height: auto;
+  height: auto;
+  overflow: visible;
+}
+
 .overview-widget-cell[data-height-mode="auto"] .overview-widget-body .overview-widget,
 .overview-widget-cell[data-height-mode="auto"] .overview-widget-body .gz-overview-panel {
-  /* Auto tiles size to content; packing height matches measured content. */
   height: auto;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+.overview-widget-cell[data-content-overflow="true"] .overview-widget-body {
+  /* User shrunk below content: scroll instead of silently clipping. */
+  overflow: auto;
 }
 
 .overview-widget-cell[data-content-overflow="true"] .overview-widget-body .overview-widget,

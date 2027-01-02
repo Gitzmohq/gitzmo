@@ -10,6 +10,7 @@ import {
   overviewMasonryVerticalGaps,
   overviewRowSpanFromHeight,
   overviewRowSpanToHeightPx,
+  overviewTableWidgetTallerThanHeader,
   packOverviewMasonry,
   resolveOverviewTileHeightPx,
   resolveOverviewTileRowSpan,
@@ -237,5 +238,43 @@ describe("overview card fills packed cell", () => {
         contentOverflows: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("overview table widget height", () => {
+  it("requires a table widget's measured height to exceed its header", () => {
+    const headerHeightPx = 42;
+    // Heading-only pack (the regression) must fail the guard.
+    expect(
+      overviewTableWidgetTallerThanHeader({
+        measuredHeightPx: headerHeightPx,
+        headerHeightPx,
+      }),
+    ).toBe(false);
+    // A Needs-attention style table body is much taller than the heading.
+    expect(
+      overviewTableWidgetTallerThanHeader({
+        measuredHeightPx: headerHeightPx + 219,
+        headerHeightPx,
+      }),
+    ).toBe(true);
+  });
+
+  it("places the next one-column tile into the shortest column", () => {
+    const gap = 16;
+    const placements = packOverviewMasonry(
+      [
+        { id: "wide", colSpan: 2, heightPx: 120 },
+        { id: "tall", colSpan: 1, heightPx: 300 },
+        { id: "next", colSpan: 1, heightPx: 90 },
+      ],
+      3,
+      gap,
+    );
+    const tall = placements.find((item) => item.id === "tall");
+    const next = placements.find((item) => item.id === "next");
+    // After wide@cols0-1 and tall@col2, the shortest tops are under `wide`.
+    expect(next?.columnStart).not.toBe(tall?.columnStart);
+    expect(next?.topPx).toBe(120 + gap);
   });
 });
