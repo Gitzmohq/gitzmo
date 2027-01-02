@@ -131,6 +131,7 @@ export function isHeavyJobName(name: string): boolean {
 export {
   claimJobs,
   completeJob,
+  DEFAULT_STALE_JOB_MS,
   enqueueJob,
   enqueueJobDeduped,
   failJob,

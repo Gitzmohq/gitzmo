@@ -29,6 +29,7 @@ import {
   gitExec,
   githubCloneUrl,
   listTreeBlobs,
+  prefetchBlobs,
   resolveHeadSha,
 } from "./git/clone";
 import { computeHistoryMetrics, GIT_LOG_PRETTY_FORMAT, parseRawLog } from "./git/history";
@@ -119,8 +120,12 @@ async function upsertSnapshotRunning(
       .limit(1);
 
     if (existing[0]) {
+      // "running" means a previous attempt was interrupted (worker crash / kill).
       const shouldForceRedo =
-        force || existing[0].status === "partial" || existing[0].status === "error";
+        force ||
+        existing[0].status === "partial" ||
+        existing[0].status === "error" ||
+        existing[0].status === "running";
       if (shouldForceRedo) {
         await tx.delete(codeFileMetric).where(eq(codeFileMetric.snapshotId, existing[0].id));
         await tx.delete(codeDependency).where(eq(codeDependency.snapshotId, existing[0].id));
@@ -241,7 +246,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const cloneUrl = githubCloneUrl(owner, name);
     let gitDir: string;
     let commitSha: string;
-    let blobs: Array<{ path: string; sha: string }>;
+    let blobs: Array<{ path: string; sha: string; size?: number }>;
 
     try {
       const cloned = await cloneBareBlobless({
@@ -257,7 +262,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
         commitSha = await resolveHeadSha(gitDir);
       }
       const treeBlobs = await listTreeBlobs(gitDir, commitSha);
-      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
+      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size }));
     } catch (cloneError) {
       usedGithubFallback = true;
       const cloneMessage = cloneError instanceof Error ? cloneError.message : String(cloneError);
@@ -277,18 +282,21 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       );
       commitSha = options.commitSha ?? ref.data.object.sha;
       const treeBlobs = await buildTreeFromGithubApi(octokit, owner, name, commitSha);
-      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
+      blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size }));
     }
 
     snapshotId = await upsertSnapshotRunning(db, orgId, repoId, commitSha, Boolean(options.force));
 
-    const indexedFiles = filterIgnoredFiles(
-      blobs.map((b) => ({ path: b.path, sha: b.sha })),
+    const languageFiles = filterIgnoredFiles(
+      blobs.map((b) => ({ path: b.path, sha: b.sha, size: b.size })),
       INDEX_IGNORE_PATHS,
     ).filter((f) => detectLanguage(f.path) !== null);
 
+    const indexedFiles = languageFiles.filter((f) => f.size == null || f.size <= MAX_FILE_BYTES);
+    const oversizedSkipped = languageFiles.length - indexedFiles.length;
+
     const capped = indexedFiles.slice(0, MAX_FILES);
-    const skippedFileCount = indexedFiles.length - capped.length;
+    const skippedFileCount = indexedFiles.length - capped.length + oversizedSkipped;
 
     const fileAnalyses = new Map<string, FileAnalysis & { blobSha: string }>();
     const pathsSet = new Set(capped.map((f) => f.path));
@@ -296,13 +304,25 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const blobShas = capped.map((f) => f.sha);
     const cache = await loadBlobCache(db, orgId, repoId, blobShas);
 
+    // Only fetch blobs we still need to parse; cached analyses skip content I/O.
+    const shasNeedingContent = [
+      ...new Set(capped.filter((f) => !cache.has(f.sha)).map((f) => f.sha)),
+    ];
+
     let blobContents: Map<string, Buffer>;
     if (!usedGithubFallback) {
-      blobContents = await fetchBlobBatch(gitDir, blobShas, tokenResult.token);
+      if (shasNeedingContent.length > 0) {
+        const prefetch = await prefetchBlobs(gitDir, shasNeedingContent, tokenResult.token);
+        log.info("prefetched index blobs", {
+          repoId,
+          unique: prefetch.unique,
+        });
+      }
+      blobContents = await fetchBlobBatch(gitDir, shasNeedingContent, tokenResult.token);
     } else {
       blobContents = new Map();
       const octokit = new Octokit({ auth: tokenResult.token });
-      for (const sha of blobShas) {
+      for (const sha of shasNeedingContent) {
         blobContents.set(sha, await fetchBlobFromGithub(octokit, owner, name, sha));
       }
     }
@@ -310,29 +330,39 @@ export async function indexRepository(options: IndexRepositoryOptions) {
     const newCacheRows: Array<typeof codeBlobAnalysis.$inferInsert> = [];
 
     for (const file of capped) {
-      const contentBuf = blobContents.get(file.sha);
-      if (!contentBuf || contentBuf.length > MAX_FILE_BYTES) continue;
-
       let analysis = cache.get(file.sha);
-      if (!analysis) {
-        const text = contentBuf.toString("utf8");
-        const parsed = parseSource(file.path, text);
-        if (!parsed) continue;
-        analysis = parsed;
-        newCacheRows.push({
-          id: createId("cblob"),
-          orgId,
-          repoId,
-          blobSha: file.sha,
-          language: parsed.language,
-          parserVersion: PARSER_VERSION,
-          importsJson: parsed.imports,
-          exportsJson: parsed.exports,
-          loc: parsed.loc,
-          functionCount: parsed.functionCount,
-          cyclomaticComplexity: parsed.cyclomaticComplexity,
-        });
+      if (analysis) {
+        fileAnalyses.set(file.path, { ...analysis, blobSha: file.sha });
+        continue;
       }
+
+      const contentBuf = blobContents.get(file.sha);
+      if (!contentBuf) {
+        log.warn("missing blob after prefetch; skipping file", {
+          path: file.path,
+          blobSha: file.sha,
+        });
+        continue;
+      }
+      if (contentBuf.length > MAX_FILE_BYTES) continue;
+
+      const text = contentBuf.toString("utf8");
+      const parsed = parseSource(file.path, text);
+      if (!parsed) continue;
+      analysis = parsed;
+      newCacheRows.push({
+        id: createId("cblob"),
+        orgId,
+        repoId,
+        blobSha: file.sha,
+        language: parsed.language,
+        parserVersion: PARSER_VERSION,
+        importsJson: parsed.imports,
+        exportsJson: parsed.exports,
+        loc: parsed.loc,
+        functionCount: parsed.functionCount,
+        cyclomaticComplexity: parsed.cyclomaticComplexity,
+      });
       fileAnalyses.set(file.path, { ...analysis, blobSha: file.sha });
     }
 

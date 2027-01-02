@@ -12,6 +12,8 @@ export {
   fetchBlobBatch,
   gitAuthEnv,
   listTreeBlobs,
+  prefetchBlobs,
+  withNoLazyFetch,
 } from "./git/clone";
 export {
   computeHistoryMetrics,

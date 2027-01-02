@@ -225,6 +225,18 @@ async function main() {
   const db = createDb(databaseUrl, { max: 5, connect_timeout: 10 });
   log.info("worker started", { queues: queueNames.length });
 
+  // Any processing row left by a previous worker process is an orphan.
+  try {
+    const recoveredOnStart = await recoverStuckJobs(db, 0);
+    if (recoveredOnStart > 0) {
+      log.warn("recovered orphaned processing jobs on start", { recovered: recoveredOnStart });
+    }
+  } catch (error) {
+    log.error("startup stuck job recovery failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
   const pollMs = Number(process.env.GITZMO_WORKER_POLL_MS ?? 2000);
   let ticks = 0;
   for (;;) {

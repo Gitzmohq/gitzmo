@@ -1,16 +1,19 @@
 import { execFile, spawn } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import { promisify } from "node:util";
-import { redactSensitiveString } from "@gitzmo/observability";
+import { createConsoleLogger, redactSensitiveString } from "@gitzmo/observability";
 import type { Octokit } from "@octokit/rest";
 
 const execFileAsync = promisify(execFile);
+const log = createConsoleLogger("code-index-git");
 
 export type TreeBlob = {
   path: string;
   mode: string;
   sha: string;
   type: "blob" | "tree" | "commit";
+  /** Byte size from `git ls-tree -l`, when available. */
+  size?: number;
 };
 
 /** Git HTTP auth via env only. Never put the token in clone URLs or logs. */
@@ -24,6 +27,14 @@ export function gitAuthEnv(token: string): NodeJS.ProcessEnv {
     GIT_CONFIG_VALUE_0: `AUTHORIZATION: Basic ${basic}`,
     GIT_CONFIG_KEY_1: "core.hooksPath",
     GIT_CONFIG_VALUE_1: "/dev/null",
+  };
+}
+
+/** Disable promisor lazy fetches so missing blobs fail fast instead of hanging. */
+export function withNoLazyFetch(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return {
+    ...env,
+    GIT_NO_LAZY_FETCH: "1",
   };
 }
 
@@ -60,8 +71,10 @@ export async function gitExec(
   gitDir: string,
   args: string[],
   token?: string,
+  options?: { noLazyFetch?: boolean },
 ): Promise<{ stdout: string; stderr: string }> {
-  const env = token ? gitAuthEnv(token) : process.env;
+  let env = token ? gitAuthEnv(token) : { ...process.env };
+  if (options?.noLazyFetch) env = withNoLazyFetch(env);
   const result = await execFileAsync("git", ["--git-dir", gitDir, ...args], {
     env,
     maxBuffer: 64 * 1024 * 1024,
@@ -75,26 +88,117 @@ export async function resolveHeadSha(gitDir: string, commitSha?: string): Promis
   return stdout.trim();
 }
 
+/**
+ * List blob entries at a commit. Uses `ls-tree -r -l` so callers can skip
+ * oversized files before prefetching contents.
+ */
 export async function listTreeBlobs(gitDir: string, commitSha: string): Promise<TreeBlob[]> {
-  const { stdout } = await gitExec(gitDir, ["ls-tree", "-r", commitSha]);
+  const { stdout } = await gitExec(gitDir, ["ls-tree", "-r", "-l", commitSha]);
   const blobs: TreeBlob[] = [];
   for (const line of stdout.split("\n")) {
     if (!line.trim()) continue;
-    const match = line.match(/^(\d+)\s(\w+)\s([a-f0-9]{40})\t(.+)$/);
+    // With -l: <mode> SP <type> SP <object> SP <size> TAB <file>
+    // Size may be "-" for non-blobs; we only keep blobs.
+    const match = line.match(/^(\d+)\s(\w+)\s([a-f0-9]{40})\s+(\d+|-)\t(.+)$/);
     if (!match) continue;
-    const [, mode, type, sha, path] = match;
-    if (type === "blob") {
-      blobs.push({ path: path ?? "", mode: mode ?? "", sha: sha ?? "", type: "blob" });
-    }
+    const [, mode, type, sha, sizeRaw, path] = match;
+    if (type !== "blob") continue;
+    const size = sizeRaw === "-" ? undefined : Number.parseInt(sizeRaw ?? "", 10);
+    blobs.push({
+      path: path ?? "",
+      mode: mode ?? "",
+      sha: sha ?? "",
+      type: "blob",
+      size: Number.isFinite(size) ? size : undefined,
+    });
   }
   return blobs;
 }
 
+/**
+ * Prefetch blob object IDs in one promisor fetch so later cat-file reads stay local.
+ * Mirrors git's internal promisor-remote fetch (noop negotiation + --stdin).
+ */
+export async function prefetchBlobs(
+  gitDir: string,
+  shas: string[],
+  token?: string,
+): Promise<{ requested: number; unique: number }> {
+  const unique = [...new Set(shas.filter((sha) => /^[a-f0-9]{40}$/i.test(sha)))];
+  if (unique.length === 0) return { requested: shas.length, unique: 0 };
+
+  const env = token ? gitAuthEnv(token) : { ...process.env };
+
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(
+      "git",
+      [
+        "--git-dir",
+        gitDir,
+        "-c",
+        "fetch.negotiationAlgorithm=noop",
+        "fetch",
+        "origin",
+        "--no-tags",
+        "--no-write-fetch-head",
+        "--recurse-submodules=no",
+        "--filter=blob:none",
+        "--stdin",
+      ],
+      {
+        stdio: ["pipe", "pipe", "pipe"],
+        env,
+      },
+    );
+
+    let stderrBuf = "";
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderrBuf += chunk.toString("utf8");
+    });
+    // Drain stdout so a chatty fetch cannot fill the pipe and deadlock.
+    child.stdout.on("data", () => {});
+
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code !== 0) {
+        const detail = redactSensitiveString(stderrBuf.trim());
+        reject(
+          new Error(
+            detail
+              ? `git fetch (blob prefetch) exited with ${code}: ${detail}`
+              : `git fetch (blob prefetch) exited with ${code}`,
+          ),
+        );
+        return;
+      }
+      resolve();
+    });
+
+    const writeNext = (index: number) => {
+      for (let i = index; i < unique.length; i += 1) {
+        const ok = child.stdin.write(`${unique[i]}\n`);
+        if (!ok) {
+          child.stdin.once("drain", () => writeNext(i + 1));
+          return;
+        }
+      }
+      child.stdin.end();
+    };
+    writeNext(0);
+  });
+
+  return { requested: shas.length, unique: unique.length };
+}
+
 export async function catBlob(gitDir: string, sha: string, token?: string): Promise<Buffer> {
-  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha], token);
+  const { stdout } = await gitExec(gitDir, ["cat-file", "-p", sha], token, { noLazyFetch: true });
   return Buffer.from(stdout, "utf8");
 }
 
+/**
+ * Read blob contents via `git cat-file --batch` with lazy fetch disabled.
+ * Missing blobs are skipped with a warning instead of hanging on network I/O.
+ */
 export async function fetchBlobBatch(
   gitDir: string,
   shas: string[],
@@ -103,14 +207,40 @@ export async function fetchBlobBatch(
   const result = new Map<string, Buffer>();
   if (shas.length === 0) return result;
 
+  // Preserve order but avoid asking cat-file for the same oid twice.
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const sha of shas) {
+    if (seen.has(sha)) continue;
+    seen.add(sha);
+    unique.push(sha);
+  }
+
   return new Promise((resolve, reject) => {
+    const env = withNoLazyFetch(token ? gitAuthEnv(token) : process.env);
     const child = spawn("git", ["--git-dir", gitDir, "cat-file", "--batch"], {
       stdio: ["pipe", "pipe", "pipe"],
-      env: token ? gitAuthEnv(token) : process.env,
+      env,
     });
     let stdoutBuf = Buffer.alloc(0);
     let stderrBuf = "";
-    const pending = new Map<string, { size: number; chunks: Buffer[] }>();
+    let settled = false;
+    let missingCount = 0;
+
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+
+    const succeed = () => {
+      if (settled) return;
+      settled = true;
+      if (missingCount > 0) {
+        log.warn("skipped missing blobs after prefetch", { missingCount });
+      }
+      resolve(result);
+    };
 
     child.stderr.on("data", (chunk: Buffer) => {
       stderrBuf += chunk.toString("utf8");
@@ -122,32 +252,58 @@ export async function fetchBlobBatch(
         const headerEnd = stdoutBuf.indexOf("\n");
         if (headerEnd < 0) break;
         const header = stdoutBuf.subarray(0, headerEnd).toString("utf8");
-        if (header.startsWith("dead")) {
-          stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
-          continue;
-        }
+
         if (header.trim() === "") {
           stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
           break;
         }
+
+        // Missing or ambiguous: "<oid> missing" / "<oid> ambiguous"
+        if (/\s(?:missing|ambiguous)$/.test(header)) {
+          missingCount += 1;
+          stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
+          continue;
+        }
+
         const parts = header.split(" ");
         const sha = parts[0] ?? "";
-        const size = Number.parseInt(parts[2] ?? "0", 10);
+        const kind = parts[1] ?? "";
+        if (kind === "missing" || kind === "ambiguous") {
+          missingCount += 1;
+          stdoutBuf = stdoutBuf.subarray(headerEnd + 1);
+          continue;
+        }
+
+        const size = Number.parseInt(parts[2] ?? "", 10);
+        if (!Number.isFinite(size) || size < 0) {
+          fail(new Error(`unexpected git cat-file header: ${redactSensitiveString(header)}`));
+          child.kill("SIGTERM");
+          return;
+        }
+
         const bodyStart = headerEnd + 1;
         const bodyEnd = bodyStart + size;
-        const trailerEnd = bodyEnd + 1;
+        const trailerEnd = bodyEnd + 1; // trailing LF after the payload
         if (stdoutBuf.length < trailerEnd) break;
-        const body = stdoutBuf.subarray(bodyStart, bodyEnd);
-        result.set(sha, body);
+
+        // Copy out of the sliding buffer so we can release the prefix.
+        result.set(sha, Buffer.from(stdoutBuf.subarray(bodyStart, bodyEnd)));
         stdoutBuf = stdoutBuf.subarray(trailerEnd);
+      }
+
+      // Cap retained buffer growth if git emits unexpected data.
+      if (stdoutBuf.length > 8 * 1024 * 1024 && stdoutBuf.indexOf("\n") < 0) {
+        fail(new Error("git cat-file --batch produced an oversized headerless buffer"));
+        child.kill("SIGTERM");
       }
     });
 
-    child.on("error", reject);
+    child.on("error", fail);
     child.on("close", (code) => {
-      if (code !== 0) {
+      if (settled) return;
+      if (code !== 0 && code !== null) {
         const detail = redactSensitiveString(stderrBuf.trim());
-        reject(
+        fail(
           new Error(
             detail
               ? `git cat-file --batch exited with ${code}: ${detail}`
@@ -156,14 +312,20 @@ export async function fetchBlobBatch(
         );
         return;
       }
-      resolve(result);
+      succeed();
     });
 
-    for (const sha of shas) {
-      pending.set(sha, { size: 0, chunks: [] });
-      child.stdin.write(`${sha}\n`);
-    }
-    child.stdin.end();
+    const writeNext = (index: number) => {
+      for (let i = index; i < unique.length; i += 1) {
+        const ok = child.stdin.write(`${unique[i]}\n`);
+        if (!ok) {
+          child.stdin.once("drain", () => writeNext(i + 1));
+          return;
+        }
+      }
+      child.stdin.end();
+    };
+    writeNext(0);
   });
 }
 
@@ -191,6 +353,7 @@ export async function buildTreeFromGithubApi(
           mode: entry.mode ?? "100644",
           sha: entry.sha,
           type: "blob",
+          size: typeof entry.size === "number" ? entry.size : undefined,
         });
       }
     }

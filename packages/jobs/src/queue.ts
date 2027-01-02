@@ -1,6 +1,6 @@
 import { createId } from "@gitzmo/core";
 import { jobQueue } from "@gitzmo/db/schema";
-import { and, asc, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 
 export async function enqueueJob(
   db: any,
@@ -138,16 +138,27 @@ export async function failJob(db: any, id: string, error: string, requeue = fals
     .where(eq(jobQueue.id, id));
 }
 
+/** Default age before a processing lock is treated as orphaned. */
+export const DEFAULT_STALE_JOB_MS = 30 * 60 * 1000;
+
 /**
- * Re-queue jobs stuck in processing longer than `staleMs` (default 30 minutes).
+ * Re-queue jobs stuck in processing longer than `staleMs`.
+ * Pass `staleMs: 0` on worker start so any orphaned processing row is requeued
+ * immediately after a crash or container restart.
  * Returns the number of recovered rows.
  */
-export async function recoverStuckJobs(db: any, staleMs = 30 * 60 * 1000) {
+export async function recoverStuckJobs(db: any, staleMs = DEFAULT_STALE_JOB_MS) {
   const cutoff = new Date(Date.now() - staleMs);
   const stuck = await db
     .select({ id: jobQueue.id })
     .from(jobQueue)
-    .where(and(eq(jobQueue.status, "processing"), lte(jobQueue.lockedAt, cutoff)))
+    .where(
+      and(
+        eq(jobQueue.status, "processing"),
+        // Treat null lockedAt as immediately stale so crash mid-claim cannot strand work.
+        or(isNull(jobQueue.lockedAt), lte(jobQueue.lockedAt, cutoff)),
+      ),
+    )
     .limit(100);
   if (!stuck.length) return 0;
   for (const row of stuck) {
