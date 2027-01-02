@@ -7,7 +7,8 @@ import {
   type ModularityFileMetric,
   type SizeBy,
 } from "@gitzmo/modularity";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { readVizThemeColors, subscribeThemeChange, type VizThemeColors } from "#/lib/theme-colors";
 
 export type ModularityGraphProps = {
   files: ModularityFileMetric[];
@@ -24,11 +25,22 @@ export type ModularityGraphProps = {
 
 const NODE_SIZE_MIN = 6;
 const NODE_SIZE_MAX = 18;
+const CYCLE_COLOR = "#be123c";
 
 function nodeSize(value: number, max: number): number {
   const t = max <= 0 ? 0 : Math.min(1, Math.max(0, value / max));
   // Smooth sqrt scale keeps medium nodes readable without giant blobs.
   return NODE_SIZE_MIN + Math.sqrt(t) * (NODE_SIZE_MAX - NODE_SIZE_MIN);
+}
+
+function edgeColor(theme: VizThemeColors, inCycle: boolean): string {
+  if (inCycle) return CYCLE_COLOR;
+  // Prefer a slate that stays visible on both stage backgrounds.
+  return theme.mode === "dark" ? "#94a3b8" : "#64748b";
+}
+
+function dimmedNodeColor(theme: VizThemeColors): string {
+  return theme.mode === "dark" ? "#334155" : "#cbd5e1";
 }
 
 export function ModularityGraphCanvas(props: ModularityGraphProps) {
@@ -38,8 +50,17 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
   const sigmaRef = useRef<any>(null);
   // biome-ignore lint/suspicious/noExplicitAny: graphology Graph instance
   const graphRef = useRef<any>(null);
+  const themeRef = useRef<VizThemeColors>(readVizThemeColors());
+  const [themeVersion, setThemeVersion] = useState(0);
   const onSelectRef = useRef(props.onSelect);
   onSelectRef.current = props.onSelect;
+
+  useEffect(() => {
+    return subscribeThemeChange(() => {
+      themeRef.current = readVizThemeColors(containerRef.current);
+      setThemeVersion((value) => value + 1);
+    });
+  }, []);
 
   const model = useMemo(
     () =>
@@ -67,6 +88,9 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
       ]);
       if (cancelled || !containerRef.current) return;
 
+      const theme = readVizThemeColors(containerRef.current);
+      themeRef.current = theme;
+
       const graph = new Graph({ type: "directed", multi: false });
       const maxSize = Math.max(...model.nodes.map((node) => node.sizeValue), 1);
       const count = Math.max(model.nodes.length, 1);
@@ -93,7 +117,7 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
         if (graph.hasDirectedEdge(edge.source, edge.target)) continue;
         graph.addDirectedEdge(edge.source, edge.target, {
           size: edge.inCycle ? 1.6 : 0.75,
-          color: edge.inCycle ? "#be123c" : "#64748b",
+          color: edgeColor(theme, edge.inCycle),
           inCycle: edge.inCycle,
         });
       }
@@ -127,6 +151,16 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
           stagePadding: 40,
           minEdgeThickness: 1.15,
         },
+        // Keep DEFAULT_STYLES intact; override only theme-sensitive label chrome.
+        nodeReducer: (_key, _data) => {
+          const current = themeRef.current;
+          return {
+            labelColor: current.text,
+            backdropColor: current.panelElevated,
+            backdropShadowColor:
+              current.mode === "dark" ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 0.35)",
+          };
+        },
       });
 
       sigma.on("clickNode", ({ node }: { node: string }) => {
@@ -157,10 +191,13 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
     };
   }, [model]);
 
+  // themeVersion retriggers label/edge colors on live theme switches.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: themeVersion is an imperative theme tick
   useEffect(() => {
     const sigma = sigmaRef.current;
     const graph = graphRef.current;
     if (!sigma || !graph) return;
+    const theme = themeRef.current;
 
     graph.forEachNode((node: string, attrs: { inCycle?: boolean }) => {
       const visible = filtered.visiblePaths.has(node);
@@ -170,9 +207,10 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
       let color = colorForKey(
         model.nodes.find((item) => item.path === node)?.colorKey ?? "community:0",
       );
-      if (props.highlightCycles && inCycle) color = "#be123c";
+      if (props.highlightCycles && inCycle) color = CYCLE_COLOR;
+      // Teal selection stays readable against both light and dark stage backgrounds.
       if (selected) color = "#0f766e";
-      graph.setNodeAttribute(node, "color", dimmed ? "#cbd5e1" : color);
+      graph.setNodeAttribute(node, "color", dimmed ? dimmedNodeColor(theme) : color);
       graph.setNodeAttribute(node, "hidden", dimmed);
       const base = nodeSize(
         model.nodes.find((item) => item.path === node)?.sizeValue ?? 1,
@@ -186,7 +224,7 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
         const visible = filtered.visiblePaths.has(source) && filtered.visiblePaths.has(target);
         const hot = props.highlightCycles && Boolean(attrs.inCycle);
         graph.setEdgeAttribute(edge, "hidden", !visible);
-        graph.setEdgeAttribute(edge, "color", hot ? "#be123c" : "#94a3b8");
+        graph.setEdgeAttribute(edge, "color", hot ? CYCLE_COLOR : edgeColor(theme, false));
         graph.setEdgeAttribute(edge, "size", hot ? 1.8 : 0.9);
       },
     );
@@ -201,7 +239,7 @@ export function ModularityGraphCanvas(props: ModularityGraphProps) {
     }
 
     sigma.refresh();
-  }, [filtered, model.nodes, props.highlightCycles, props.selectedPath]);
+  }, [filtered, model.nodes, props.highlightCycles, props.selectedPath, themeVersion]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: fitToken is an imperative trigger
   useEffect(() => {
