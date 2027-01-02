@@ -28,11 +28,11 @@ type GraphNode = {
 };
 
 const NODES: GraphNode[] = [
-  { id: "web", label: "web", x: 58, y: 48, delay: "0ms" },
-  { id: "api", label: "api", x: 160, y: 32, delay: "180ms" },
-  { id: "auth", label: "auth", x: 262, y: 52, delay: "360ms" },
-  { id: "jobs", label: "jobs", x: 96, y: 118, delay: "540ms" },
-  { id: "db", label: "db", x: 210, y: 128, delay: "720ms" },
+  { id: "web", label: "web", x: 58, y: 44, delay: "0ms" },
+  { id: "api", label: "api", x: 160, y: 36, delay: "180ms" },
+  { id: "auth", label: "auth", x: 258, y: 58, delay: "360ms" },
+  { id: "jobs", label: "jobs", x: 88, y: 108, delay: "540ms" },
+  { id: "db", label: "db", x: 220, y: 118, delay: "720ms" },
 ];
 
 const EDGES: { from: string; to: string; delay: string }[] = [
@@ -112,23 +112,24 @@ function DependencyGraphArt() {
       ))}
 
       <g className="auth-art-pulse" style={{ animationDelay: "900ms" }}>
-        <circle cx="210" cy="128" r="22" className="auth-art-accent" opacity="0.55" />
-        <circle cx="210" cy="128" r="30" className="auth-art-accent" opacity="0.28" />
+        <circle cx="220" cy="118" r="22" className="auth-art-accent" opacity="0.55" />
+        <circle cx="220" cy="118" r="30" className="auth-art-accent" opacity="0.28" />
       </g>
 
+      {/* Fixed bottom-left chip, clear of every node and label in both themes. */}
       <g className="auth-art-callout">
         <rect
-          x="24"
-          y="156"
-          width="92"
+          x="22"
+          y="158"
+          width="88"
           height="20"
           rx="10"
           className="auth-art-accent-fill"
           opacity="0.14"
         />
         <text
-          x="70"
-          y="169"
+          x="66"
+          y="171"
           textAnchor="middle"
           className="auth-art-fill"
           fontFamily="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"

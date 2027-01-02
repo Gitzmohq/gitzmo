@@ -322,12 +322,13 @@ html:not([data-theme="light"]) body {
 .auth-atmosphere-grid {
   position: absolute;
   inset: 0;
-  opacity: 0.35;
+  /* Stronger than the old card-era look, so the open two-column shell still reads the grid. */
+  opacity: 0.55;
   background-image:
-    linear-gradient(color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--ui-border) 70%, transparent) 1px, transparent 1px);
+    linear-gradient(color-mix(in oklab, var(--ui-text) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--ui-text) 14%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 75%);
+  mask-image: radial-gradient(circle at 50% 40%, black 40%, transparent 88%);
   animation: auth-grid-drift 28s linear infinite;
 }
 
@@ -657,6 +658,8 @@ html:not([data-theme="light"]) body {
 
 .auth-art-callout {
   opacity: 0.95;
+  /* Keep the chip parked; fade only so it never drifts into node labels. */
+  transform: none;
 }
 
 @keyframes auth-edge-draw {
@@ -730,12 +733,10 @@ html:not([data-theme="light"]) body {
   0%,
   45% {
     opacity: 0;
-    transform: translateY(4px);
   }
   60%,
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
