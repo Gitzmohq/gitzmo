@@ -20,17 +20,6 @@ function UiGalleryGeneralSettingsPage() {
       />
       <Panel className="settings-panel">
         <div className="stack-form">
-          <label className="field" htmlFor="preview-org-name">
-            <span>Name</span>
-            <input id="preview-org-name" defaultValue="My Organization" />
-          </label>
-          <label className="field" htmlFor="preview-org-slug">
-            <span>Slug</span>
-            <input id="preview-org-slug" value="acme" disabled readOnly />
-          </label>
-          <button type="button" className="sdk-button">
-            Save changes
-          </button>
           <div className="workspace-logo-settings">
             <div className="workspace-logo-copy">
               <h3 className="workspace-logo-title">Workspace logo</h3>
@@ -52,6 +41,17 @@ function UiGalleryGeneralSettingsPage() {
               </div>
             </div>
           </div>
+          <label className="field" htmlFor="preview-org-name">
+            <span>Name</span>
+            <input id="preview-org-name" defaultValue="My Organization" />
+          </label>
+          <label className="field" htmlFor="preview-org-slug">
+            <span>Slug</span>
+            <input id="preview-org-slug" value="acme" disabled readOnly />
+          </label>
+          <button type="button" className="sdk-button">
+            Save changes
+          </button>
         </div>
       </Panel>
       <Panel className="settings-panel">

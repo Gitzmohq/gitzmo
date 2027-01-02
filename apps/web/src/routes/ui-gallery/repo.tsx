@@ -1,6 +1,10 @@
 import { Panel } from "@gitzmo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RepoDetailSkeleton } from "#/components/shell/route-skeletons";
+import {
+  mockRepoOverviewAnalytics,
+  RepoOverviewCharts,
+} from "#/features/analytics/repo-overview-charts";
 import { PullRequestsPanel } from "#/features/github/pull-requests-panel";
 import { RepoReviewSettingsForm } from "#/features/github/repo-review-settings-form";
 
@@ -114,6 +118,12 @@ export const Route = createFileRoute("/ui-gallery/repo")({
 function UiGalleryRepoAiPage() {
   return (
     <div className="page page-stack">
+      <RepoOverviewCharts
+        orgSlug="acme"
+        repoId="1"
+        repoName="acme/platform"
+        data={mockRepoOverviewAnalytics()}
+      />
       <PullRequestsPanel repoName="acme/platform" pullRequests={mockPullRequests} error={null} />
       <Panel className="settings-panel gitzmo-panel">
         <RepoReviewSettingsForm

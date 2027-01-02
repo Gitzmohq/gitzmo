@@ -47,55 +47,6 @@ export function GeneralForm(props: {
 
   return (
     <div className="stack-form">
-      <form
-        className="stack-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!props.canEdit) return;
-          setMessage(null);
-          startTransition(async () => {
-            const result = await authClient.organization.update({
-              data: { name },
-              organizationId: props.organizationId,
-            });
-            if (result.error) {
-              setMessage(result.error.message || "Update failed");
-              return;
-            }
-            invalidateOrganizationCache(props.organizationSlug);
-            setMessage("Saved");
-            await router.invalidate();
-          });
-        }}
-      >
-        <label className="field" htmlFor="settings-org-name">
-          <span>Name</span>
-          <input
-            id="settings-org-name"
-            value={name}
-            onChange={(event) => setName(event.currentTarget.value)}
-            disabled={!props.canEdit || pending}
-            required
-          />
-        </label>
-        <label className="field" htmlFor="settings-org-slug">
-          <span>Slug</span>
-          <input id="settings-org-slug" value={props.slug} disabled readOnly />
-        </label>
-        {message ? (
-          <p role="status" className="muted">
-            {message}
-          </p>
-        ) : null}
-        {props.canEdit ? (
-          <Button className="sdk-button" type="submit" disabled={pending || logoPending}>
-            {pending ? "Saving…" : "Save changes"}
-          </Button>
-        ) : (
-          <p className="muted">You need admin or owner permission to edit this organization.</p>
-        )}
-      </form>
-
       <div className="workspace-logo-settings">
         <div className="workspace-logo-copy">
           <h3 className="workspace-logo-title">Workspace logo</h3>
@@ -110,7 +61,7 @@ export function GeneralForm(props: {
               <img src={logoUrl} alt="" width={40} height={40} />
             ) : (
               <span className="workspace-logo-fallback">
-                {props.name.trim().slice(0, 1).toUpperCase() || "G"}
+                {name.trim().slice(0, 1).toUpperCase() || "G"}
               </span>
             )}
           </span>
@@ -198,6 +149,55 @@ export function GeneralForm(props: {
           </div>
         </div>
       </div>
+
+      <form
+        className="stack-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!props.canEdit) return;
+          setMessage(null);
+          startTransition(async () => {
+            const result = await authClient.organization.update({
+              data: { name },
+              organizationId: props.organizationId,
+            });
+            if (result.error) {
+              setMessage(result.error.message || "Update failed");
+              return;
+            }
+            invalidateOrganizationCache(props.organizationSlug);
+            setMessage("Saved");
+            await router.invalidate();
+          });
+        }}
+      >
+        <label className="field" htmlFor="settings-org-name">
+          <span>Name</span>
+          <input
+            id="settings-org-name"
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+            disabled={!props.canEdit || pending}
+            required
+          />
+        </label>
+        <label className="field" htmlFor="settings-org-slug">
+          <span>Slug</span>
+          <input id="settings-org-slug" value={props.slug} disabled readOnly />
+        </label>
+        {message ? (
+          <p role="status" className="muted">
+            {message}
+          </p>
+        ) : null}
+        {props.canEdit ? (
+          <Button className="sdk-button" type="submit" disabled={pending || logoPending}>
+            {pending ? "Saving…" : "Save changes"}
+          </Button>
+        ) : (
+          <p className="muted">You need admin or owner permission to edit this organization.</p>
+        )}
+      </form>
     </div>
   );
 }

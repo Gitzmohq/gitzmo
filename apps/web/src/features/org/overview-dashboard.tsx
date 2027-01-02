@@ -43,8 +43,11 @@ import {
 function useOverviewMasonryLayout(
   enabled: boolean,
   depsKey: string,
+  paused = false,
 ): { gridRef: RefObject<HTMLUListElement | null> } {
   const gridRef = useRef<HTMLUListElement | null>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   // depsKey remounts packing when widget order or column spans change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: depsKey is the layout signal
@@ -56,6 +59,8 @@ function useOverviewMasonryLayout(
     let frame = 0;
     const pack = () => {
       frame = 0;
+      // Keep row spans stable while a tile is dragged so the placeholder does not collapse.
+      if (pausedRef.current) return;
       const styles = window.getComputedStyle(grid);
       const rowGap = Number.parseFloat(styles.rowGap || styles.gap || "0") || 0;
       const cells = grid.querySelectorAll<HTMLElement>(".overview-widget-cell");
@@ -317,12 +322,14 @@ export function OverviewDashboardGrid(props: {
   renderWidget: (item: OverviewWidgetPreference) => ReactNode;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [overlaySize, setOverlaySize] = useState<{ width: number; height: number } | null>(null);
   const dndId = useId();
   const visible = props.layout.filter((item) => item.visible);
   const masonryKey = visible.map((item) => `${item.id}:${item.colSpan}`).join("|");
   const { gridRef } = useOverviewMasonryLayout(
     true,
     `${props.editing ? "edit" : "view"}:${masonryKey}`,
+    Boolean(activeId),
   );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -333,17 +340,33 @@ export function OverviewDashboardGrid(props: {
 
   const onDragStart = (event: DragStartEvent) => {
     setActiveId(String(event.active.id));
+    const rect = event.active.rect.current.initial;
+    if (rect && rect.width > 0 && rect.height > 0) {
+      setOverlaySize({ width: rect.width, height: rect.height });
+      return;
+    }
+    const node = event.active.data.current?.node as HTMLElement | undefined;
+    const fallback = node?.getBoundingClientRect();
+    if (fallback && fallback.width > 0 && fallback.height > 0) {
+      setOverlaySize({ width: fallback.width, height: fallback.height });
+      return;
+    }
+    setOverlaySize(null);
   };
 
   const onDragEnd = (event: DragEndEvent) => {
     const overId = event.over?.id;
     const fromId = event.active.id;
     setActiveId(null);
+    setOverlaySize(null);
     if (!overId || fromId === overId) return;
     props.onLayoutChange(reorderVisibleLayout(props.layout, String(fromId), String(overId)));
   };
 
-  const onDragCancel = () => setActiveId(null);
+  const onDragCancel = () => {
+    setActiveId(null);
+    setOverlaySize(null);
+  };
 
   if (!props.editing) {
     return (
@@ -391,7 +414,14 @@ export function OverviewDashboardGrid(props: {
       </SortableContext>
       <DragOverlay dropAnimation={null}>
         {activeItem ? (
-          <ul className="overview-widget-grid overview-drag-overlay-grid">
+          <div
+            className="overview-drag-overlay"
+            style={
+              overlaySize
+                ? { width: overlaySize.width, height: overlaySize.height }
+                : { width: "100%", height: "100%" }
+            }
+          >
             <OverviewWidgetFrame
               widgetId={activeItem.id}
               label={props.labelFor(activeItem.id)}
@@ -401,7 +431,7 @@ export function OverviewDashboardGrid(props: {
             >
               {props.renderWidget(activeItem)}
             </OverviewWidgetFrame>
-          </ul>
+          </div>
         ) : null}
       </DragOverlay>
     </DndContext>

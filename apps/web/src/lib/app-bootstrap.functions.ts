@@ -17,7 +17,7 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
   if (!isAuthConfigured()) {
     return {
       session: null,
-      organizations: [] as Array<{ id: string; name: string; slug: string }>,
+      organizations: [] as Array<{ id: string; name: string; slug: string; logo?: string | null }>,
       betaNotice,
       instanceVersion,
     };
@@ -27,7 +27,7 @@ export const getAppBootstrap = createServerFn({ method: "GET" }).handler(async (
   if (!session) {
     return {
       session: null,
-      organizations: [] as Array<{ id: string; name: string; slug: string }>,
+      organizations: [] as Array<{ id: string; name: string; slug: string; logo?: string | null }>,
       betaNotice,
       instanceVersion,
     };
