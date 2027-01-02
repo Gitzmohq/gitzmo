@@ -3,6 +3,7 @@ import { buildModularityGraph, COMMUNITY_COLORS, colorForKey } from "@gitzmo/mod
 import { Panel } from "@gitzmo/ui";
 import { Focus, GitBranch, Maximize2, RefreshCw, RotateCcw, Search, Shield } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
 import type { ExplanationView } from "#/lib/explain.functions";
 import type { ModularitySnapshot } from "./preview-seed";
@@ -241,7 +242,12 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
                 />
               ) : (
                 <div className="gz-modularity-empty">
-                  <p>No indexed modules yet. Run a code index to populate the graph.</p>
+                  <EmptyState
+                    illustration="indexing"
+                    animate
+                    size="sm"
+                    description="No indexed modules yet. Run a code index to populate the graph."
+                  />
                 </div>
               )}
             </Suspense>
@@ -282,7 +288,11 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
           <Panel title={selected ? "Inspector" : "Details"}>
             {!selected ? (
               <div className="gz-map-empty-inspector">
-                <p>Select a module to inspect metrics, cluster members, and edges.</p>
+                <EmptyState
+                  illustration="generic"
+                  size="sm"
+                  description="Select a module to inspect metrics, cluster members, and edges."
+                />
                 <dl className="gz-map-metrics">
                   <div>
                     <dt>Modules</dt>

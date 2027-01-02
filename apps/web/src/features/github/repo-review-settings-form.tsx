@@ -11,9 +11,9 @@ import {
 import { saveRepoReviewSettings } from "#/lib/ai.functions";
 
 const STRICTNESS_OPTIONS = [
-  { value: "low", label: "Low — fail only on high severity" },
-  { value: "medium", label: "Medium — fail on medium+" },
-  { value: "high", label: "High — fail on any finding" },
+  { value: "low", label: "Low: fail only on high severity" },
+  { value: "medium", label: "Medium: fail on medium+" },
+  { value: "high", label: "High: fail on any finding" },
 ] as const;
 
 export function RepoReviewSettingsForm(props: {

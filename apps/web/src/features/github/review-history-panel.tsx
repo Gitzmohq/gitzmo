@@ -94,6 +94,7 @@ export function ReviewHistoryPanel(props: {
         columns={columns}
         data={props.runs}
         caption="AI review runs"
+        emptyIllustration="reviews"
         emptyMessage="No AI reviews yet."
       />
       {props.runs[0]?.summary ? (

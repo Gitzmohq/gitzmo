@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
 import { Flame, GitBranch, Shield } from "lucide-react";
+import { EmptyState } from "#/components/illustrations";
 
 export type CodeHealthOverviewData = {
   repos: Array<{
@@ -37,7 +38,7 @@ export function CodeHealthOverviewWidget(props: { orgSlug: string; data: unknown
   if (!snapshot) {
     return (
       <Panel title="Code health snapshot">
-        <p className="muted">No indexed repositories yet.</p>
+        <EmptyState illustration="indexing" size="sm" description="No indexed repositories yet." />
       </Panel>
     );
   }
@@ -55,7 +56,12 @@ export function CodeHealthOverviewWidget(props: { orgSlug: string; data: unknown
   if (!snapshot.repos.length) {
     return (
       <Panel title="Code health snapshot">
-        <p className="muted">Index a repository to see health grades and hotspots.</p>
+        <EmptyState
+          illustration="indexing"
+          animate
+          size="sm"
+          description="Index a repository to see health grades and hotspots."
+        />
       </Panel>
     );
   }

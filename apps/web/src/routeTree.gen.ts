@@ -32,6 +32,7 @@ import { Route as UiGalleryCityRouteImport } from './routes/ui-gallery/city'
 import { Route as UiGalleryErrorRouteImport } from './routes/ui-gallery/error'
 import { Route as UiGalleryExplainRouteImport } from './routes/ui-gallery/explain'
 import { Route as UiGalleryGeneralRouteImport } from './routes/ui-gallery/general'
+import { Route as UiGalleryIllustrationsRouteImport } from './routes/ui-gallery/illustrations'
 import { Route as UiGalleryImpactRouteImport } from './routes/ui-gallery/impact'
 import { Route as UiGalleryInboxRouteImport } from './routes/ui-gallery/inbox'
 import { Route as UiGalleryMapRouteImport } from './routes/ui-gallery/map'
@@ -194,6 +195,11 @@ const UiGalleryExplainRoute = UiGalleryExplainRouteImport.update({
 const UiGalleryGeneralRoute = UiGalleryGeneralRouteImport.update({
   id: '/general',
   path: '/general',
+  getParentRoute: () => UiGalleryRoute,
+} as any)
+const UiGalleryIllustrationsRoute = UiGalleryIllustrationsRouteImport.update({
+  id: '/illustrations',
+  path: '/illustrations',
   getParentRoute: () => UiGalleryRoute,
 } as any)
 const UiGalleryImpactRoute = UiGalleryImpactRouteImport.update({
@@ -473,6 +479,7 @@ export interface FileRoutesByFullPath {
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
+  '/ui-gallery/illustrations': typeof UiGalleryIllustrationsRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -544,6 +551,7 @@ export interface FileRoutesByTo {
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
+  '/ui-gallery/illustrations': typeof UiGalleryIllustrationsRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -618,6 +626,7 @@ export interface FileRoutesById {
   '/ui-gallery/error': typeof UiGalleryErrorRoute
   '/ui-gallery/explain': typeof UiGalleryExplainRoute
   '/ui-gallery/general': typeof UiGalleryGeneralRoute
+  '/ui-gallery/illustrations': typeof UiGalleryIllustrationsRoute
   '/ui-gallery/impact': typeof UiGalleryImpactRoute
   '/ui-gallery/inbox': typeof UiGalleryInboxRoute
   '/ui-gallery/map': typeof UiGalleryMapRoute
@@ -693,6 +702,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
+    | '/ui-gallery/illustrations'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -764,6 +774,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
+    | '/ui-gallery/illustrations'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -837,6 +848,7 @@ export interface FileRouteTypes {
     | '/ui-gallery/error'
     | '/ui-gallery/explain'
     | '/ui-gallery/general'
+    | '/ui-gallery/illustrations'
     | '/ui-gallery/impact'
     | '/ui-gallery/inbox'
     | '/ui-gallery/map'
@@ -1071,6 +1083,13 @@ declare module '@tanstack/react-router' {
       path: '/general'
       fullPath: '/ui-gallery/general'
       preLoaderRoute: typeof UiGalleryGeneralRouteImport
+      parentRoute: typeof UiGalleryRoute
+    }
+    '/ui-gallery/illustrations': {
+      id: '/ui-gallery/illustrations'
+      path: '/illustrations'
+      fullPath: '/ui-gallery/illustrations'
+      preLoaderRoute: typeof UiGalleryIllustrationsRouteImport
       parentRoute: typeof UiGalleryRoute
     }
     '/ui-gallery/impact': {
@@ -1516,6 +1535,7 @@ interface UiGalleryRouteChildren {
   UiGalleryErrorRoute: typeof UiGalleryErrorRoute
   UiGalleryExplainRoute: typeof UiGalleryExplainRoute
   UiGalleryGeneralRoute: typeof UiGalleryGeneralRoute
+  UiGalleryIllustrationsRoute: typeof UiGalleryIllustrationsRoute
   UiGalleryImpactRoute: typeof UiGalleryImpactRoute
   UiGalleryInboxRoute: typeof UiGalleryInboxRoute
   UiGalleryMapRoute: typeof UiGalleryMapRoute
@@ -1546,6 +1566,7 @@ const UiGalleryRouteChildren: UiGalleryRouteChildren = {
   UiGalleryErrorRoute: UiGalleryErrorRoute,
   UiGalleryExplainRoute: UiGalleryExplainRoute,
   UiGalleryGeneralRoute: UiGalleryGeneralRoute,
+  UiGalleryIllustrationsRoute: UiGalleryIllustrationsRoute,
   UiGalleryImpactRoute: UiGalleryImpactRoute,
   UiGalleryInboxRoute: UiGalleryInboxRoute,
   UiGalleryMapRoute: UiGalleryMapRoute,

@@ -2,6 +2,7 @@ import { Panel } from "@gitzmo/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo, useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { AppPageHeader } from "#/components/shell/app-page-header";
 import { RelativeTime } from "#/components/ui/relative-time";
 import { markNotificationsRead, type NotificationView } from "#/lib/pr-comments.functions";
@@ -106,13 +107,22 @@ export function InboxPage(props: {
         </div>
 
         {visible.length === 0 ? (
-          <p className="muted empty-state">
-            {filter === "unread"
-              ? "No unread notifications."
-              : filter === "read"
-                ? "No read notifications."
-                : "No notifications yet."}
-          </p>
+          <EmptyState
+            illustration="inbox"
+            title={
+              filter === "unread"
+                ? "No unread notifications"
+                : filter === "read"
+                  ? "No read notifications"
+                  : "No notifications yet"
+            }
+            description={
+              filter === "all"
+                ? "Mentions and workspace updates will show up here."
+                : "Try another filter or check back later."
+            }
+            size="md"
+          />
         ) : (
           <ul className="inbox-list">
             {visible.map((item) => (

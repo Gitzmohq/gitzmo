@@ -1,7 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import {
   ChevronRight,
-  FileCode2,
   FolderOpen,
   GitBranch,
   RefreshCw,
@@ -10,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { ExplainScopeControls } from "#/features/explain/explain-scope-controls";
 import type { ExplanationView } from "#/lib/explain.functions";
 import type { ColorBy, MapEdge, MapFileMetric } from "./dependency-flow";
@@ -278,8 +278,11 @@ export function RepoMapPage(props: RepoMapPageProps) {
             <Panel title={selected ? "Inspector" : "Details"}>
               {!selected ? (
                 <div className="gz-map-empty-inspector">
-                  <FileCode2 size={22} aria-hidden />
-                  <p>Select a folder or file to inspect metrics, contributors, and edges.</p>
+                  <EmptyState
+                    illustration="generic"
+                    size="sm"
+                    description="Select a folder or file to inspect metrics, contributors, and edges."
+                  />
                   {props.snapshot ? (
                     <dl className="gz-map-metrics">
                       <div>

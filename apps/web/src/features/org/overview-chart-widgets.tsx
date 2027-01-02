@@ -1,4 +1,5 @@
 import { Panel } from "@gitzmo/ui";
+import { EmptyState } from "#/components/illustrations";
 import { LazyChart } from "#/features/analytics/charts/lazy-chart";
 import {
   type ActivityPoint,
@@ -16,11 +17,7 @@ import {
 } from "./overview-charts";
 
 function ChartEmpty(props: { message: string }) {
-  return (
-    <p className="muted empty-state" role="status">
-      {props.message}
-    </p>
-  );
+  return <EmptyState illustration="chart" size="sm" description={props.message} />;
 }
 
 export function PrActivityWidget(props: { points: ActivityPoint[] }) {

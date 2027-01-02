@@ -252,6 +252,7 @@ export function OrgBugsPage(props: OrgBugsPageProps) {
           columns={columns}
           data={props.items}
           caption="Workspace bugs"
+          emptyIllustration="bugs"
           emptyMessage="No bugs yet. Run a scan from a repository bugs page."
           footer={
             <WorkspacePagination

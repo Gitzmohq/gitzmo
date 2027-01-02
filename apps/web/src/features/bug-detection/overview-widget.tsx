@@ -1,5 +1,6 @@
 import { Panel } from "@gitzmo/ui";
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "#/components/illustrations";
 import { LastBugScanLabel } from "./bugs-page";
 
 export type BugsOverviewData = {
@@ -60,9 +61,12 @@ export function BugsOverviewWidget(props: { orgSlug: string; data: unknown }) {
             <p className="muted tiny">Evidence-gated findings across the organization.</p>
           </div>
         </div>
-        <p className="muted empty-state" role="status">
-          {error || "Bug detection data is not available yet."}
-        </p>
+        <EmptyState
+          illustration={error ? "error" : "bugs"}
+          size="sm"
+          description={error || "Bug detection data is not available yet."}
+          role={error ? "alert" : "status"}
+        />
       </Panel>
     );
   }

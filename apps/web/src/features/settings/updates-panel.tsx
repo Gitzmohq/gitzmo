@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { EmptyState } from "#/components/illustrations";
 import { RelativeTime } from "#/components/ui/relative-time";
 import {
   applyUpdaterPoll,
@@ -373,9 +374,12 @@ export function UpdatesPanel(props: {
                   ) : null}
                 </div>
                 {reconnecting ? (
-                  <p role="status" className="updates-reconnecting">
-                    {RECONNECTING_MESSAGE}
-                  </p>
+                  <EmptyState
+                    illustration="offline"
+                    size="xs"
+                    className="updates-reconnecting"
+                    description={RECONNECTING_MESSAGE}
+                  />
                 ) : null}
                 {data.updater.log.length > 0 ? (
                   <pre className="updates-log">{data.updater.log.slice(-40).join("\n")}</pre>

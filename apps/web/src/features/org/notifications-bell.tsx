@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { EmptyState } from "#/components/illustrations";
 import { RelativeTime } from "#/components/ui/relative-time";
 import {
   listNotifications,
@@ -44,7 +45,12 @@ function NotificationsMenu(props: {
         ) : null}
       </div>
       {props.items.length === 0 ? (
-        <p className="muted empty-state notifications-empty">No notifications yet.</p>
+        <EmptyState
+          illustration="notifications"
+          className="notifications-empty"
+          size="sm"
+          description="No notifications yet."
+        />
       ) : (
         <ul className="notifications-list">
           {props.items.map((item) => (

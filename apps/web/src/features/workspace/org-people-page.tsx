@@ -73,6 +73,7 @@ export function OrgPeoplePage(props: OrgPeoplePageProps) {
           columns={columns}
           data={props.people}
           caption="Workspace people"
+          emptyIllustration="members"
           emptyMessage="No reviewers or contributors synced yet."
         />
       </Panel>

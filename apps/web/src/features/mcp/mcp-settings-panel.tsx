@@ -1,6 +1,7 @@
 import { Panel } from "@gitzmo/ui";
 import { Check, Copy, KeyRound, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { EmptyState } from "#/components/illustrations";
 
 export type McpApiKeyRow = {
   id: string;
@@ -131,7 +132,7 @@ export function McpSettingsPanel(props: McpSettingsPanelProps) {
         <div className="gz-mcp-key-list">
           <h3>Active keys</h3>
           {visibleKeys.length === 0 ? (
-            <p className="muted">No API keys yet.</p>
+            <EmptyState illustration="generic" size="sm" description="No API keys yet." />
           ) : (
             <ul>
               {visibleKeys.map((key) => (

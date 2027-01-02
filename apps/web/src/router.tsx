@@ -1,5 +1,6 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { DefaultErrorComponent } from "#/components/shell/default-error";
+import { DefaultNotFoundComponent } from "#/components/shell/default-not-found";
 import { routeTree } from "./routeTree.gen";
 
 const FIVE_MINUTES_MS = 5 * 60_000;
@@ -21,6 +22,7 @@ export function getRouter() {
     defaultPendingMs: 250,
     defaultPendingMinMs: 0,
     defaultErrorComponent: DefaultErrorComponent,
+    defaultNotFoundComponent: DefaultNotFoundComponent,
   });
 
   return router;
