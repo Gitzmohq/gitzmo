@@ -1,6 +1,7 @@
 import { andForOrg, type Database } from "@gitzmo/db";
 import { codeDependency, codeSnapshot } from "@gitzmo/db/schema";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { selectPreferredSnapshot, USABLE_SNAPSHOT_STATUSES } from "./snapshot-query";
 
 /** Resolved internal dependency edge from a code snapshot. */
 export type CodeDependencyEdge = {
@@ -13,11 +14,13 @@ export type SnapshotEdgesResult = {
   snapshotId: string;
   commitSha: string;
   edges: CodeDependencyEdge[];
+  status: string;
+  notice: string | null;
 };
 
 type DbExecutor = Pick<Database, "select">;
 
-/** Load dependency edges from the newest ready snapshot for a repository. */
+/** Load dependency edges from the newest ready (or partial) snapshot for a repository. */
 export async function loadLatestReadySnapshotEdges(
   tx: DbExecutor,
   orgId: string,
@@ -31,14 +34,15 @@ export async function loadLatestReadySnapshotEdges(
         codeSnapshot,
         orgId,
         eq(codeSnapshot.repoId, repoId),
-        eq(codeSnapshot.status, "ready"),
+        inArray(codeSnapshot.status, [...USABLE_SNAPSHOT_STATUSES]),
       ),
     )
     .orderBy(desc(codeSnapshot.indexedAt))
-    .limit(1);
+    .limit(24);
 
-  const snapshot = snapshots[0];
-  if (!snapshot) return null;
+  const preferred = selectPreferredSnapshot(snapshots);
+  if (!preferred) return null;
+  const snapshot = preferred.snapshot;
 
   const rows = await tx
     .select({
@@ -69,5 +73,7 @@ export async function loadLatestReadySnapshotEdges(
     snapshotId: snapshot.id,
     commitSha: snapshot.commitSha,
     edges,
+    status: snapshot.status,
+    notice: preferred.notice,
   };
 }

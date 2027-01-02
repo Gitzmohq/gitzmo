@@ -42,9 +42,11 @@ export type RepoMapPageProps = {
   files: MapFileMetric[];
   edges: MapEdge[];
   architectureMermaid: string;
+  notice?: string | null;
   canReindex: boolean;
   onReindex: () => void;
   reindexPending: boolean;
+  reindexError?: string | null;
   initialView?: "dependencies" | "architecture";
   initialSelectedPath?: string | null;
   explainEnabled?: boolean;
@@ -174,11 +176,27 @@ export function RepoMapPage(props: RepoMapPageProps) {
               onClick={props.onReindex}
             >
               <RefreshCw size={14} aria-hidden />
-              {props.reindexPending ? "Queuing…" : "Re-index now"}
+              {props.reindexPending ? "Indexing…" : "Re-index now"}
             </button>
           ) : null}
         </div>
       </div>
+
+      {props.notice ? (
+        <p className="status-warn" role="status">
+          {props.notice}
+        </p>
+      ) : null}
+      {props.reindexError ? (
+        <p className="status-warn" role="alert">
+          {props.reindexError}
+        </p>
+      ) : null}
+      {props.reindexPending ? (
+        <p className="muted" role="status">
+          Indexing in progress. This page will refresh when the job finishes.
+        </p>
+      ) : null}
 
       {view === "dependencies" ? (
         <div className="gz-map-layout">

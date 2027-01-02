@@ -16,6 +16,7 @@ import {
 } from "@gitzmo/db/schema";
 import type { GitHubAppConfig } from "@gitzmo/github";
 import { getInstallationToken, withRateLimitRetry } from "@gitzmo/github";
+import { createConsoleLogger, redactSensitiveString } from "@gitzmo/observability";
 import { Octokit } from "@octokit/rest";
 import { eq, inArray } from "drizzle-orm";
 import { INDEX_IGNORE_PATHS, MAX_FILE_BYTES, MAX_FILES, PARSER_VERSION } from "./constants";
@@ -49,11 +50,15 @@ const HOTSPOT_MIN_COMPLEXITY = 15;
 const COUPLING_MIN_SUPPORT = 3;
 const INSERT_CHUNK = 200;
 
+const log = createConsoleLogger("code-index");
+
 export type IndexRepositoryOptions = {
   db: Database;
   orgId: string;
   repoId: string;
   commitSha?: string;
+  /** When true, redo indexing even if a snapshot already exists for the commit. */
+  force?: boolean;
   config?: GitHubAppConfig | null;
   kek?: KeyEncryptionKey | null;
   workDir?: string;
@@ -96,6 +101,7 @@ async function upsertSnapshotRunning(
   orgId: string,
   repoId: string,
   commitSha: string,
+  force = false,
 ): Promise<string> {
   return withOrgRls(db, orgId, async (tx) => {
     const existing = await tx
@@ -113,11 +119,26 @@ async function upsertSnapshotRunning(
       .limit(1);
 
     if (existing[0]) {
+      const shouldForceRedo =
+        force || existing[0].status === "partial" || existing[0].status === "error";
+      if (shouldForceRedo) {
+        await tx.delete(codeFileMetric).where(eq(codeFileMetric.snapshotId, existing[0].id));
+        await tx.delete(codeDependency).where(eq(codeDependency.snapshotId, existing[0].id));
+        await tx.delete(codeCoupling).where(eq(codeCoupling.snapshotId, existing[0].id));
+      }
       await tx
         .update(codeSnapshot)
         .set({
           status: "running",
           error: null,
+          fileCount: 0,
+          dependencyCount: 0,
+          cycleCount: 0,
+          skippedFileCount: 0,
+          healthGrade: null,
+          healthScore: null,
+          healthComponentsJson: null,
+          indexedAt: null,
           updatedAt: new Date(),
         })
         .where(eq(codeSnapshot.id, existing[0].id));
@@ -237,8 +258,14 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       }
       const treeBlobs = await listTreeBlobs(gitDir, commitSha);
       blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
-    } catch {
+    } catch (cloneError) {
       usedGithubFallback = true;
+      const cloneMessage = cloneError instanceof Error ? cloneError.message : String(cloneError);
+      log.warn("git clone failed; falling back to GitHub API (no history)", {
+        repoId,
+        orgId,
+        error: redactSensitiveString(cloneMessage),
+      });
       gitDir = workDir;
       const octokit = new Octokit({ auth: tokenResult.token });
       const ref = await withRateLimitRetry(() =>
@@ -253,7 +280,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
       blobs = treeBlobs.map((b) => ({ path: b.path, sha: b.sha }));
     }
 
-    snapshotId = await upsertSnapshotRunning(db, orgId, repoId, commitSha);
+    snapshotId = await upsertSnapshotRunning(db, orgId, repoId, commitSha, Boolean(options.force));
 
     const indexedFiles = filterIgnoredFiles(
       blobs.map((b) => ({ path: b.path, sha: b.sha })),
@@ -271,7 +298,7 @@ export async function indexRepository(options: IndexRepositoryOptions) {
 
     let blobContents: Map<string, Buffer>;
     if (!usedGithubFallback) {
-      blobContents = await fetchBlobBatch(gitDir, blobShas);
+      blobContents = await fetchBlobBatch(gitDir, blobShas, tokenResult.token);
     } else {
       blobContents = new Map();
       const octokit = new Octokit({ auth: tokenResult.token });

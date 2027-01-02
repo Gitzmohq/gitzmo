@@ -8,6 +8,7 @@ import {
   reportBugInputSchema,
   updateBugStatus,
 } from "@gitzmo/bug-detection";
+import { selectPreferredSnapshot, USABLE_SNAPSHOT_STATUSES } from "@gitzmo/code-index";
 import { type Database, forOrg, withOrgRls } from "@gitzmo/db";
 import {
   analyticsDaily,
@@ -25,7 +26,7 @@ import {
 import { computeBlastRadius } from "@gitzmo/impact";
 import { enqueueJobDeduped } from "@gitzmo/jobs";
 import { buildArchitectureMermaid } from "@gitzmo/map";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 export const readTools = [
   "list_repos",
@@ -77,14 +78,24 @@ export async function listRepos(ctx: McpToolContext) {
         healthGrade: codeSnapshot.healthGrade,
       })
       .from(codeSnapshot)
-      .where(and(forOrg(codeSnapshot, ctx.orgId), eq(codeSnapshot.status, "ready")))
+      .where(
+        and(
+          forOrg(codeSnapshot, ctx.orgId),
+          inArray(codeSnapshot.status, [...USABLE_SNAPSHOT_STATUSES]),
+        ),
+      )
       .orderBy(desc(codeSnapshot.indexedAt));
 
-    const latestByRepo = new Map<string, (typeof snapshots)[number]>();
+    const byRepo = new Map<string, Array<(typeof snapshots)[number]>>();
     for (const snapshot of snapshots) {
-      if (!latestByRepo.has(snapshot.repoId)) {
-        latestByRepo.set(snapshot.repoId, snapshot);
-      }
+      const list = byRepo.get(snapshot.repoId) ?? [];
+      list.push(snapshot);
+      byRepo.set(snapshot.repoId, list);
+    }
+    const latestByRepo = new Map<string, (typeof snapshots)[number]>();
+    for (const [repoId, list] of byRepo) {
+      const preferred = selectPreferredSnapshot(list);
+      if (preferred) latestByRepo.set(repoId, preferred.snapshot);
     }
 
     return jsonResult({
@@ -96,23 +107,32 @@ export async function listRepos(ctx: McpToolContext) {
   });
 }
 
+async function loadPreferredSnapshot(
+  tx: Parameters<Parameters<typeof withOrgRls>[2]>[0],
+  orgId: string,
+  repoId: string,
+) {
+  const snapshots = await tx
+    .select()
+    .from(codeSnapshot)
+    .where(
+      and(
+        forOrg(codeSnapshot, orgId),
+        eq(codeSnapshot.repoId, repoId),
+        inArray(codeSnapshot.status, [...USABLE_SNAPSHOT_STATUSES]),
+      ),
+    )
+    .orderBy(desc(codeSnapshot.indexedAt))
+    .limit(24);
+  return selectPreferredSnapshot(snapshots);
+}
+
 export async function getRepoArchitecture(ctx: McpToolContext, input: { repoId: string }) {
   return withOrgRls(ctx.db, ctx.orgId, async (tx) => {
-    const snapshots = await tx
-      .select()
-      .from(codeSnapshot)
-      .where(
-        and(
-          forOrg(codeSnapshot, ctx.orgId),
-          eq(codeSnapshot.repoId, input.repoId),
-          eq(codeSnapshot.status, "ready"),
-        ),
-      )
-      .orderBy(desc(codeSnapshot.indexedAt))
-      .limit(1);
-    const snapshot = snapshots[0];
+    const preferred = await loadPreferredSnapshot(tx, ctx.orgId, input.repoId);
+    const snapshot = preferred?.snapshot;
     if (!snapshot) {
-      return jsonResult({ error: "No ready code index snapshot for this repository." });
+      return jsonResult({ error: "No code index snapshot for this repository." });
     }
 
     const [files, edges, explanation] = await Promise.all([
@@ -198,21 +218,10 @@ export async function getFileDependencies(
   input: { repoId: string; path: string },
 ) {
   return withOrgRls(ctx.db, ctx.orgId, async (tx) => {
-    const snapshots = await tx
-      .select()
-      .from(codeSnapshot)
-      .where(
-        and(
-          forOrg(codeSnapshot, ctx.orgId),
-          eq(codeSnapshot.repoId, input.repoId),
-          eq(codeSnapshot.status, "ready"),
-        ),
-      )
-      .orderBy(desc(codeSnapshot.indexedAt))
-      .limit(1);
-    const snapshot = snapshots[0];
+    const preferred = await loadPreferredSnapshot(tx, ctx.orgId, input.repoId);
+    const snapshot = preferred?.snapshot;
     if (!snapshot) {
-      return jsonResult({ error: "No ready code index snapshot for this repository." });
+      return jsonResult({ error: "No code index snapshot for this repository." });
     }
 
     const [metrics, outgoing, incoming, coupling] = await Promise.all([
@@ -352,21 +361,10 @@ export async function getBlastRadius(
       return jsonResult({ error: "Provide pullNumber or a non-empty paths list." });
     }
 
-    const snapshots = await tx
-      .select()
-      .from(codeSnapshot)
-      .where(
-        and(
-          forOrg(codeSnapshot, ctx.orgId),
-          eq(codeSnapshot.repoId, input.repoId),
-          eq(codeSnapshot.status, "ready"),
-        ),
-      )
-      .orderBy(desc(codeSnapshot.indexedAt))
-      .limit(1);
-    const snapshot = snapshots[0];
+    const preferred = await loadPreferredSnapshot(tx, ctx.orgId, input.repoId);
+    const snapshot = preferred?.snapshot;
     if (!snapshot) {
-      return jsonResult({ error: "No ready code index snapshot for this repository." });
+      return jsonResult({ error: "No code index snapshot for this repository." });
     }
 
     const edges = await tx
@@ -414,21 +412,10 @@ export async function getCodeHotspots(
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 100);
 
   return withOrgRls(ctx.db, ctx.orgId, async (tx) => {
-    const snapshots = await tx
-      .select()
-      .from(codeSnapshot)
-      .where(
-        and(
-          forOrg(codeSnapshot, ctx.orgId),
-          eq(codeSnapshot.repoId, input.repoId),
-          eq(codeSnapshot.status, "ready"),
-        ),
-      )
-      .orderBy(desc(codeSnapshot.indexedAt))
-      .limit(1);
-    const snapshot = snapshots[0];
+    const preferred = await loadPreferredSnapshot(tx, ctx.orgId, input.repoId);
+    const snapshot = preferred?.snapshot;
     if (!snapshot) {
-      return jsonResult({ error: "No ready code index snapshot for this repository." });
+      return jsonResult({ error: "No code index snapshot for this repository." });
     }
 
     const files = await tx

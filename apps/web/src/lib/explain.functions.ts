@@ -5,7 +5,7 @@ import { type ExplainScopeType, readExplainDailyTokenLimit } from "@gitzmo/expla
 import { enqueueJobDeduped } from "@gitzmo/jobs";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { hasExplain } from "#/generated/features";
 import { getAuth, isAuthConfigured } from "./auth.server";
 import { getDb } from "./db.server";
@@ -185,12 +185,13 @@ export const requestExplanation = createServerFn({ method: "POST" })
           and(
             forOrg(codeSnapshot, data.orgId),
             eq(codeSnapshot.repoId, data.repoId),
-            eq(codeSnapshot.status, "ready"),
+            inArray(codeSnapshot.status, ["ready", "partial"]),
           ),
         )
         .orderBy(desc(codeSnapshot.indexedAt))
-        .limit(1);
-      const snapshot = snapshots[0];
+        .limit(24);
+      const ready = snapshots.find((row) => row.status === "ready");
+      const snapshot = ready ?? snapshots.find((row) => row.status === "partial") ?? null;
       if (!snapshot) {
         throw new Error("Index this repository before generating explanations.");
       }

@@ -4,11 +4,17 @@ import {
   principalFromMembership,
   requireOrgPermission,
 } from "@gitzmo/auth";
+import {
+  PARTIAL_INDEX_NOTICE,
+  selectPreferredSnapshot,
+  USABLE_SNAPSHOT_STATUSES,
+} from "@gitzmo/code-index";
 import { forOrg, withOrgRls } from "@gitzmo/db";
 import {
   codeDependency,
   codeFileMetric,
   codeSnapshot,
+  jobQueue,
   pullRequest,
   pullRequestImpact,
   repo,
@@ -17,7 +23,7 @@ import { enqueueJobDeduped } from "@gitzmo/jobs";
 import { buildArchitectureMermaid } from "@gitzmo/map";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getAuth, isAuthConfigured } from "./auth.server";
 import { getDb } from "./db.server";
 
@@ -39,20 +45,24 @@ async function requireSessionMembership(orgId: string) {
   return { session, org, membership, headers };
 }
 
+function assertRepoView(orgId: string, role: string) {
+  if (!canViewRepos(role)) throw new Error("Forbidden");
+  requireOrgPermission(
+    principalFromMembership({
+      userId: "check",
+      orgId,
+      role,
+    }),
+    { resource: "repo", action: "view" },
+    orgId,
+  );
+}
+
 export const getRepoCodeMap = createServerFn({ method: "GET" })
   .validator((input: { orgId: string; repoId: string }) => input)
   .handler(async ({ data }) => {
     const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewRepos(membership.role)) throw new Error("Forbidden");
-    requireOrgPermission(
-      principalFromMembership({
-        userId: "check",
-        orgId: data.orgId,
-        role: membership.role,
-      }),
-      { resource: "repo", action: "view" },
-      data.orgId,
-    );
+    assertRepoView(data.orgId, membership.role);
 
     const db = getDb();
     return withOrgRls(db, data.orgId, async (tx) => {
@@ -71,12 +81,13 @@ export const getRepoCodeMap = createServerFn({ method: "GET" })
           and(
             forOrg(codeSnapshot, data.orgId),
             eq(codeSnapshot.repoId, data.repoId),
-            eq(codeSnapshot.status, "ready"),
+            inArray(codeSnapshot.status, [...USABLE_SNAPSHOT_STATUSES]),
           ),
         )
         .orderBy(desc(codeSnapshot.indexedAt))
-        .limit(1);
-      const snapshot = snapshots[0] ?? null;
+        .limit(24);
+      const preferred = selectPreferredSnapshot(snapshots);
+      const snapshot = preferred?.snapshot ?? null;
       if (!snapshot) {
         return {
           repo: {
@@ -88,6 +99,7 @@ export const getRepoCodeMap = createServerFn({ method: "GET" })
           files: [],
           edges: [],
           architectureMermaid: 'flowchart TB\n  empty["No index yet"]\n',
+          notice: null as string | null,
           canReindex: canConfigureRepos(membership.role),
         };
       }
@@ -181,6 +193,7 @@ export const getRepoCodeMap = createServerFn({ method: "GET" })
         files: serializableFiles,
         edges: resolvedEdges,
         architectureMermaid: buildArchitectureMermaid({ edges: resolvedEdges }),
+        notice: preferred?.notice ?? null,
         canReindex: canConfigureRepos(membership.role),
       };
     });
@@ -190,16 +203,7 @@ export const getRepoCodeCity = createServerFn({ method: "GET" })
   .validator((input: { orgId: string; repoId: string }) => input)
   .handler(async ({ data }) => {
     const { membership } = await requireSessionMembership(data.orgId);
-    if (!canViewRepos(membership.role)) throw new Error("Forbidden");
-    requireOrgPermission(
-      principalFromMembership({
-        userId: "check",
-        orgId: data.orgId,
-        role: membership.role,
-      }),
-      { resource: "repo", action: "view" },
-      data.orgId,
-    );
+    assertRepoView(data.orgId, membership.role);
 
     const db = getDb();
     return withOrgRls(db, data.orgId, async (tx) => {
@@ -218,13 +222,14 @@ export const getRepoCodeCity = createServerFn({ method: "GET" })
           and(
             forOrg(codeSnapshot, data.orgId),
             eq(codeSnapshot.repoId, data.repoId),
-            eq(codeSnapshot.status, "ready"),
+            inArray(codeSnapshot.status, [...USABLE_SNAPSHOT_STATUSES]),
           ),
         )
         .orderBy(desc(codeSnapshot.indexedAt))
         .limit(24);
 
       const ordered = [...snapshots].reverse();
+      const preferred = selectPreferredSnapshot(snapshots);
       const filesBySnapshot: Record<
         string,
         Array<{
@@ -263,11 +268,14 @@ export const getRepoCodeCity = createServerFn({ method: "GET" })
         filesBySnapshot[snapshot.id] = files;
       }
 
+      const hasPartial = ordered.some((snapshot) => snapshot.status === "partial");
+
       return {
         repo: { id: repoRow.id, fullName: repoRow.fullName, defaultBranch: repoRow.defaultBranch },
         snapshots: ordered.map((snapshot) => ({
           id: snapshot.id,
           commitSha: snapshot.commitSha,
+          status: snapshot.status,
           indexedAt: snapshot.indexedAt?.toISOString() ?? null,
           fileCount: snapshot.fileCount,
           dependencyCount: snapshot.dependencyCount,
@@ -275,6 +283,7 @@ export const getRepoCodeCity = createServerFn({ method: "GET" })
           healthGrade: snapshot.healthGrade,
         })),
         filesBySnapshot,
+        notice: hasPartial ? (preferred?.notice ?? PARTIAL_INDEX_NOTICE) : null,
         canReindex: canConfigureRepos(membership.role),
       };
     });
@@ -286,16 +295,90 @@ export const triggerCodeReindex = createServerFn({ method: "POST" })
     const { membership } = await requireSessionMembership(data.orgId);
     if (!canConfigureRepos(membership.role)) throw new Error("Forbidden");
     const db = getDb();
-    await enqueueJobDeduped(db, {
+    const jobId = await enqueueJobDeduped(db, {
       name: "code.index",
       orgId: data.orgId,
       payload: {
         orgId: data.orgId,
         repoId: data.repoId,
         trigger: "manual",
+        force: true,
       },
     });
-    return { ok: true as const };
+    return { ok: true as const, jobId };
+  });
+
+export const getCodeIndexStatus = createServerFn({ method: "GET" })
+  .validator((input: { orgId: string; repoId: string }) => input)
+  .handler(async ({ data }) => {
+    const { membership } = await requireSessionMembership(data.orgId);
+    assertRepoView(data.orgId, membership.role);
+
+    const db = getDb();
+    return withOrgRls(db, data.orgId, async (tx) => {
+      const snapshots = await tx
+        .select({
+          id: codeSnapshot.id,
+          status: codeSnapshot.status,
+          error: codeSnapshot.error,
+          commitSha: codeSnapshot.commitSha,
+          indexedAt: codeSnapshot.indexedAt,
+          updatedAt: codeSnapshot.updatedAt,
+        })
+        .from(codeSnapshot)
+        .where(and(forOrg(codeSnapshot, data.orgId), eq(codeSnapshot.repoId, data.repoId)))
+        .orderBy(desc(codeSnapshot.updatedAt))
+        .limit(1);
+      const snapshot = snapshots[0] ?? null;
+
+      const jobs = await tx
+        .select({
+          id: jobQueue.id,
+          status: jobQueue.status,
+          lastError: jobQueue.lastError,
+          updatedAt: jobQueue.updatedAt,
+          payload: jobQueue.payload,
+        })
+        .from(jobQueue)
+        .where(
+          and(
+            eq(jobQueue.orgId, data.orgId),
+            eq(jobQueue.name, "code.index"),
+            inArray(jobQueue.status, ["queued", "processing", "failed", "done"]),
+          ),
+        )
+        .orderBy(desc(jobQueue.updatedAt))
+        .limit(20);
+
+      const matchingJob =
+        jobs.find((job) => {
+          try {
+            const parsed = JSON.parse(job.payload) as { repoId?: string };
+            return parsed.repoId === data.repoId;
+          } catch {
+            return false;
+          }
+        }) ?? null;
+
+      const jobActive = matchingJob?.status === "queued" || matchingJob?.status === "processing";
+      const indexing = jobActive || snapshot?.status === "queued" || snapshot?.status === "running";
+
+      return {
+        indexing: Boolean(indexing),
+        snapshotStatus: snapshot?.status ?? null,
+        snapshotError: snapshot?.error ?? null,
+        commitSha: snapshot?.commitSha ?? null,
+        indexedAt: snapshot?.indexedAt?.toISOString() ?? null,
+        job: matchingJob
+          ? {
+              id: matchingJob.id,
+              status: matchingJob.status,
+              lastError: matchingJob.lastError,
+              updatedAt: matchingJob.updatedAt.toISOString(),
+            }
+          : null,
+      };
+    });
   });
 
 export const getPullRequestImpact = createServerFn({ method: "GET" })

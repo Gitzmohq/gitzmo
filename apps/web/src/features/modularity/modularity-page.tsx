@@ -19,9 +19,11 @@ export type RepoModularityPageProps = {
   snapshot: ModularitySnapshot | null;
   files: ModularityFileMetric[];
   edges: ModularityEdge[];
+  notice?: string | null;
   canReindex: boolean;
   onReindex: () => void;
   reindexPending: boolean;
+  reindexError?: string | null;
   initialSelectedPath?: string | null;
   explainEnabled?: boolean;
   previewExplanation?: ExplanationView | null;
@@ -109,11 +111,27 @@ export function RepoModularityPage(props: RepoModularityPageProps) {
               onClick={props.onReindex}
             >
               <RefreshCw size={14} aria-hidden />
-              {props.reindexPending ? "Queuing…" : "Re-index now"}
+              {props.reindexPending ? "Indexing…" : "Re-index now"}
             </button>
           ) : null}
         </div>
       </div>
+
+      {props.notice ? (
+        <p className="status-warn" role="status">
+          {props.notice}
+        </p>
+      ) : null}
+      {props.reindexError ? (
+        <p className="status-warn" role="alert">
+          {props.reindexError}
+        </p>
+      ) : null}
+      {props.reindexPending ? (
+        <p className="muted" role="status">
+          Indexing in progress. This page will refresh when the job finishes.
+        </p>
+      ) : null}
 
       <div className="gz-map-layout">
         <Panel title="Modularity graph" className="gz-map-main">

@@ -129,12 +129,15 @@ export async function runCodeBugscanJob(options: BugScanJobContext) {
         and(
           forOrg(codeSnapshot, payload.orgId),
           eq(codeSnapshot.repoId, payload.repoId),
-          eq(codeSnapshot.status, "ready"),
+          inArray(codeSnapshot.status, ["ready", "partial"]),
         ),
       )
       .orderBy(desc(codeSnapshot.indexedAt))
-      .limit(1);
-    const snapshot = snapshots[0] ?? null;
+      .limit(24);
+    const snapshot =
+      snapshots.find((row) => row.status === "ready") ??
+      snapshots.find((row) => row.status === "partial") ??
+      null;
 
     let pullRow: typeof pullRequest.$inferSelect | null = null;
     let changedPaths: string[] = payload.paths ?? [];

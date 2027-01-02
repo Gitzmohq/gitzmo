@@ -14,6 +14,7 @@ export type CityFileMetric = {
 export type CitySnapshotMeta = {
   id: string;
   commitSha: string;
+  status?: string;
   indexedAt: string | null;
   fileCount: number;
   dependencyCount: number;

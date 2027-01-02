@@ -73,6 +73,8 @@ export const codeIndexPayloadSchema = z.object({
   repoId: z.string(),
   commitSha: z.string().min(7).optional(),
   trigger: z.enum(["manual", "push", "sync"]).default("manual"),
+  /** Force a full redo even when a snapshot already exists for the commit. */
+  force: z.boolean().default(false),
 });
 
 export type CodeIndexPayload = z.infer<typeof codeIndexPayloadSchema>;
